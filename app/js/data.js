@@ -112330,9 +112330,9 @@ window.AlgNoteBundledData = {
           "name": "Bc+",
           "group": "b-even",
           "algorithms": [
-            "[U'] {L,F} U R D' R U' R' D' R' U R D' R' U'",
+            "[U'] {L,F} U R D' R / U' R' D' / R' U  R / D' R' U'",
+            "U' / L R BR'  R'2 L' R2 / BR' R' L / R BR' R' L'",
             "[U] {Uo'} Br' R' U' / R L R' L' / U R Br",
-            "[U] {F,U} U' BLw' U' R L R' L' U BLw U",
             "[U] {B,BL} D' R' BR' R U R' U' BR R D"
           ],
           "scramble": "L R BR R' L' R BR R L R' BR R' L' U",
@@ -112920,6 +112920,10 @@ window.AlgNoteBundledData = {
                 }
               }
             }
+          },
+          "algorithmNotes": {
+            "[U'] {L,F} U R D' R / U' R' D' / R' U  R / D' R' U'": "U' Ta0+Ls-",
+            "U' / L R BR'  R'2 L' R2 / BR' R' L / R BR' R' L'": "U' Ta0+Ls-"
           }
         },
         {
@@ -114696,6 +114700,7 @@ window.AlgNoteBundledData = {
           "name": "Ba-",
           "group": "b-even",
           "algorithms": [
+            "[U'] {Uo} L R BR R' L' R / BR R'2 L / R2 BR R' L'",
             "[U] Br' R' U' / L R L' R' / U R Br",
             "[U] {BR,U} U' BLw' U' L R L' R' U BLw U"
           ],
@@ -115285,6 +115290,9 @@ window.AlgNoteBundledData = {
                 }
               }
             }
+          },
+          "algorithmNotes": {
+            "[U'] {Uo} L R BR R' L' R / BR R'2 L / R2 BR R' L'": "Ja+ + Tc0"
           }
         },
         {
@@ -126642,6 +126650,7 @@ window.AlgNoteBundledData = {
           "name": "Zb+",
           "group": "z-odd",
           "algorithms": [
+            "U' S / U' / R BR' R'2 L / R2 BR R' L'",
             "{Uo} U' / S U S U' / H",
             "[U'] {U,BL} S' U H' U' H'"
           ],
@@ -127235,6 +127244,9 @@ window.AlgNoteBundledData = {
                 }
               }
             }
+          },
+          "algorithmNotes": {
+            "U' S / U' / R BR' R'2 L / R2 BR R' L'": "S' + Tc0"
           }
         },
         {
@@ -138035,6 +138047,7 @@ window.AlgNoteBundledData = {
           "name": "Sb-",
           "group": "s-odd",
           "algorithms": [
+            "U S' / U' / L R BR' R'2 / L' R2 BR R'",
             "U H' /  U' S' U S'",
             "{Uo} U / H U' H U / S"
           ],
@@ -138627,6 +138640,9 @@ window.AlgNoteBundledData = {
                 }
               }
             }
+          },
+          "algorithmNotes": {
+            "U S' / U' / L R BR' R'2 / L' R2 BR R'": "S' + Ta0"
           }
         },
         {
