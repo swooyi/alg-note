@@ -1971,8 +1971,7 @@ function restoreDrillState() {
 }
 
 
-function drillSourceMatchesSelection() {
-  const selected = selectedDrillCases();
+function drillSourceMatchesSelection(selected) {
   return selected.length === state.drill.source.length
     && selected.every((item) => state.drill.source.some((sourceItem) => sourceItem.id === item.id));
 }
@@ -2515,17 +2514,19 @@ function renderDrill() {
 
 function startDrill({ clearResults = true, restart = false } = {}) {
   if (state.dataset?.puzzle === "SQ1" && state.dataset?.algset === "csp") return;
-  if (!restart && state.drill.source.length && drillSourceMatchesSelection()) {
+  const source = selectedDrillCases();
+  const sameSelection = drillSourceMatchesSelection(source);
+  if (!restart && source.length && sameSelection) {
     state.drill.active = true;
     render();
     return;
   }
 
-  const source = selectedDrillCases();
   if (!source.length) {
     window.alert(t("selectCases"));
     return;
   }
+  if (!sameSelection) state.drill.filters = normalizeDrillFilters();
   state.drill.active = true;
   state.drill.source = source;
   if (clearResults) state.drill.results = [];

@@ -2393,6 +2393,17 @@ body.is-quiz-active {
   font-weight: 700;
 }
 
+.drill-result-filter details:has(.drill-good-filter input:checked, .drill-target-options input:checked:not([value="all"])) summary::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-start: 6px;
+  border-radius: 50%;
+  background: #dc2626;
+  vertical-align: middle;
+}
+
 .drill-result-filter label {
   display: flex;
   align-items: center;
@@ -2403,9 +2414,12 @@ body.is-quiz-active {
 .drill-result-filter input[type="checkbox"] {
   width: 18px;
   height: 18px;
+  min-height: 0;
+  margin: 0;
 }
 
 .drill-result-filter .drill-good-filter {
+  width: fit-content;
   min-height: 36px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -2415,7 +2429,7 @@ body.is-quiz-active {
 
 .drill-target-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
   gap: 4px;
   min-width: 0;
   margin: 10px 0 0;
@@ -2430,12 +2444,12 @@ body.is-quiz-active {
 .drill-target-options label {
   position: relative;
   justify-content: center;
-  min-height: 40px;
+  min-height: 36px;
   gap: 4px;
   margin: 0;
   border: 1px solid var(--line);
   border-radius: 6px;
-  padding: 6px 4px;
+  padding: 6px 10px;
   color: var(--ink);
   font-size: 12px;
   text-align: center;
