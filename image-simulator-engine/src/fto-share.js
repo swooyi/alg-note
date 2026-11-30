@@ -1,8 +1,8 @@
 // Versioned, self-contained FTO snapshots for links and AI-readable JSON.
 window.AlgNoteImageEngine = { capture: captureSettingsShare, restore: restoreSettingsShare };
 const SHARE_CONTROLS = ['save-filename', 'batch-json', 'batch-format', 'sticker-text-target', 'sticker-text-input', 'sim-speed', 'sim-paint'];
-function captureSettingsShare() {
-  if (simAnimation) throw new Error('현재 회전이 끝난 뒤 다시 공유해 주세요.');
+function captureSettingsShare({forPlaybackExport = false} = {}) {
+  if (simAnimation && !forPlaybackExport) throw new Error('현재 회전이 끝난 뒤 다시 공유해 주세요.');
   return {
     schemaVersion: 1, application: 'fto-image-generator', puzzle: 'FTO',
     description: 'image: 원래 스티커 색·문자와 공식 및 CIF/EIF 시점. simulator: 진행 단계와 3D 관찰 방향. 재생은 정지 상태로 복원됩니다.',
@@ -13,7 +13,7 @@ function captureSettingsShare() {
       return [id, el.type === 'checkbox' ? el.checked : el.value];
     })),
     tab: ftoTabNames.find(name => simEl(`fto-tab-${name}`).getAttribute('aria-selected') === 'true'),
-    simulator: { index: simIndex, yaw: simYaw, pitch: simPitch, zoom: simZoom, basis: simViewBasis.map(v => [...v]) },
+    simulator: { faceSymbolSize: simEl('sim-face-symbol-size').valueAsNumber, index: simIndex, yaw: simYaw, pitch: simPitch, zoom: simZoom, basis: simViewBasis.map(v => [...v]) },
     resolved: { displayedSources: state.displayedSources, simulatorSources: simSources }
   };
 }
@@ -43,6 +43,7 @@ function validateSettingsShare(data) {
   if (!['showBackFaces', 'showLabels', 'showStickerText'].every(k => typeof image[k] === 'boolean')) fail();
   if (image.showFaceSymbols !== undefined && typeof image.showFaceSymbols !== 'boolean') fail();
   if (image.backFaceDistance !== undefined && (!Number.isInteger(image.backFaceDistance) || image.backFaceDistance < 50 || image.backFaceDistance > 300)) fail();
+  if (image.outlines !== undefined && (!image.outlines || typeof image.outlines !== 'object' || Array.isArray(image.outlines) || Object.entries(image.outlines).some(([id, value]) => !ids.includes(id) || !color(value)))) fail();
   if (image.markingMode !== undefined && typeof image.markingMode !== 'boolean') fail();
   if (image.faceSymbolSize !== undefined && (!Number.isInteger(image.faceSymbolSize) || image.faceSymbolSize < 50 || image.faceSymbolSize > 200)) fail();
   if (![...FACE_ORDER, 'Blank'].includes(image.selectedPaletteName) || !color(data.selectedColor)) fail();
@@ -59,6 +60,7 @@ function validateSettingsShare(data) {
   if (!Number.isFinite(speed) || speed < 50 || speed > 1000) fail();
   if (!ftoTabNames.includes(data.tab) || !['single', 'batch'].every(k => ['both', 'cif', 'eif'].includes(data.viewModes?.[k]))) fail();
   if (!sim || !Number.isInteger(sim.index) || sim.index < 0 || ![sim.yaw, sim.pitch, sim.zoom].every(Number.isFinite) || sim.zoom < 0.5 || sim.zoom > 2) fail();
+  if (sim.faceSymbolSize !== undefined && (!Number.isInteger(sim.faceSymbolSize) || sim.faceSymbolSize < 50 || sim.faceSymbolSize > 200)) fail();
   if (!Array.isArray(sim.basis) || sim.basis.length !== 3 || !sim.basis.every(v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) <= 1.001))) fail();
   let count = 0;
   try { count = compileFtoSimulation(image.notation).steps.length; } catch { /* draft */ }
@@ -66,6 +68,7 @@ function validateSettingsShare(data) {
   return data;
 }
 function restoreSettingsShare(data) {
+  simCameraMotion.cancel();
   validateSettingsShare(data);
   if (simAnimation) throw new Error('현재 회전이 끝난 뒤 다시 불러와 주세요.');
   applyImageState(data.image);
@@ -86,6 +89,7 @@ function restoreSettingsShare(data) {
   simViewBasis = sim.basis.map(v => [...v]);
   simIndex = sim.index;
   simRestoreState();
+  setSimulatorFaceSymbolSize(data.simulator.faceSymbolSize ?? data.image.faceSymbolSize ?? 100);
   selectFtoTab(data.tab);
   simDraw();
 }

@@ -25,6 +25,7 @@ const state = {
   defaultColors: null,
   baseColors: {},
   stickerTexts: {},
+  outlines: {}, markSizes: {},
   colorLayoutOrigin: null,
   selectedColor: "#424242",
   selectedPaletteName: "U",
@@ -60,20 +61,12 @@ const els = {
   showBackFaces: document.querySelector("#show-back-faces"),
   backFaceDistance: document.querySelector("#back-face-distance"),
   showLabels: document.querySelector("#show-labels"),
-  markStickers: document.querySelector("#mark-stickers"),
   showFaceSymbols: document.querySelector("#show-face-symbols"),
+  markScale: document.querySelector("#mark-scale"),
   faceSymbolSize: document.querySelector("#face-symbol-size"),
   stickerTextTarget: document.querySelector("#sticker-text-target"),
   stickerTextInput: document.querySelector("#sticker-text-input"),
   showStickerText: document.querySelector("#show-sticker-text"),
-  palette: document.querySelector("#palette"),
-  paletteColor: document.querySelector("#palette-color"),
-  paletteHex: document.querySelector("#palette-hex"),
-  paletteRed: document.querySelector("#palette-r"),
-  paletteGreen: document.querySelector("#palette-g"),
-  paletteBlue: document.querySelector("#palette-b"),
-  paletteApply: document.querySelector("#palette-apply"),
-  paletteReset: document.querySelector("#palette-reset"),
   faceButtons: document.querySelector("#face-buttons"),
   viewpointControls: {
     cif: document.querySelector("#cif-viewpoint-controls"),
@@ -167,8 +160,11 @@ function bindEvents() {
     updateAndRecord("back-face-distance");
   });
   els.showLabels.addEventListener("change", () => updateAndRecord());
-  els.markStickers.addEventListener("change", () => updateAndRecord());
   els.showFaceSymbols.addEventListener("change", () => updateAndRecord());
+  els.markScale.addEventListener("input", () => {
+    document.querySelector("#mark-scale-value").textContent = els.markScale.value + "%";
+    updateAndRecord("mark-scale");
+  });
   els.faceSymbolSize.addEventListener("input", () => {
     document.querySelector("#face-symbol-size-value").textContent = `${els.faceSymbolSize.value}%`;
     updateAndRecord("face-symbol-size");
@@ -181,26 +177,6 @@ function bindEvents() {
     updateAndRecord("sticker-text");
   });
   els.showStickerText.addEventListener("change", () => updateAndRecord());
-  els.paletteColor.addEventListener("input", () => syncPaletteEditor(els.paletteColor.value));
-  els.paletteHex.addEventListener("change", () => {
-    if (/^#[0-9a-f]{6}$/i.test(els.paletteHex.value.trim())) syncPaletteEditor(els.paletteHex.value);
-  });
-  for (const input of [els.paletteRed, els.paletteGreen, els.paletteBlue]) {
-    input.addEventListener("change", () => {
-      const values = [els.paletteRed, els.paletteGreen, els.paletteBlue].map(element => Number(element.value));
-      if (values.every(value => Number.isInteger(value) && value >= 0 && value <= 255)) {
-        syncPaletteEditor(rgbToHex(...values));
-      }
-    });
-  }
-  els.paletteApply.addEventListener("click", () => {
-    try {
-      applyPaletteEditor();
-    } catch (error) {
-      els.status.textContent = error.message;
-    }
-  });
-  els.paletteReset.addEventListener("click", resetPalette);
   els.resetSolved.addEventListener("click", () => {
     resetSolved();
     updateAndRecord();
@@ -236,6 +212,9 @@ function bindEvents() {
   });
   els.stopBatch.addEventListener("click", requestBatchStop);
   for (const view of VIEWS) {
+    document.querySelector(`#copy-${view}`).onclick = () => copyGeneratorPng(
+      () => svgToPngBlob(currentSvg(view)), message => showSaveFeedback(message, "")
+    );
     document.querySelector(`#download-${view}-svg`).addEventListener("click", () => {
       saveAction(() => downloadSvg(view)).catch(error => { els.status.textContent = `저장 실패: ${error.message}`; });
     });
@@ -338,16 +317,16 @@ function renderControls() {
     els.viewpointControls[view].replaceChildren(header, buttonGrid);
   }
   renderColorLayoutControls();
-  renderPalette();
   els.faceButtons.replaceChildren(
     ...FACE_ORDER.map((face) => {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = face;
       button.addEventListener("click", () => {
-        state.colorLayoutOrigin = null;
+        if (customBrush?.color !== null) state.colorLayoutOrigin = null;
         for (const sticker of state.template.stickers.filter((item) => item.face === face)) {
-          state.baseColors[sticker.id] = state.selectedColor;
+          if (customBrush) stampMark(state.stickerTexts, state.markSizes, state.outlines, sticker.id, customBrush);
+          if (customBrush?.color !== null) state.baseColors[sticker.id] = customBrush?.color ?? state.selectedColor;
         }
         updateAndRecord();
       });
@@ -360,103 +339,12 @@ function paletteName(item) {
   return item.face || "Blank";
 }
 
-function renderPalette() {
-  els.palette.replaceChildren(
-    ...state.colors.palette.map((item) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "swatch";
-      button.title = item.name;
-      button.setAttribute("aria-label", item.name);
-      button.style.background = item.color;
-      button.dataset.color = item.color;
-      button.dataset.paletteName = paletteName(item);
-      button.addEventListener("click", () => {
-        state.selectedPaletteName = paletteName(item);
-        state.selectedColor = item.color;
-        updateSwatches();
-        syncPaletteEditor();
-      });
-      return button;
-    })
-  );
-  updateSwatches();
-  syncPaletteEditor();
-}
-
 function cloneColors(colors) {
   return {
     ...colors,
     faces: { ...colors.faces },
     palette: colors.palette.map(item => ({ ...item }))
   };
-}
-
-function normalizeHexColor(value) {
-  const color = String(value).trim().toLowerCase();
-  if (!/^#[0-9a-f]{6}$/.test(color)) throw new Error("HEX 색상은 # 뒤에 6자리 16진수로 입력하세요.");
-  return color;
-}
-
-function hexToRgb(color) {
-  const value = normalizeHexColor(color).slice(1);
-  return [0, 2, 4].map(offset => parseInt(value.slice(offset, offset + 2), 16));
-}
-
-function rgbToHex(red, green, blue) {
-  const values = [red, green, blue].map(value => Number(value));
-  if (!values.every(value => Number.isInteger(value) && value >= 0 && value <= 255)) {
-    throw new Error("RGB 값은 0부터 255 사이의 정수로 입력하세요.");
-  }
-  return `#${values.map(value => value.toString(16).padStart(2, "0")).join("")}`;
-}
-
-function syncPaletteEditor(color = state.selectedColor) {
-  color = normalizeHexColor(color);
-  const [red, green, blue] = hexToRgb(color);
-  els.paletteColor.value = color;
-  els.paletteHex.value = color;
-  els.paletteRed.value = red;
-  els.paletteGreen.value = green;
-  els.paletteBlue.value = blue;
-}
-
-function replaceColor(record, previous, next) {
-  if (!record) return record;
-  return Object.fromEntries(Object.entries(record).map(([key, color]) => [key, color === previous ? next : color]));
-}
-
-function setPaletteColor(name, color) {
-  color = normalizeHexColor(color);
-  const item = state.colors.palette.find(candidate => paletteName(candidate) === name);
-  if (!item) throw new Error("수정할 팔레트 색상을 선택하세요.");
-  const previous = item.color;
-  item.color = color;
-  if (item.face) state.colors.faces[item.face] = color;
-  else state.colors.blank = color;
-  state.baseColors = replaceColor(state.baseColors, previous, color);
-  state.colorLayoutOrigin = replaceColor(state.colorLayoutOrigin, previous, color);
-  state.selectedColor = color;
-}
-
-function applyPaletteEditor() {
-  const color = normalizeHexColor(els.paletteHex.value);
-  const rgbColor = rgbToHex(els.paletteRed.value, els.paletteGreen.value, els.paletteBlue.value);
-  if (color !== rgbColor) throw new Error("HEX와 RGB 값이 일치하지 않습니다.");
-  setPaletteColor(state.selectedPaletteName, color);
-  renderPalette();
-  updateAndRecord();
-  els.status.textContent += `\n${state.selectedPaletteName} 팔레트 색상을 ${color}로 변경했습니다.`;
-}
-
-function resetPalette() {
-  state.colors = cloneColors(state.defaultColors);
-  state.selectedColor = state.selectedPaletteName === "Blank"
-    ? state.colors.blank
-    : state.colors.faces[state.selectedPaletteName];
-  resetSolved();
-  renderPalette();
-  updateAndRecord();
 }
 
 function readPresets() {
@@ -515,13 +403,16 @@ function renderColorLayoutControls() {
 
   const buttonGrid = document.createElement("div");
   buttonGrid.className = "viewpoint-button-grid";
-  buttonGrid.replaceChildren(...VIEWPOINT_TOKENS.map((token) => {
+  const layoutTokens = ["", "'"].flatMap(suffix => ["U", "R", "F"].map(move => ({move, suffix})));
+  layoutTokens.push({move: "V", suffix: ""}, {move: "V", suffix: "'"});
+  buttonGrid.replaceChildren(...layoutTokens.map((token) => {
     const button = document.createElement("button");
     button.type = "button";
     if (token.move === "V") {
       button.className = "viewpoint-vertex-button";
-      button.textContent = "꼭짓점 ↻90°";
-      button.title = "정면 꼭짓점 기준으로 색 배치를 시계방향 90° 회전";
+      button.textContent = token.suffix ? "꼭짓점 ↺90°" : "꼭짓점 ↻90°";
+      button.title = `정면 꼭짓점 기준으로 색 배치를 ${token.suffix ? "반시계" : "시계"}방향 90° 회전`;
+      button.setAttribute("aria-label", button.title);
     } else {
       button.textContent = formatViewpointToken(token);
       button.title = `${token.move}면 수직축으로 색 배치를 ${token.suffix ? "반시계" : "시계"} 방향 120° 회전`;
@@ -595,18 +486,14 @@ function renderPresetOptions() {
     deleteButton.setAttribute("aria-label", `${preset.name} 프리셋 삭제`);
     deleteButton.addEventListener("click", () => deletePreset(preset.name));
 
-    const move = document.createElement("div");
-    move.className = "preset-move-buttons";
-    for (const [label, offset] of [["위", -1], ["아래", 1]]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = offset < 0 ? "▲" : "▼";
-      button.disabled = index + offset < 0 || index + offset >= presets.length;
-      button.setAttribute("aria-label", `${preset.name} 프리셋 ${label}로 이동`);
-      button.addEventListener("click", () => movePreset(index, offset));
-      move.append(button);
-    }
-    item.append(loadButton, move, deleteButton);
+    item.dataset.presetName = preset.name;
+    const move = window.AlgNotePresetDrag(item, "presets", rows => {
+      const saved = readPresets();
+      const reordered = rows.map(row => saved.find(entry => entry.name === row.dataset.presetName));
+      writePresets(reordered);
+      renderPresetOptions();
+    });
+    item.append(move, loadButton, deleteButton);
     return item;
   }));
   updatePresetEditState();
@@ -618,17 +505,6 @@ function updatePresetEditState() {
   els.newPreset.disabled = !state.activePresetName && !els.presetName.value.trim();
 }
 
-function movePreset(index, offset) {
-  try {
-    const presets = readPresets();
-    const [preset] = presets.splice(index, 1);
-    presets.splice(index + offset, 0, preset);
-    writePresets(presets);
-    renderPresetOptions();
-  } catch (error) {
-    els.status.textContent = `프리셋 순서 변경 실패: ${error.message}`;
-  }
-}
 
 function startNewPreset() {
   state.activePresetName = "";
@@ -657,10 +533,13 @@ function savePreset() {
     showBackFaces: els.showBackFaces.checked,
     backFaceDistance: Number(els.backFaceDistance.value || 100),
     showLabels: els.showLabels.checked,
-    markingMode: els.markStickers.checked,
+    markingMode: false,
     showFaceSymbols: els.showFaceSymbols.checked,
-    faceSymbolSize: Number(els.faceSymbolSize.value || 100),
+    markScale: Number(els.markScale.value),
+    faceSymbolSize: Number(els.faceSymbolSize.value || 130),
     stickerTexts: { ...state.stickerTexts },
+    outlines: { ...state.outlines },
+    markSizes: { ...state.markSizes },
     showStickerText: els.showStickerText.checked,
     selectedColor: state.selectedColor,
     selectedPaletteName: state.selectedPaletteName,
@@ -699,19 +578,22 @@ function loadPreset(name) {
     ? preset.selectedPaletteName
     : state.colors.palette.find(item => item.color === preset.selectedColor)?.face || "Blank";
   state.selectedColor = state.selectedPaletteName === "Blank"
-    ? state.colors.blank
-    : state.colors.faces[state.selectedPaletteName];
+    ? state.defaultColors.blank
+    : state.defaultColors.faces[state.selectedPaletteName];
   els.notation.value = preset.notation;
   els.mode.value = preset.mode;
   els.showBackFaces.checked = preset.showBackFaces !== false;
   els.backFaceDistance.value = String(preset.backFaceDistance ?? 100);
   document.querySelector("#back-face-distance-value").textContent = `${els.backFaceDistance.value}%`;
   els.showLabels.checked = Boolean(preset.showLabels);
-  els.markStickers.checked = Boolean(preset.markingMode);
   els.showFaceSymbols.checked = Boolean(preset.showFaceSymbols);
-  els.faceSymbolSize.value = String(preset.faceSymbolSize ?? 100);
+  els.markScale.value = String(markingSize(preset.markScale));
+  document.querySelector("#mark-scale-value").textContent = els.markScale.value + "%";
+  els.faceSymbolSize.value = String(preset.faceSymbolSize ?? 130);
   document.querySelector("#face-symbol-size-value").textContent = `${els.faceSymbolSize.value}%`;
   state.stickerTexts = { ...preset.stickerTexts };
+  state.markSizes = { ...preset.markSizes };
+  state.outlines = { ...preset.outlines };
   els.showStickerText.checked = preset.showStickerText !== false;
   syncStickerTextInput();
   state.viewpointTokens = Object.fromEntries(VIEWS.map((view) => [
@@ -720,7 +602,6 @@ function loadPreset(name) {
   ]));
   state.activePresetName = preset.name;
   els.presetName.value = preset.name;
-  renderPalette();
   updateAndRecord();
   renderPresetOptions();
   els.status.textContent += `\n프리셋 “${preset.name}”을 불러왔습니다.`;
@@ -736,14 +617,6 @@ function deletePreset(name) {
     els.status.textContent = `프리셋 “${name}”을 삭제했습니다.`;
   } catch (error) {
     els.status.textContent = `프리셋 삭제 실패: ${error.message}`;
-  }
-}
-
-function updateSwatches() {
-  for (const button of els.palette.querySelectorAll(".swatch")) {
-    const active = button.dataset.paletteName === state.selectedPaletteName;
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-pressed", String(active));
   }
 }
 
@@ -766,10 +639,13 @@ function captureImageState() {
     showBackFaces: els.showBackFaces.checked,
     backFaceDistance: Number(els.backFaceDistance.value || 100),
     showLabels: els.showLabels.checked,
-    markingMode: els.markStickers.checked,
+    markingMode: false,
     showFaceSymbols: els.showFaceSymbols.checked,
-    faceSymbolSize: Number(els.faceSymbolSize.value || 100),
+    markScale: Number(els.markScale.value),
+    faceSymbolSize: Number(els.faceSymbolSize.value || 130),
     stickerTexts: { ...state.stickerTexts },
+    outlines: { ...state.outlines },
+    markSizes: { ...state.markSizes },
     showStickerText: els.showStickerText.checked,
     colors: cloneColors(state.colors),
     selectedPaletteName: state.selectedPaletteName,
@@ -786,26 +662,28 @@ function applyImageState(snapshot) {
   if (snapshot.colors) state.colors = cloneColors(snapshot.colors);
   state.selectedPaletteName = snapshot.selectedPaletteName || state.selectedPaletteName;
   state.selectedColor = state.selectedPaletteName === "Blank"
-    ? state.colors.blank
-    : state.colors.faces[state.selectedPaletteName];
+    ? state.defaultColors.blank
+    : state.defaultColors.faces[state.selectedPaletteName];
   els.notation.value = snapshot.notation;
   els.mode.value = snapshot.mode;
   els.showBackFaces.checked = snapshot.showBackFaces !== false;
   els.backFaceDistance.value = String(snapshot.backFaceDistance ?? 100);
   document.querySelector("#back-face-distance-value").textContent = `${els.backFaceDistance.value}%`;
   els.showLabels.checked = snapshot.showLabels;
-  els.markStickers.checked = Boolean(snapshot.markingMode);
   els.showFaceSymbols.checked = Boolean(snapshot.showFaceSymbols);
-  els.faceSymbolSize.value = String(snapshot.faceSymbolSize ?? 100);
+  els.markScale.value = String(markingSize(snapshot.markScale));
+  document.querySelector("#mark-scale-value").textContent = els.markScale.value + "%";
+  els.faceSymbolSize.value = String(snapshot.faceSymbolSize ?? 130);
   document.querySelector("#face-symbol-size-value").textContent = `${els.faceSymbolSize.value}%`;
   state.stickerTexts = { ...snapshot.stickerTexts };
+  state.markSizes = { ...snapshot.markSizes };
+  state.outlines = { ...snapshot.outlines };
   els.showStickerText.checked = snapshot.showStickerText !== false;
   syncStickerTextInput();
   state.viewpointTokens = Object.fromEntries(VIEWS.map((view) => [
     view,
     snapshot.viewpointTokens[view].map((token) => ({ ...token }))
   ]));
-  renderPalette();
 }
 
 function snapshotsEqual(left, right) {
@@ -923,6 +801,7 @@ function update() {
   document.querySelector("#clear-notation").disabled = !els.notation.value;
   for (const view of VIEWS) {
     document.querySelector(`#download-${view}-svg`).disabled = !state.valid || state.saving;
+    document.querySelector(`#copy-${view}`).disabled = !state.valid || state.saving;
     document.querySelector(`#download-${view}-png`).disabled = !state.valid || state.saving;
   }
   for (const view of VIEWS) els.viewpointReset[view].disabled = state.viewpointTokens[view].length === 0;
@@ -1010,7 +889,7 @@ function renderPreview(container, view, colors, options = {}) {
       const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
       group.setAttribute("class", "face-symbol");
       group.setAttribute("pointer-events", "none");
-      const symbolScale = (options.faceSymbolSize ?? Number(els.faceSymbolSize.value || 100)) / 100 * Math.max(width, height) / 120;
+      const symbolScale = (options.faceSymbolSize ?? Number(els.faceSymbolSize.value || 130)) / 100 * Math.max(width, height) / 120;
       group.setAttribute("transform", `translate(${x} ${y}) scale(${symbolScale}) translate(${-x} ${-y})`);
       if (rearFaces.has(face)) group.setAttribute("transform", `translate(${rearShift[face].join(" ")}) translate(${x} ${y}) scale(${symbolScale}) translate(${-x} ${-y})`);
       const badge = document.createElementNS("http://www.w3.org/2000/svg", "rect");
@@ -1065,17 +944,22 @@ function appendSticker(svg, sticker, template, colors, view, options = {}) {
   path.setAttribute("stroke-width", template.stroke.width * 0.55);
   path.setAttribute("stroke-linejoin", template.stroke.lineJoin);
   path.setAttribute("stroke-linecap", template.stroke.lineCap);
+  const outline = els.showStickerText.checked && state.outlines[options.sources[sticker.id]];
+  if (outline) {
+    path.setAttribute("stroke", outline);
+    path.setAttribute("stroke-width", template.stroke.width * 2);
+  }
   path.dataset.sticker = sticker.id;
   if (options.interactive !== false) {
     path.addEventListener("click", () => {
       if (!state.valid) return;
       const source = state.displayedSources[view][sticker.id];
-      if (els.markStickers.checked) {
-        const marking = window.prompt("스티커 마킹 (비우면 삭제)", state.stickerTexts[source] || "");
-        if (marking === null) return;
-        const value = Array.from(marking.trim()).slice(0, 20).join("");
-        if (!value) delete state.stickerTexts[source];
-        else state.stickerTexts[source] = value;
+      if (customBrush) {
+        if (customBrush.color !== null) {
+          state.baseColors[source] = customBrush.color;
+          state.colorLayoutOrigin = null;
+        }
+        stampMark(state.stickerTexts, state.markSizes, state.outlines, source, customBrush);
         syncStickerTextInput();
         updateAndRecord();
         return;
@@ -1089,7 +973,7 @@ function appendSticker(svg, sticker, template, colors, view, options = {}) {
   const showId = options.showLabels ?? els.showLabels.checked;
   const marking = els.showStickerText.checked && state.stickerTexts[options.sources[sticker.id]];
   if (showId) svg.append(renderStickerLabel(sticker, sticker.id, marking ? -2.3 : 0));
-  if (marking) svg.append(renderStickerLabel(sticker, marking, showId ? 2.3 : 0));
+  if (marking) svg.append(renderStickerLabel(sticker, marking, showId ? 2.3 : 0, markingSize(state.markSizes[options.sources[sticker.id]]) * Number(els.markScale.value) / 10000));
 }
 
 function pathPoints(path) {
@@ -1128,7 +1012,7 @@ function orderedStickers(template, view) {
   });
 }
 
-function renderStickerLabel(sticker, value = sticker.id, offsetY = 0) {
+function renderStickerLabel(sticker, value = sticker.id, offsetY = 0, scale = 1) {
   const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
   label.setAttribute("class", "sticker-label");
   label.setAttribute("x", sticker.center.x);
@@ -1140,7 +1024,7 @@ function renderStickerLabel(sticker, value = sticker.id, offsetY = 0) {
   label.setAttribute("stroke-width", "0.35");
   label.setAttribute("paint-order", "stroke");
   label.setAttribute("pointer-events", "none");
-  const fontSize = value === sticker.id ? 3.2 : Math.min(4.5, sticker.bbox.h * 0.35);
+  const fontSize = (value === sticker.id ? 3.2 : Math.min(4.5, sticker.bbox.h * 0.35)) * scale;
   label.setAttribute("font-size", fontSize);
   label.setAttribute("font-weight", "800");
   label.setAttribute("font-family", "Arial, Segoe UI Emoji, sans-serif");
@@ -1316,7 +1200,12 @@ function renderBatchCard(item) {
     saveButton.addEventListener("click", () => {
       saveAction(() => saveBatchItemImage(item, view)).catch(error => { els.batchStatus.textContent = `저장 실패: ${error.message}`; });
     });
-    viewHeader.append(label, saveButton);
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.textContent = "복사";
+    copy.disabled = state.saving;
+    copy.onclick = () => copyGeneratorPng(() => svgToPngBlob(buildBatchSvg(item, view)), message => showSaveFeedback(message, ""));
+    viewHeader.append(label, saveButton, copy);
     const preview = document.createElement("div");
     preview.className = "batch-preview";
     renderBatchItemPreview(preview, item, view);
@@ -1377,6 +1266,7 @@ async function saveBatchItemImage(item, view, feedback = true) {
 function updateSaveButtons() {
   for (const view of VIEWS) {
     document.querySelector(`#download-${view}-svg`).disabled = !state.valid || state.saving;
+    document.querySelector(`#copy-${view}`).disabled = !state.valid || state.saving;
     document.querySelector(`#download-${view}-png`).disabled = !state.valid || state.saving;
   }
   els.batchPreviewList.querySelectorAll(".batch-view-header button").forEach(button => { button.disabled = state.saving; });

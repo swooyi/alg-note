@@ -437,11 +437,11 @@
       "name": "F",
       "group": "adj-swap",
       "algorithms": [
-        "y (R' U' F') (R U R' U') R' F R2 (U' R' U') (R U R' U) R"
+        "(R' U' F') (R U R' U') R' F R2 (U' R' U') (R U R' U) R"
       ],
-      "scramble": "R' U' R U' R' U R U R'2 F' R U R U' R' F U R y'",
+      "scramble": "R' U' R U' R' U R U R'2 F' R U R U' R' F U R",
       "scrambles": [
-        "R' U' R U' R' U R U R'2 F' R U R U' R' F U R y'"
+        "R' U' R U' R' U R U R'2 F' R U R U' R' F U R"
       ],
       "svgId": "4",
       "tags": {
@@ -513,7 +513,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "R' U' R U' R' U R U R'2 F' R U R U' R' F U R y'",
+            "notation": "R' U' R U' R' U R U R'2 F' R U R U' R' F U R",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -1295,11 +1295,11 @@
       "name": "Ja",
       "group": "adj-swap",
       "algorithms": [
-        "y (R' U L') U2 (R U' R') U2 R L"
+        "(R' U L') U2 (R U' R') U2 R L"
       ],
-      "scramble": "L' R' U'2 R U R' U'2 L U' R y'",
+      "scramble": "L' R' U'2 R U R' U'2 L U' R",
       "scrambles": [
-        "L' R' U'2 R U R' U'2 L U' R y'"
+        "L' R' U'2 R U R' U'2 L U' R"
       ],
       "svgId": "10",
       "tags": {
@@ -1371,7 +1371,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "L' R' U'2 R U R' U'2 L U' R y'",
+            "notation": "L' R' U'2 R U R' U'2 L U' R",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -1867,11 +1867,11 @@
       "name": "Ra",
       "group": "adj-swap",
       "algorithms": [
-        "y (R U' R' U') (R U R D) (R' U' R D') (R' U2 R')"
+        "(R U' R' U') (R U R D) (R' U' R D') (R' U2 R')"
       ],
-      "scramble": "R U'2 R D R' U R D' R' U' R' U R U R' y'",
+      "scramble": "R U'2 R D R' U R D' R' U' R' U R U R'",
       "scrambles": [
-        "R U'2 R D R' U R D' R' U' R' U R U R' y'"
+        "R U'2 R D R' U R D' R' U' R' U R U R'"
       ],
       "svgId": "14",
       "tags": {
@@ -1943,7 +1943,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "R U'2 R D R' U R D' R' U' R' U R U R' y'",
+            "notation": "R U'2 R D R' U R D' R' U' R' U R U R'",
             "mode": "setup",
             "orientations": {
               "3d": [],

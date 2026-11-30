@@ -187,7 +187,13 @@
             </div>
             <div class="filter-menu">
               <button id="drillFilterButton" class="filter-menu-button" type="button" data-filter-menu="drill" aria-expanded="false">드릴</button>
-              <div id="drillFilterOptions" class="filter-option-panel drill-filter-options" hidden></div>
+              <div id="drillFilterOptions" class="filter-option-panel drill-filter-options" hidden>
+                <div id="drillFilterChoices" class="drill-filter-choices"></div>
+                <label class="bad-rating-minimum">
+                  <span data-i18n="minBadRatings">빨간 엄지 최소 개수</span>
+                  <input id="algMinBadRatingsInput" type="number" min="1" step="1" value="1" required disabled>
+                </label>
+              </div>
             </div>
             <button id="clearFiltersButton" type="button" data-i18n="clearFilters">초기화</button>
           </div>
@@ -394,6 +400,10 @@
                 <label class="is-bad"><input type="radio" name="drillTarget" value="bad"><span class="drill-rating-icon is-bad" role="img" aria-label="추가 연습 필요" data-i18n="needsPractice" data-i18n-attr="aria-label"></span><span data-i18n="onlyBad">있는 케이스만</span></label>
                 <label><input type="radio" name="drillTarget" value="unpracticed"><span data-i18n="onlyUnpracticed">미연습 케이스만</span></label>
               </fieldset>
+              <label class="bad-rating-minimum">
+                <span data-i18n="minBadRatings">빨간 엄지 최소 개수</span>
+                <input id="drillMinBadRatingsInput" type="number" min="1" step="1" value="1" required disabled>
+              </label>
             </details>
             <span id="drillFilterCount" aria-live="polite"></span>
             <button id="drillResetFilterButton" type="button" data-i18n="reset">초기화</button>
@@ -442,6 +452,7 @@
   <script src="./js/render.js"></script>
   <script src="./js/image-store.js"></script>
   <script src="./js/case-player.js"></script>
+  <script src="./js/preset-drag.js"></script>
   <script src="./js/app.js"></script>
   <script>
     if (location.protocol !== "file:" && "serviceWorker" in navigator) {

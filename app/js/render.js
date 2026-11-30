@@ -417,7 +417,7 @@ function makeCaseCard(template, item, state) {
   }
   for (const [index, editor] of [...node.querySelectorAll(".algorithm-editor")].entries()) {
     editor.dataset.originalAlgorithm = item.algorithms[index] || "";
-    editor.parentElement.append(makeAlgorithmNoteEditor(state.algorithmNotes?.get(item.id)?.[editor.dataset.originalAlgorithm]));
+    editor.parentElement.append(makeAlgorithmNoteEditor(state.algorithmNotes?.get(item.id)?.[editor.dataset.originalAlgorithm], isDetail));
   }
   if (isDetail) {
     const meta = document.createElement("div");
@@ -431,21 +431,7 @@ function makeCaseCard(template, item, state) {
     if (isCompact) node.append(counts);
     else cardTop.firstElementChild.append(counts);
   }
-  if (!isDetail && item.algorithms.some((algorithm) => state.algorithmNotes?.get(item.id)?.[text(algorithm)])) {
-    const indicator = document.createElement("button");
-    indicator.type = "button";
-    indicator.className = "case-note-indicator";
-    indicator.textContent = "▤";
-    indicator.title = ui("algorithmNotes");
-    indicator.setAttribute("aria-label", ui("algorithmNotes"));
-    let badges = node.querySelector(".case-title-badges");
-    if (!badges) {
-      badges = document.createElement("span");
-      badges.className = "case-title-badges";
-      node.querySelector(".case-name").append(badges);
-    }
-    badges.append(indicator);
-  }
+
 
   return node;
 }
@@ -610,17 +596,17 @@ function makeAlgorithmEditor(algorithms) {
 }
 
 
-function makeAlgorithmNoteEditor(value = "") {
+function makeAlgorithmNoteEditor(value = "", showSaved = false) {
   const field = document.createElement("div");
   field.className = "card-algorithm-note-field";
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "toggle-card-algorithm-note";
-  toggle.textContent = ui("addNote");
-  toggle.setAttribute("aria-expanded", "false");
+  toggle.textContent = ui(showSaved && value ? "lessNote" : "addNote");
+  toggle.setAttribute("aria-expanded", String(Boolean(showSaved && value)));
   const label = document.createElement("label");
   label.className = "card-algorithm-note-input";
-  label.hidden = true;
+  label.hidden = !(showSaved && value);
   const title = document.createElement("span");
   title.textContent = ui("algorithmNotes");
   const input = document.createElement("textarea");
@@ -637,21 +623,12 @@ function makeAlgorithmEditorRow(algorithm) {
   const row = document.createElement("div");
   row.className = "algorithm-editor-row";
 
-  const moveUpButton = document.createElement("button");
-  moveUpButton.className = "move-algorithm-button move-algorithm-up-button icon-button";
-  moveUpButton.type = "button";
-  moveUpButton.dataset.direction = "up";
-  moveUpButton.textContent = "↑";
-  moveUpButton.setAttribute("aria-label", ui("moveAlgorithmUp"));
-  moveUpButton.title = ui("moveAlgorithmUp");
-
-  const moveDownButton = document.createElement("button");
-  moveDownButton.className = "move-algorithm-button move-algorithm-down-button icon-button";
-  moveDownButton.type = "button";
-  moveDownButton.dataset.direction = "down";
-  moveDownButton.textContent = "↓";
-  moveDownButton.setAttribute("aria-label", ui("moveAlgorithmDown"));
-  moveDownButton.title = ui("moveAlgorithmDown");
+  const handle = document.createElement("button");
+  handle.className = "algorithm-drag-handle icon-button";
+  handle.type = "button";
+  handle.textContent = "⠿";
+  handle.setAttribute("aria-label", ui("dragAlgorithm"));
+  handle.title = ui("dragAlgorithm");
 
   const textarea = document.createElement("textarea");
   textarea.className = "algorithm-editor";
@@ -666,7 +643,7 @@ function makeAlgorithmEditorRow(algorithm) {
   removeButton.setAttribute("aria-label", ui("deleteAlgorithm"));
   removeButton.title = ui("deleteAlgorithm");
 
-  row.append(moveUpButton, moveDownButton, textarea, removeButton);
+  row.append(handle, textarea, removeButton);
   return row;
 }
 

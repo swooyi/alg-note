@@ -2,6 +2,7 @@ window.AlgNoteCasePlayer = (() => {
   let dialog, frame, context, returnFocus;
   let ready = false, sentContext;
   const frames = new Map(), frameReady = new Map();
+  const playbackPreferences = {};
   // Local HTML files have an opaque message origin ("null"), even when location.origin is "file://".
   const messageOrigin = location.protocol === "file:" ? "*" : location.origin;
   const sourceOrigin = location.protocol === "file:" ? "null" : location.origin;
@@ -9,7 +10,7 @@ window.AlgNoteCasePlayer = (() => {
   function sendContext() {
     if (!ready || !dialog?.open || !context || sentContext === context) return;
     sentContext = context;
-    frame.contentWindow.postMessage({ type: "alg-note-player-load", ...context }, messageOrigin);
+    frame.contentWindow.postMessage({ type: "alg-note-player-load", ...context, playbackPreferences }, messageOrigin);
   }
 
   function close() {
@@ -57,7 +58,7 @@ window.AlgNoteCasePlayer = (() => {
       frame.addEventListener("load", () => {
         createdFrame.contentWindow.postMessage({ type: "alg-note-player-check-ready" }, messageOrigin);
       });
-      frame.src = new URL(`../image-simulator-engine/case-player-${engine}.html?v=9`, location.href).href;
+      frame.src = new URL(`../image-simulator-engine/case-player-${engine}.html?v=15`, location.href).href;
       frames.set(engine, frame);
       dialog.append(frame);
     }
@@ -79,6 +80,11 @@ window.AlgNoteCasePlayer = (() => {
     const entry = [...frames].find(([, candidate]) => event.source === candidate.contentWindow);
     if (!entry) return;
     if (event.data?.type === "alg-note-player-ready") frameReady.set(entry[0], true);
+    if (event.data?.type === "alg-note-player-preference") {
+      const { key, value } = event.data;
+      if ((key === "speed" || key === "zoom") && Number.isFinite(value)) playbackPreferences[key] = value;
+      return;
+    }
     if (event.source !== frame?.contentWindow) return;
     if (event.data?.type === "alg-note-player-ready") {
       ready = true;

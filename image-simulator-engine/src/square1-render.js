@@ -17,7 +17,19 @@ const sqCapPoints = points => {
   return [...points.slice(0,index), toward(previous), toward(next), ...points.slice(index+1)];
 };
 
-function sqFlat(state, colors, view) {
+function sqMarkedPolygon(points, fill, attributes, brush) {
+  const outline = /^#[0-9a-f]{6}$/i.test(brush?.outline) ? brush.outline : null;
+  const shape = sqPolygon(points, fill, attributes) + (outline
+    ? sqPolygon(sqInset(points, .96), "none", `stroke="${outline}" stroke-width="3" stroke-linejoin="round" pointer-events="none"`)
+    : "");
+  if (!brush?.mark) return shape;
+  const [x,y] = [0,1].map(axis => points.reduce((sum,p) => sum+p[axis],0)/points.length);
+  const mark = brush.mark.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const size = 12 * (Number.isFinite(brush.size) ? Math.max(50, Math.min(200, brush.size)) : 100) / 100;
+  return shape + `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" fill="#111" stroke="white" stroke-width="1" paint-order="stroke" pointer-events="none">${mark}</text>`;
+}
+
+function sqFlat(state, colors, view, marks) {
   const vertical = view === 'vertical', centers = vertical ? [[160,155],[160,465]] : [[155,160],[465,160]];
   const geometry = square1Geometry(state);
   const extent = Math.max(...geometry.filter(piece => piece.kind !== 'middle').flatMap(piece => piece.faces[0].points.flatMap(point => [Math.abs(point[0]),Math.abs(point[2])])));
@@ -35,10 +47,10 @@ function sqFlat(state, colors, view) {
         if (edge.length !== 2) continue;
         const a = edge[0], b = edge[1];
         const band = [a,b,b.map((value,i) => i===1 ? value : value*1.25),a.map((value,i) => i===1 ? value : value*1.25)];
-        svg += sqPolygon(band.map(project), colors[face.sticker], `stroke="#25282b" stroke-width="1.1" stroke-linejoin="round" data-piece="${piece.id}" data-sticker="${face.sticker}"`);
+        svg += sqMarkedPolygon(band.map(project), colors[face.sticker], `stroke="#25282b" stroke-width="1.1" stroke-linejoin="round" data-piece="${piece.id}" data-sticker="${face.sticker}"`, marks[face.sticker]);
       }
       const sticker = sqInset(sqCapPoints(cap.points), .975);
-      svg += sqPolygon(sticker.map(project), colors[cap.sticker] || '#292d31', `stroke="#22272d" stroke-width="1" stroke-linejoin="round" data-piece="${piece.id}" data-sticker="${cap.sticker}"`);
+      svg += sqMarkedPolygon(sticker.map(project), colors[cap.sticker] || '#292d31', `stroke="#22272d" stroke-width="1" stroke-linejoin="round" data-piece="${piece.id}" data-sticker="${cap.sticker}"`, marks[cap.sticker]);
     }
   }
   return svg;
@@ -72,7 +84,7 @@ function sqDepthOrder(faces) {
   return normal[2] > 0 ? [...sqDepthOrder(back),...same,...sqDepthOrder(front)] : [...sqDepthOrder(front),...same,...sqDepthOrder(back)];
 }
 
-function sqThreeD(state, colors, camera, animation) {
+function sqThreeD(state, colors, camera, animation, marks) {
   const yaw = sqRotation([0,1,0], camera.yaw), pitch = sqRotation([1,0,0], camera.pitch);
   const transform = point => sqTransform(pitch, sqTransform(yaw, point));
   const scale = 235 * camera.zoom, project = point => [300+point[0]*scale,250-point[1]*scale];
@@ -82,15 +94,15 @@ function sqThreeD(state, colors, camera, animation) {
       if (transform(face.normal)[2] <= 1e-7) continue;
       const points = face.points.map(transform);
       faces.push({ ...face, id: piece.id, normal: transform(face.normal), points, fill: '#24282d' });
-      if (face.sticker) faces.push({ ...face, id: piece.id, normal: transform(face.normal), points: sqInset(points,.95), fill: colors[face.sticker] });
+      if (face.sticker) faces.push({ ...face, id: piece.id, normal: transform(face.normal), points: sqInset(points,.95), mark: marks[face.sticker], fill: colors[face.sticker] });
     }
   }
-  return sqDepthOrder(faces).map(face => sqPolygon(face.points.map(project),face.fill,`data-piece="${face.id}" data-sticker="${face.sticker || ''}"`)).join('');
+  return sqDepthOrder(faces).map(face => sqMarkedPolygon(face.points.map(project),face.fill,`data-piece="${face.id}" data-sticker="${face.sticker || ''}"`, face.mark)).join('');
 }
 
 export function square1Svg(state, palette = SQUARE1_COLORS, view = '3d', options = {}) {
   const colors = { ...SQUARE1_COLORS, ...palette }, [width,height] = square1ViewSize(view);
   const camera = { ...SQUARE1_CAMERA, ...options.camera };
-  const content = view === '3d' ? sqThreeD(state, colors, camera, options.animation) : sqFlat(state, colors, view);
+  const content = view === '3d' ? sqThreeD(state, colors, camera, options.animation, options.faceMarks || {}) : sqFlat(state, colors, view, options.faceMarks || {});
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Square-1 ${view === '3d' ? '3D' : view === 'vertical' ? '평면 세로' : '평면 가로'}">${content}</svg>`;
 }

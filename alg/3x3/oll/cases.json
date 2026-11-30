@@ -294,11 +294,11 @@
       "name": "OLL 3",
       "group": "dot-case",
       "algorithms": [
-        "y' f (R U R' U') f' (U') F (R U R' U') F'"
+        "f (R U R' U') f' (U') F (R U R' U') F'"
       ],
-      "scramble": "F U R U' R' F' U f U R U' R' f' y",
+      "scramble": "F U R U' R' F' U f U R U' R' f'",
       "scrambles": [
-        "F U R U' R' F' U f U R U' R' f' y"
+        "F U R U' R' F' U f U R U' R' f'"
       ],
       "svgId": "3",
       "tags": {
@@ -370,7 +370,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "F U R U' R' F' U f U R U' R' f' y",
+            "notation": "F U R U' R' F' U f U R U' R' f'",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -437,11 +437,11 @@
       "name": "OLL 4",
       "group": "dot-case",
       "algorithms": [
-        "y' f (R U R' U') f' (U) F (R U R' U') F'"
+        "f (R U R' U') f' (U) F (R U R' U') F'"
       ],
-      "scramble": "F U R U' R' F' U' f U R U' R' f' y",
+      "scramble": "F U R U' R' F' U' f U R U' R' f'",
       "scrambles": [
-        "F U R U' R' F' U' f U R U' R' f' y"
+        "F U R U' R' F' U' f U R U' R' f'"
       ],
       "svgId": "4",
       "tags": {
@@ -513,7 +513,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "F U R U' R' F' U' f U R U' R' f' y",
+            "notation": "F U R U' R' F' U' f U R U' R' f'",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -1009,11 +1009,11 @@
       "name": "OLL 8",
       "group": "lightning-shapes",
       "algorithms": [
-        "y2 r' (U' R U' R') U2 r"
+        "r' (U' R U' R') U2 r"
       ],
-      "scramble": "r' U'2 R U R' U r y'2",
+      "scramble": "r' U'2 R U R' U r",
       "scrambles": [
-        "r' U'2 R U R' U r y'2"
+        "r' U'2 R U R' U r"
       ],
       "svgId": "8",
       "tags": {
@@ -1085,7 +1085,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "r' U'2 R U R' U r y'2",
+            "notation": "r' U'2 R U R' U r",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -1152,11 +1152,11 @@
       "name": "OLL 9",
       "group": "fish-shapes",
       "algorithms": [
-        "y (R U R' U') (R' F R) (R U R' U') F'"
+        "(R U R' U') (R' F R) (R U R' U') F'"
       ],
-      "scramble": "F U R U' R'2 F' R U R U' R' y'",
+      "scramble": "F U R U' R'2 F' R U R U' R'",
       "scrambles": [
-        "F U R U' R'2 F' R U R U' R' y'"
+        "F U R U' R'2 F' R U R U' R'"
       ],
       "svgId": "9",
       "tags": {
@@ -1228,7 +1228,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "F U R U' R'2 F' R U R U' R' y'",
+            "notation": "F U R U' R'2 F' R U R U' R'",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -3440,11 +3440,11 @@
       "name": "OLL 25",
       "group": "ocll",
       "algorithms": [
-        "y (F' r U R') (U' r' F R)"
+        "(F' r U R') (U' r' F R)"
       ],
-      "scramble": "R' F' r U R U' r' F y'",
+      "scramble": "R' F' r U R U' r' F",
       "scrambles": [
-        "R' F' r U R U' r' F y'"
+        "R' F' r U R U' r' F"
       ],
       "svgId": "25",
       "tags": {
@@ -3516,7 +3516,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "R' F' r U R U' r' F y'",
+            "notation": "R' F' r U R U' r' F",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -3583,11 +3583,11 @@
       "name": "OLL 26",
       "group": "ocll",
       "algorithms": [
-        "y R U2 (R' U' R U') R'"
+        "R U2 (R' U' R U') R'"
       ],
-      "scramble": "R U R' U R U'2 R' y'",
+      "scramble": "R U R' U R U'2 R'",
       "scrambles": [
-        "R U R' U R U'2 R' y'"
+        "R U R' U R U'2 R'"
       ],
       "svgId": "26",
       "tags": {
@@ -3659,7 +3659,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "R U R' U R U'2 R' y'",
+            "notation": "R U R' U R U'2 R'",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -4155,11 +4155,11 @@
       "name": "OLL 30",
       "group": "awkward-shapes",
       "algorithms": [
-        "y2 F U (R U2 R') U' (R U2 R') U' F'"
+        "F U (R U2 R') U' (R U2 R') U' F'"
       ],
-      "scramble": "F U R U'2 R' U R U'2 R' U' F' y'2",
+      "scramble": "F U R U'2 R' U R U'2 R' U' F'",
       "scrambles": [
-        "F U R U'2 R' U R U'2 R' U' F' y'2"
+        "F U R U'2 R' U R U'2 R' U' F'"
       ],
       "svgId": "30",
       "tags": {
@@ -4231,7 +4231,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "F U R U'2 R' U R U'2 R' U' F' y'2",
+            "notation": "F U R U'2 R' U R U'2 R' U' F'",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -4727,11 +4727,11 @@
       "name": "OLL 34",
       "group": "c-shapes",
       "algorithms": [
-        "y2 R U R2 U' R' F (R U R U') F'"
+        "R U R2 U' R' F (R U R U') F'"
       ],
-      "scramble": "F U R' U' R' F' R U R'2 U' R' y'2",
+      "scramble": "F U R' U' R' F' R U R'2 U' R'",
       "scrambles": [
-        "F U R' U' R' F' R U R'2 U' R' y'2"
+        "F U R' U' R' F' R U R'2 U' R'"
       ],
       "svgId": "34",
       "tags": {
@@ -4803,7 +4803,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "F U R' U' R' F' R U R'2 U' R' y'2",
+            "notation": "F U R' U' R' F' R U R'2 U' R'",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -5013,11 +5013,11 @@
       "name": "OLL 36",
       "group": "w-shapes",
       "algorithms": [
-        "y2 (L' U' L U') (L' U L U) (L F' L' F)"
+        "(L' U' L U') (L' U L U) (L F' L' F)"
       ],
-      "scramble": "F' L F L' U' L' U' L U L' U L y'2",
+      "scramble": "F' L F L' U' L' U' L U L' U L",
       "scrambles": [
-        "F' L F L' U' L' U' L U L' U L y'2"
+        "F' L F L' U' L' U' L U L' U L"
       ],
       "svgId": "36",
       "tags": {
@@ -5089,7 +5089,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "F' L F L' U' L' U' L U L' U L y'2",
+            "notation": "F' L F L' U' L' U' L U L' U L",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -5442,11 +5442,11 @@
       "name": "OLL 39",
       "group": "lightning-shapes",
       "algorithms": [
-        "y L F' (L' U' L U) F U' L'"
+        "L F' (L' U' L U) F U' L'"
       ],
-      "scramble": "L U F' U' L' U L F L' y'",
+      "scramble": "L U F' U' L' U L F L'",
       "scrambles": [
-        "L U F' U' L' U L F L' y'"
+        "L U F' U' L' U L F L'"
       ],
       "svgId": "39",
       "tags": {
@@ -5518,7 +5518,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "L U F' U' L' U L F L' y'",
+            "notation": "L U F' U' L' U L F L'",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -5585,11 +5585,11 @@
       "name": "OLL 40",
       "group": "lightning-shapes",
       "algorithms": [
-        "y R' F (R U R' U') F' U R"
+        "R' F (R U R' U') F' U R"
       ],
-      "scramble": "R' U' F U R U' R' F' R y'",
+      "scramble": "R' U' F U R U' R' F' R",
       "scrambles": [
-        "R' U' F U R U' R' F' R y'"
+        "R' U' F U R U' R' F' R"
       ],
       "svgId": "40",
       "tags": {
@@ -5661,7 +5661,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "R' U' F U R U' R' F' R y'",
+            "notation": "R' U' F U R U' R' F' R",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -5728,11 +5728,11 @@
       "name": "OLL 41",
       "group": "awkward-shapes",
       "algorithms": [
-        "y2 (R U R' U) (R U2 R') F (R U R' U') F'"
+        "(R U R' U) (R U2 R') F (R U R' U') F'"
       ],
-      "scramble": "F U R U' R' F' R U'2 R' U' R U' R' y'2",
+      "scramble": "F U R U' R' F' R U'2 R' U' R U' R'",
       "scrambles": [
-        "F U R U' R' F' R U'2 R' U' R U' R' y'2"
+        "F U R U' R' F' R U'2 R' U' R U' R'"
       ],
       "svgId": "41",
       "tags": {
@@ -5804,7 +5804,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "F U R U' R' F' R U'2 R' U' R U' R' y'2",
+            "notation": "F U R U' R' F' R U'2 R' U' R U' R'",
             "mode": "setup",
             "orientations": {
               "3d": [],
@@ -6872,11 +6872,11 @@
       "name": "OLL 49",
       "group": "l-shapes",
       "algorithms": [
-        "y2 r U' (r2 U) (r2 U) (r2) U' r"
+        "r U' (r2 U) (r2 U) (r2) U' r"
       ],
-      "scramble": "r' U r'2 U' r'2 U' r'2 U r' y'2",
+      "scramble": "r' U r'2 U' r'2 U' r'2 U r'",
       "scrambles": [
-        "r' U r'2 U' r'2 U' r'2 U r' y'2"
+        "r' U r'2 U' r'2 U' r'2 U r'"
       ],
       "svgId": "49",
       "tags": {
@@ -6948,7 +6948,7 @@
               "B7": "#3971c9",
               "B8": "#3971c9"
             },
-            "notation": "r' U r'2 U' r'2 U' r'2 U r' y'2",
+            "notation": "r' U r'2 U' r'2 U' r'2 U r'",
             "mode": "setup",
             "orientations": {
               "3d": [],

@@ -1,0 +1,55 @@
+[
+  {
+    "file": "alg/fto/1l3t/cases.json",
+    "changes": [
+      {
+        "id": "12",
+        "name": "Vs0",
+        "fields": [
+          "algorithms",
+          "algorithmNotes"
+        ]
+      },
+      {
+        "id": "23",
+        "name": "Vb-",
+        "fields": [
+          "algorithms"
+        ]
+      },
+      {
+        "id": "100",
+        "name": "Bc+",
+        "fields": [
+          "algorithms"
+        ]
+      },
+      {
+        "id": "133",
+        "name": "Ss+",
+        "fields": [
+          "algorithms"
+        ]
+      },
+      {
+        "id": "150",
+        "name": "Ts0",
+        "fields": [
+          "algorithms"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "alg/sq1/csp/cases.json",
+    "changes": [
+      {
+        "id": "86",
+        "name": "4-4 / Star",
+        "fields": [
+          "algorithms"
+        ]
+      }
+    ]
+  }
+]

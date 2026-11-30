@@ -2,7 +2,7 @@ const ftoTabNames = ['single', 'batch', 'simulator'];
 function selectFtoTab(name, focus = false) {
   if (!ftoTabNames.includes(name)) name = 'single';
   // Finish the current turn, but do not keep playing while another panel is open.
-  if (name !== 'simulator') simPlaying = false;
+  if (name !== 'simulator') { simPlaying = false; simCameraMotion.cancel(); }
   for (const tab of ftoTabNames) {
     const selected = tab === name, button = simEl(`fto-tab-${tab}`);
     button.setAttribute('aria-selected', String(selected));
@@ -13,6 +13,7 @@ function selectFtoTab(name, focus = false) {
   simEl('save-settings').hidden = name === 'simulator';
   simEl('batch-save-controls').hidden = name !== 'batch';
   document.querySelector('.header-save-filename').hidden = name === 'batch';
+  syncFtoDisplay?.(name);
   if (state.colors) simDraw();
 }
 for (const name of ftoTabNames) {

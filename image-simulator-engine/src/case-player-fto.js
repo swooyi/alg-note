@@ -2,6 +2,9 @@ function initFtoCasePlayer() {
   const messageOrigin = location.protocol === 'file:' ? '*' : location.origin;
   const sourceOrigin = location.protocol === 'file:' ? 'null' : location.origin;
   const displayPreferences = {};
+  function savePlaybackPreference(key, value) {
+    window.parent.postMessage({ type: 'alg-note-player-preference', key, value }, messageOrigin);
+  }
   const root = document.createElement('main');
   root.className = 'player-root';
   const message = document.createElement('p');
@@ -9,8 +12,12 @@ function initFtoCasePlayer() {
   message.setAttribute('role', 'status');
   message.textContent = '알고리즘을 불러오는 중…';
   const playback = simEl('sim-play').closest('.sim-toolbar');
-  const speed = simEl('sim-speed').closest('.sim-toolbar');
+  const speedInput = simEl('sim-speed'), speedRange = simEl('sim-speed-range');
+  const speed = speedInput.closest('.sim-toolbar');
   speed.querySelector('.sim-paint-toggle').hidden = true;
+  const saveSpeed = () => savePlaybackPreference('speed', simDuration('sim-speed', 600, 50, 1000));
+  speedInput.addEventListener('change', saveSpeed);
+  speedRange.addEventListener('input', saveSpeed);
   const notation = document.createElement('section');
   notation.className = 'player-notation';
   const caption = document.createElement('h2');
@@ -36,6 +43,19 @@ function initFtoCasePlayer() {
   }
   const markings = toggle('player-markings', '스티커 마킹', els.showStickerText, 'markings');
   const symbols = toggle('player-symbols', '회전면 기호', els.showFaceSymbols, 'symbols');
+  const backFaces = simEl('show-back-faces'), backDistance = simEl('back-face-distance');
+  options.append(backFaces.closest('.display-setting-row'));
+  // Reuse image controls without resetting the current playback through generator handlers.
+  function updateBackDisplay(event) {
+    event.stopImmediatePropagation();
+    displayPreferences.showBackFaces = backFaces.checked;
+    displayPreferences.backFaceDistance = Number(backDistance.value);
+    simEl('back-face-distance-value').textContent = backDistance.value + '%';
+    simDraw();
+  }
+  backFaces.addEventListener('change', updateBackDisplay, true);
+  backDistance.addEventListener('input', updateBackDisplay, true);
+  backDistance.addEventListener('change', updateBackDisplay, true);
   const zoomLabel = document.createElement('label');
   zoomLabel.className = 'player-zoom';
   zoomLabel.textContent = '확대';
@@ -43,7 +63,14 @@ function initFtoCasePlayer() {
   zoom.type = 'range';
   zoom.min = '.5'; zoom.max = '2'; zoom.step = '.05'; zoom.value = '1';
   zoom.setAttribute('aria-label', '퍼즐 확대');
-  zoom.oninput = () => { simZoom = Number(zoom.value); simDraw(); };
+  zoom.oninput = () => {
+    simCameraMotion.cancel(); simZoom = Number(zoom.value); simDraw();
+    savePlaybackPreference('zoom', simZoom);
+  };
+  simCanvas.addEventListener('wheel', () => {
+    zoom.value = String(simZoom);
+    savePlaybackPreference('zoom', simZoom);
+  });
   zoomLabel.append(zoom);
   const settings = document.createElement('details');
   const summary = document.createElement('summary');
@@ -60,23 +87,24 @@ function initFtoCasePlayer() {
   root.append(message, playback, simCanvas, notation, options, settings, setup);
   document.body.append(root);
   simEl('sim-paint').checked = false;
-  els.markStickers.checked = false;
   const defaults = captureSettingsShare();
   let loaded = false;
   let initialView;
   simEl('sim-camera').onclick = () => {
     if (!initialView) return;
-    simYaw = initialView.yaw; simPitch = initialView.pitch; simZoom = initialView.zoom;
-    simViewBasis = initialView.basis.map(row => [...row]);
-    zoom.value = String(simZoom);
-    simDraw();
+    simResetCamera(initialView);
+    zoom.value = String(initialView.zoom);
+    savePlaybackPreference('zoom', initialView.zoom);
   };
 
   function load(data) {
+    simCameraMotion.cancel();
     loaded = false;
     simPlaying = false;
     simAnimation = null;
     simCaseSources = null;
+    const playbackPreferences = data.playbackPreferences;
+    if (playbackPreferences?.speed != null) speedInput.value = speedRange.value = String(playbackPreferences.speed);
     for (const button of playback.querySelectorAll('button')) button.disabled = true;
     try {
       // The saved setup is the starting position, independently of the chosen ALG.
@@ -85,17 +113,23 @@ function initFtoCasePlayer() {
       state.baseColors = { ...image.baseColors };
       state.colors = cloneColors(image.colors);
       state.stickerTexts = { ...image.stickerTexts };
+      state.outlines = { ...image.outlines };
       state.viewpointTokens = Object.fromEntries(VIEWS.map(view => [view, image.viewpointTokens[view].map(token => ({ ...token }))]));
       els.showLabels.checked = image.showLabels;
       displayPreferences.markings ??= image.showStickerText !== false;
       displayPreferences.symbols ??= Boolean(image.showFaceSymbols);
       els.showStickerText.checked = displayPreferences.markings;
       els.showFaceSymbols.checked = displayPreferences.symbols;
-      els.faceSymbolSize.value = String(image.faceSymbolSize ?? 100);
+      displayPreferences.showBackFaces ??= image.showBackFaces !== false;
+      displayPreferences.backFaceDistance ??= Math.min(200, image.backFaceDistance ?? 100);
+      backFaces.checked = displayPreferences.showBackFaces;
+      backDistance.value = String(displayPreferences.backFaceDistance);
+      simEl('back-face-distance-value').textContent = backDistance.value + '%';
+      setSimulatorFaceSymbolSize(data.imageState?.settings?.simulator?.faceSymbolSize ?? data.imageState?.settings?.image?.faceSymbolSize ?? 100);
       const view = data.initialView || data.imageState?.view || 'cif';
       simYaw = 0;
       simPitch = view === 'eif' ? Math.atan(Math.sqrt(2)) : 0;
-      simZoom = 1;
+      simZoom = playbackPreferences?.zoom ?? 1;
       simViewBasis = [[1,0,0], [0,1,0], [0,0,1]];
       for (const token of physicalViewpointTokens(view, state.viewpointTokens[view])) {
         const vertex = token.move === 'V';
@@ -103,7 +137,7 @@ function initFtoCasePlayer() {
         const axis = vertex ? [0,0,1] : FACE_NORMALS[token.move];
         simViewBasis = simViewBasis.map(vector => rotateFtoPoint(vector, axis, -turns * (vertex ? Math.PI/2 : Math.PI*2/3)));
       }
-      initialView = {yaw:simYaw, pitch:simPitch, zoom:simZoom, basis:simViewBasis.map(row => [...row])};
+      initialView = {yaw:simYaw, pitch:simPitch, zoom:1, basis:simViewBasis.map(row => [...row])};
       zoom.value = String(simZoom);
       simCaseSources = ftoSimulationState(setupPlan, setupPlan.steps.length).values;
       const algorithmPlan = compileFtoSimulation(data.algorithm);
@@ -113,8 +147,7 @@ function initFtoCasePlayer() {
       simNotationPlan = algorithmPlan;
       simValid = true;
       simEl('sim-paint').checked = false;
-      els.markStickers.checked = false;
-      markings.disabled = !Object.values(state.stickerTexts).some(value => String(value).trim());
+      markings.disabled = !Object.keys(state.outlines).length && !Object.values(state.stickerTexts).some(value => String(value).trim());
       markings.checked = !markings.disabled && els.showStickerText.checked;
       els.showStickerText.checked = markings.checked;
       symbols.checked = els.showFaceSymbols.checked;
@@ -152,6 +185,7 @@ function initFtoCasePlayer() {
     else if (event.data?.type === 'alg-note-player-check-ready') {
       window.parent.postMessage({type:'alg-note-player-ready'}, messageOrigin);
     } else if (event.data?.type === 'alg-note-player-stop') {
+      simCameraMotion.cancel();
       loaded = false;
       simPlaying = false;
       simAnimation = null;

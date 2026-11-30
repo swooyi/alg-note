@@ -1,3 +1,16 @@
+const cubeCameraMotion = createCameraMotion();
+function cubeResetCamera(target) {
+  cubeCameraMotion.cancel();
+  cubeCameraMotion.enqueue(() => {
+    const basisAt = cameraBasisTween(cubeBasis, target.basis);
+    const yaw = cubeYaw, pitch = cubePitch, zoom = cubeZoom;
+    return t => {
+      cubeBasis = basisAt(t);
+      cubeYaw = yaw + (target.yaw-yaw)*t; cubePitch = pitch + (target.pitch-pitch)*t; cubeZoom = zoom + (target.zoom-zoom)*t;
+      cubeDraw();
+    };
+  });
+}
 const cubeCanvas = $('cube-sim-canvas'), cubeContext = cubeCanvas.getContext('2d');
 let cubeCaseSources = null, cubePlayerDraw = null;
 let cubeSteps = [], cubeIndex = 0, cubeSignature = '', cubeAnimation = null, cubePlaying = false;
@@ -28,46 +41,64 @@ function cubeDraw() {
     cubeCanvas.width = Math.round(width*ratio); cubeCanvas.height = Math.round(height*ratio);
   }
   cubeContext.setTransform(ratio,0,0,ratio,0,0); cubeContext.clearRect(0,0,width,height);
-  const scale = Math.min(width,height)/(state.size*1.94)*cubeZoom, polygons = [];
+  const showBack = state.showBackFaces;
+  const backDistance = (state.backFaceDistance ?? 100) / 100;
+  const rearOffset = state.size * (1 + backDistance) * 0.175;
+  const scale = Math.min(width,height)/(state.size*1.94 + (showBack ? rearOffset * 2 : 0))*cubeZoom, polygons = [];
+  const project = (p, normal, rear) => [width/2 + (p[0] + (rear ? normal[0]*rearOffset : 0))*scale, height/2 - (p[1] + (rear ? normal[1]*rearOffset : 0))*scale];
   for (const piece of createCubePieces(state.size)) {
     const moving = cubeAnimation && cubeLayerMoves(piece.center,cubeAnimation.token.move,state.size);
     const transform = p => cubeCamera(moving ? rotateCubePoint(p,cubeAnimation.axis,cubeAnimation.angle) : p);
     for (const face of piece.faces) {
-      if (transform(face.normal)[2] <= 1e-7) continue;
+      const normal = transform(face.normal);
+      const rear = normal[2] < -1e-7;
+      if (normal[2] <= 1e-7 && !(showBack && rear && face.sticker)) continue;
       const points = face.points.map(transform);
-      polygons.push({ face, depth: points.reduce((sum,p) => sum+p[2],0)/4, points: points.map(p => [width/2+p[0]*scale,height/2-p[1]*scale]) });
+      polygons.push({ face, rear, depth: points.reduce((sum,p) => sum+p[2],0)/4, points: points.map(p => project(p, normal, rear)) });
     }
   }
-  polygons.sort((a,b) => a.depth-b.depth);
+  polygons.sort((a, b) => Number(b.rear) - Number(a.rear) || a.depth - b.depth);
   cubeHits = [];
-  for (const {face,points} of polygons) {
-    const path = new Path2D(roundedPath(points,Math.min(3,scale*.08)));
-    cubeHits.push({path, source: face.sticker && cubeSources[face.sticker]});
-    cubeContext.fillStyle = face.sticker ? state.base[cubeSources[face.sticker]] : '#20242b';
-    cubeContext.fill(path); cubeContext.strokeStyle = '#20242b'; cubeContext.lineWidth = Math.min(2,scale*.06); cubeContext.stroke(path);
-    const marking = state.showMarkings !== false && (state.stickerNames || {})[cubeSources[face.sticker]];
-    if ((state.labels || marking) && face.sticker) {
-      const center = points.reduce((sum,p) => [sum[0]+p[0]/4,sum[1]+p[1]/4],[0,0]);
-      cubeContext.font = `bold ${state.labels && marking ? 10 : 12}px Arial, "Segoe UI Emoji", sans-serif`;
-      cubeContext.textAlign = 'center'; cubeContext.textBaseline = 'middle';
-      for (const [label, offset] of [[state.labels && face.sticker, marking ? -6 : 0], [marking, state.labels ? 6 : 0]]) {
-        if (!label) continue;
-        cubeContext.lineWidth = 3; cubeContext.strokeStyle = '#fff'; cubeContext.strokeText(label,center[0],center[1]+offset,scale*.8);
-        cubeContext.fillStyle = '#111'; cubeContext.fillText(label,center[0],center[1]+offset,scale*.8);
+  // Rear stickers and badges are covered by the front geometry.
+  for (const rearPass of [true, false]) {
+    for (const {face,points} of polygons.filter(polygon => polygon.rear === rearPass)) {
+      const path = new Path2D(roundedPath(points,Math.min(3,scale*.08)));
+      cubeHits.push({path, source: face.sticker && cubeSources[face.sticker]});
+      cubeContext.fillStyle = face.sticker ? state.base[cubeSources[face.sticker]] : '#20242b';
+      const outline = state.showMarkings && state.outlines[cubeSources[face.sticker]];
+      cubeContext.fill(path);
+      cubeContext.strokeStyle = outline || '#20242b';
+      cubeContext.lineWidth = outline ? scale*.09 : Math.min(2,scale*.06);
+      cubeContext.stroke(path);
+      const marking = state.showMarkings !== false && (state.stickerNames || {})[cubeSources[face.sticker]];
+      if ((state.labels || marking) && face.sticker) {
+        const center = points.reduce((sum,p) => [sum[0]+p[0]/4,sum[1]+p[1]/4],[0,0]);
+        cubeContext.textAlign = 'center'; cubeContext.textBaseline = 'middle';
+        for (const [label, offset, factor = 1] of [[state.labels && face.sticker, marking ? -6 : 0], [marking, state.labels ? 6 : 0, markingSize(state.markSizes?.[cubeSources[face.sticker]]) * markingSize(state.markScale) / 10000]]) {
+          if (!label) continue;
+          cubeContext.font = `bold ${(state.labels && marking ? 10 : 12) * factor}px Arial, "Segoe UI Emoji", sans-serif`;
+          cubeContext.lineWidth = 3; cubeContext.strokeStyle = '#fff'; cubeContext.strokeText(label,center[0],center[1]+offset,scale*.8);
+          cubeContext.fillStyle = '#111'; cubeContext.fillText(label,center[0],center[1]+offset,scale*.8);
+        }
       }
     }
+    drawFaceSymbols(rearPass);
   }
-  if (state.faceSymbols) {
-    const symbolScale = (state.faceSymbolSize ?? 100) / 100;
+  function drawFaceSymbols(rearPass) {
+    if (!state.faceSymbols) return;
+    const symbolScale = $('sim-face-symbol-size').valueAsNumber / 100;
     const half = (state.size - 1) / 2 + .48;
     for (const [face, [normal]] of Object.entries(FRAMES)) {
-      if (cubeCamera(normal)[2] <= 1e-7) continue;
+      const cameraNormal = cubeCamera(normal), rear = cameraNormal[2] < -1e-7;
+      if (rear !== rearPass || (cameraNormal[2] <= 1e-7 && !(showBack && rear))) continue;
       const point = cubeCamera(normal.map(value => value * half));
-      const x = width/2 + point[0]*scale, y = height/2 - point[1]*scale;
+      const [x, y] = project(point, cameraNormal, rear);
       const badgeSize = 26 * symbolScale;
-      cubeContext.fillStyle = '#172936'; cubeContext.strokeStyle = '#f4fbff'; cubeContext.lineWidth = 2 * symbolScale;
+      cubeContext.fillStyle = rear ? '#e5edf4' : ('#172936'); cubeContext.strokeStyle = rear ? '#61778c' : '#f4fbff'; cubeContext.lineWidth = 2 * symbolScale;
+      cubeContext.setLineDash(rear ? [3 * symbolScale, 2 * symbolScale] : []);
       cubeContext.beginPath(); cubeContext.roundRect(x-badgeSize/2, y-badgeSize/2, badgeSize, badgeSize, 6 * symbolScale); cubeContext.fill(); cubeContext.stroke();
-      cubeContext.fillStyle = '#fff'; cubeContext.font = `bold ${15 * symbolScale}px sans-serif`; cubeContext.textAlign = 'center'; cubeContext.textBaseline = 'middle';
+      cubeContext.setLineDash([]);
+      cubeContext.fillStyle = rear ? '#43596e' : '#fff'; cubeContext.font = `bold ${15 * symbolScale}px sans-serif`; cubeContext.textAlign = 'center'; cubeContext.textBaseline = 'middle';
       cubeContext.fillText(face, x, y);
     }
   }
@@ -125,15 +156,19 @@ $('cube-sim-play').onclick = () => {
 $('cube-sim-speed-range').oninput = () => { $('cube-sim-speed').value = $('cube-sim-speed-range').value; };
 $('cube-sim-speed').onchange = () => { $('cube-sim-speed').value = String(cubeDuration()); $('cube-sim-speed-range').value = $('cube-sim-speed').value; };
 $('cube-sim-camera').onclick = () => {
-  cubeYaw = -Math.PI/4; cubePitch = Math.PI/6; cubeZoom = 1; cubeBasis = [[1,0,0],[0,1,0],[0,0,1]]; cubeDraw();
+  cubeResetCamera({yaw:-Math.PI/4, pitch:Math.PI/6, zoom:1, basis:[[1,0,0],[0,1,0],[0,0,1]]});
 };
 for (const token of parseNotation("x x' x2 y y' y2 z z' z2")) {
   const control = document.createElement('button'); control.type = 'button';
   control.textContent = token.move + (token.turns === 3 ? "'" : token.turns === 2 ? '2' : '');
-  control.onclick = () => { cubeBasis = cubeBasis.map(p => rotateCubePoint(p,cubeTurnAxis(token.move),cubeTurnAngle(token))); cubeDraw(); };
+  control.onclick = () => cubeCameraMotion.enqueue(() => {
+    const from = cubeBasis.map(row => [...row]);
+    return t => { cubeBasis = from.map(p => rotateCubePoint(p,cubeTurnAxis(token.move),cubeTurnAngle(token)*t)); cubeDraw(); };
+  });
   $('cube-sim-viewpoints').append(control);
 }
 cubeCanvas.onpointerdown = event => {
+  cubeCameraMotion.cancel();
   cubePointer = {x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false};
   cubeCanvas.setPointerCapture(event.pointerId);
 };
@@ -141,40 +176,47 @@ cubeCanvas.onpointermove = event => {
   if (!cubePointer) return;
   if (Math.hypot(event.clientX-cubePointer.startX, event.clientY-cubePointer.startY) > 4) cubePointer.moved = true;
   if (cubePointer.moved) {
+    cubeCanvas.classList.add('dragging');
     cubeYaw += (event.clientX-cubePointer.x)*0.008; cubePitch += (event.clientY-cubePointer.y)*0.008;
     cubeDraw();
   }
   cubePointer.x = event.clientX; cubePointer.y = event.clientY;
 };
 cubeCanvas.onpointerup = event => {
-  if (cubePointer && !cubePointer.moved && (state.markingMode || $('cube-sim-paint').checked) && !cubeAnimation && !cubePlaying && valid) {
+  if (cubePointer && !cubePointer.moved && $('cube-sim-paint').checked && !cubeAnimation && !cubePlaying && valid) {
     const rect = cubeCanvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
     const hit = [...cubeHits].reverse().find(item => cubeContext.isPointInPath(item.path, (event.clientX-rect.left)*ratio, (event.clientY-rect.top)*ratio));
-    if (hit?.source && state.markingMode) {
-      const marking = window.prompt('스티커 마킹 (비우면 삭제)', (state.stickerNames || {})[hit.source] || '');
-      if (marking !== null) change(() => {
-        const value = Array.from(marking.trim()).slice(0, 20).join('');
-        state.stickerNames ||= {};
-        if (!value) delete state.stickerNames[hit.source];
-        else state.stickerNames[hit.source] = value;
+    if (hit?.source && customBrush) {
+      change(() => {
+        if (customBrush.color !== null) {
+          state.base[hit.source] = customBrush.color;
+          state.colorOrigin = null;
+        }
+        stampMark(state.stickerNames, state.markSizes, state.outlines, hit.source, customBrush);
       });
     } else if (hit?.source) change(() => { state.base[hit.source] = selectedColor; state.colorOrigin = null; });
   }
   cubePointer = null;
+  cubeCanvas.classList.remove('dragging');
 };
-cubeCanvas.onpointercancel = () => { cubePointer = null; };
-cubeCanvas.addEventListener('wheel', event => { event.preventDefault(); cubeZoom = Math.max(.5,Math.min(2,cubeZoom*Math.exp(-event.deltaY*.001))); cubeDraw(); },{passive:false});
+cubeCanvas.onpointercancel = cubeCanvas.onlostpointercapture = () => {
+  cubePointer = null;
+  cubeCanvas.classList.remove('dragging');
+};
+cubeCanvas.addEventListener('wheel', event => { cubeCameraMotion.cancel(); event.preventDefault(); cubeZoom = Math.max(.5,Math.min(2,cubeZoom*Math.exp(-event.deltaY*.001))); cubeDraw(); },{passive:false});
 new ResizeObserver(cubeDraw).observe(cubeCanvas);
 const cubeTabs = ['single','batch','simulator'];
+const syncCubeDisplay = initSimulatorDisplayOptions('cube-', cubeDraw);
 function selectCubeTab(name, focus = false) {
   if (!cubeTabs.includes(name)) name = 'single';
-  if (name !== 'simulator') cubePlaying = false;
+  if (name !== 'simulator') { cubePlaying = false; cubeCameraMotion.cancel(); }
   for (const tab of cubeTabs) {
     const selected = tab === name, control = $('cube-tab-'+tab);
     control.setAttribute('aria-selected',String(selected)); control.tabIndex = selected ? 0 : -1;
     $('cube-'+tab+'-workspace').hidden = !selected;
     if (selected && focus) control.focus();
   }
+  syncCubeDisplay?.(name);
   $('save-settings').hidden = name === 'simulator';
   $('batch-save-controls').hidden = name !== 'batch';
   document.querySelector('.header-save-filename').hidden = name === 'batch';

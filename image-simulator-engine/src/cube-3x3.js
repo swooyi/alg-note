@@ -7,10 +7,10 @@ const DEFAULT_PALETTE = { ...FACE_COLORS, Blank: BLANK_COLOR };
 const state = {
   size: 3, sizeStates: {},
   base: solvedState(), notation: "", mode: "setup", orientations: { "3d": [], ll: [] },
-  labels: false, markingMode: false, showMarkings: true, stickerNames: {}, faceSymbols: false, faceSymbolSize: 100, showBackFaces: true, backFaceDistance: 100, singleView: "both", batchView: "both", colorOrigin: null, palette: { ...DEFAULT_PALETTE }
+  labels: false, markingMode: false, showMarkings: true, stickerNames: {}, outlines: {}, markSizes: {}, faceSymbols: false, markScale: 100, faceSymbolSize: 130, showBackFaces: true, backFaceDistance: 100, singleView: "both", batchView: "both", colorOrigin: null, palette: { ...DEFAULT_PALETTE }
 };
 let selectedPaletteName = "U";
-let selectedColor = state.palette[selectedPaletteName];
+let selectedColor = DEFAULT_PALETTE[selectedPaletteName];
 let history = [JSON.stringify(state)];
 let historyIndex = 0;
 let historyGroupTimer = null;
@@ -71,22 +71,22 @@ function travel(delta) {
   render();
 }
 function syncControls() {
-  selectedColor = state.palette[selectedPaletteName];
+  selectedColor = DEFAULT_PALETTE[selectedPaletteName];
   $("cube-size").value = String(state.size);
   $("notation").value = state.notation;
   $("input-mode").value = state.mode;
   $("show-labels").checked = state.labels;
-  $("mark-stickers").checked = Boolean(state.markingMode);
   $("show-markings").checked = state.showMarkings !== false;
   $("show-face-symbols").checked = state.faceSymbols;
-  $("face-symbol-size").value = String(state.faceSymbolSize ?? 100);
+  $("mark-scale").value = markingSize(state.markScale);
+  $("mark-scale-value").textContent = $("mark-scale").value + "%";
+  $("face-symbol-size").value = String(state.faceSymbolSize ?? 130);
   $("face-symbol-size-value").textContent = `${$("face-symbol-size").value}%`;
   $("show-back-faces").checked = state.showBackFaces;
   $("back-face-distance").value = String(state.backFaceDistance ?? 100);
+  state.backFaceDistance = Number($("back-face-distance").value);
   $("back-face-distance-value").textContent = `${$("back-face-distance").value}%`;
   syncViewButtons();
-  renderPalette();
-  syncPaletteEditor();
 }
 function currentCubeState() {
   const { sizeStates, ...current } = state;
@@ -99,9 +99,9 @@ function switchCubeSize(size) {
   change(() => {
     state.sizeStates[state.size] = currentCubeState();
     const saved = state.sizeStates[size];
-    Object.assign(state, saved ? { markingMode: false, showMarkings: true, stickerNames: {}, backFaceDistance: 100, ...JSON.parse(JSON.stringify(saved)) } : {
+    Object.assign(state, saved ? { markingMode: false, showMarkings: true, stickerNames: {}, outlines: {}, markSizes: {}, backFaceDistance: 100, ...JSON.parse(JSON.stringify(saved)) } : {
       size, base: solvedState(size), notation: '', mode: 'setup', orientations: { '3d': [], ll: [] },
-      labels: false, markingMode: false, showMarkings: true, stickerNames: {}, faceSymbols: false, faceSymbolSize: 100, showBackFaces: true, backFaceDistance: 100, singleView: 'both', batchView: 'both', colorOrigin: null, palette: { ...DEFAULT_PALETTE }
+      labels: false, markingMode: false, showMarkings: true, stickerNames: {}, outlines: {}, markSizes: {}, faceSymbols: false, markScale: 100, faceSymbolSize: 130, showBackFaces: true, backFaceDistance: 100, singleView: 'both', batchView: 'both', colorOrigin: null, palette: { ...DEFAULT_PALETTE }
     });
   });
   activePresetName = ''; $("preset-name").value = '';
@@ -133,9 +133,14 @@ function init() {
     });
   }
   $("show-labels").addEventListener("change", () => change(() => { state.labels = $("show-labels").checked; }));
-  $("mark-stickers").addEventListener("change", () => change(() => { state.markingMode = $("mark-stickers").checked; }));
   $("show-markings").addEventListener("change", () => change(() => { state.showMarkings = $("show-markings").checked; }));
   $("show-face-symbols").addEventListener("change", () => change(() => { state.faceSymbols = $("show-face-symbols").checked; }));
+  $("mark-scale").addEventListener("input", () => {
+    state.markScale = Number($("mark-scale").value);
+    $("mark-scale-value").textContent = state.markScale + "%";
+    render();
+  });
+  $("mark-scale").addEventListener("change", () => change(() => {}));
   $("face-symbol-size").addEventListener("input", () => {
     state.faceSymbolSize = Number($("face-symbol-size").value);
     $("face-symbol-size-value").textContent = `${state.faceSymbolSize}%`;
@@ -149,18 +154,6 @@ function init() {
     render();
   });
   $("back-face-distance").addEventListener("change", () => change(() => {}));
-  $("palette-color").addEventListener("input", () => syncPaletteEditor($("palette-color").value));
-  $("palette-hex").addEventListener("change", () => {
-    if (/^#[0-9a-f]{6}$/i.test($("palette-hex").value.trim())) syncPaletteEditor($("palette-hex").value);
-  });
-  for (const id of ["palette-r", "palette-g", "palette-b"]) {
-    $(id).addEventListener("change", () => {
-      const values = ["palette-r", "palette-g", "palette-b"].map(key => Number($(key).value));
-      if (values.every(value => Number.isInteger(value) && value >= 0 && value <= 255)) syncPaletteEditor(rgbToHex(...values));
-    });
-  }
-  $("palette-apply").onclick = () => run(applyPaletteEditor);
-  $("palette-reset").onclick = () => change(() => resetPalette());
   $("clear-notation").onclick = () => { change(() => { state.notation = ""; }); syncControls(); };
   $("cube-reset").onclick = () => change(() => { state.base = paletteSolvedState(); state.colorOrigin = null; });
   $("cube-blank").onclick = () => change(() => { state.base = Object.fromEntries(Object.keys(state.base).map(id => [id, state.palette.Blank])); state.colorOrigin = null; });
@@ -172,11 +165,14 @@ function init() {
     if (event.key.toLowerCase() === "z") { event.preventDefault(); travel(event.shiftKey ? 1 : -1); }
     if (event.key.toLowerCase() === "y") { event.preventDefault(); travel(1); }
   });
-  renderPalette();
   for (const face of Object.keys(FACE_COLORS)) {
     $("face-paint").append(button(face, () => change(() => {
-      for (let i = 0; i < state.size * state.size; i += 1) state.base[`${face}${i}`] = selectedColor;
-      state.colorOrigin = null;
+      for (let i = 0; i < state.size * state.size; i += 1) {
+        const id = face + i;
+        if (customBrush) stampMark(state.stickerNames, state.markSizes, state.outlines, id, customBrush);
+        if (customBrush?.color !== null) state.base[id] = customBrush?.color ?? selectedColor;
+      }
+      if (customBrush?.color !== null) state.colorOrigin = null;
     })));
   }
   for (const token of ["x", "x'", "y", "y'", "z", "z'"]) {
@@ -203,6 +199,9 @@ function init() {
     $(`viewpoint-${view}`).append(reset);
     organizeViewControls($(`viewpoint-${view}`), "시점 변환", reset);
   }
+  document.querySelectorAll("[data-copy]").forEach(el => el.onclick = () => copyGeneratorPng(
+    () => imageBlob($(`cube-${el.dataset.copy}-preview`).querySelector("svg").cloneNode(true), "png"), status
+  ));
   document.querySelectorAll("[data-download]").forEach(el => el.onclick = () => run(() => {
     if (!valid) throw new Error("입력한 회전기호를 확인하세요.");
     const name = validateFilename($("save-filename").value.trim());
@@ -254,80 +253,12 @@ function organizeViewControls(container, title, reset) {
 }
 function syncViewButtons() {
   for (const [scope, mode] of [["single", state.singleView], ["batch", state.batchView]]) {
-    $(scope + "-view").querySelectorAll("button").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.viewMode === mode)));
+    $(scope + "-view").querySelectorAll("[data-view-mode]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.viewMode === mode)));
   }
 }
 function updatePresetEditState() {
   $("save-preset").textContent = activePresetName ? "변경 저장" : "저장";
   $("new-preset").disabled = !activePresetName && !$("preset-name").value.trim();
-}
-function renderPalette() {
-  $("cube-palette").replaceChildren(...Object.entries(state.palette).map(([name, color]) => {
-    const el = button("", () => {
-      selectedPaletteName = name;
-      selectedColor = color;
-      renderPalette();
-      syncPaletteEditor();
-    });
-    el.style.background = color;
-    el.title = name;
-    el.setAttribute("aria-label", name);
-    el.setAttribute("aria-pressed", String(name === selectedPaletteName));
-    return el;
-  }));
-}
-function normalizeHexColor(value) {
-  const color = String(value).trim().toLowerCase();
-  if (!/^#[0-9a-f]{6}$/.test(color)) throw new Error("HEX 색상은 # 뒤에 6자리 16진수로 입력하세요.");
-  return color;
-}
-function hexToRgb(color) {
-  const value = normalizeHexColor(color).slice(1);
-  return [0, 2, 4].map(offset => parseInt(value.slice(offset, offset + 2), 16));
-}
-function rgbToHex(red, green, blue) {
-  const values = [red, green, blue].map(value => Number(value));
-  if (!values.every(value => Number.isInteger(value) && value >= 0 && value <= 255)) throw new Error("RGB 값은 0부터 255 사이의 정수로 입력하세요.");
-  return `#${values.map(value => value.toString(16).padStart(2, "0")).join("")}`;
-}
-function syncPaletteEditor(color = state.palette[selectedPaletteName]) {
-  color = normalizeHexColor(color);
-  const [red, green, blue] = hexToRgb(color);
-  $("palette-color").value = color;
-  $("palette-hex").value = color;
-  $("palette-r").value = red;
-  $("palette-g").value = green;
-  $("palette-b").value = blue;
-}
-function replaceColor(record, previous, next) {
-  if (!record) return record;
-  return Object.fromEntries(Object.entries(record).map(([key, color]) => [key, color === previous ? next : color]));
-}
-function setPaletteColor(name, color) {
-  color = normalizeHexColor(color);
-  const previous = state.palette[name];
-  if (!previous) throw new Error("수정할 팔레트 색상을 선택하세요.");
-  state.palette[name] = color;
-  state.base = replaceColor(state.base, previous, color);
-  state.colorOrigin = replaceColor(state.colorOrigin, previous, color);
-  selectedColor = color;
-}
-function applyPaletteEditor() {
-  const color = normalizeHexColor($("palette-hex").value);
-  const rgbColor = rgbToHex($("palette-r").value, $("palette-g").value, $("palette-b").value);
-  if (color !== rgbColor) throw new Error("HEX와 RGB 값이 일치하지 않습니다.");
-  change(() => setPaletteColor(selectedPaletteName, color));
-  renderPalette();
-  syncPaletteEditor();
-  status(`${selectedPaletteName} 팔레트 색상을 ${color}로 변경했습니다.`);
-}
-function resetPalette() {
-  state.palette = { ...DEFAULT_PALETTE };
-  state.base = solvedState(state.size);
-  state.colorOrigin = null;
-  selectedColor = state.palette[selectedPaletteName];
-  renderPalette();
-  syncPaletteEditor();
 }
 function paletteSolvedState() {
   return Object.fromEntries(Object.keys(solvedState(state.size)).map(id => [id, state.palette[id[0]]]));
@@ -362,7 +293,7 @@ function render() {
     $(`view-reset-${view}`).disabled = !state.orientations[view].length;
   }
   document.querySelector(".cube-previews").classList.toggle("single", state.singleView !== "both");
-  document.querySelectorAll("[data-download]").forEach(el => { el.disabled = !valid || saving; });
+  document.querySelectorAll("[data-download], [data-copy]").forEach(el => { el.disabled = !valid || saving; });
   $("undo").disabled = historyIndex === 0;
   $("redo").disabled = historyIndex === history.length - 1;
   $("color-layout-reset").disabled = !state.colorOrigin;
@@ -397,18 +328,23 @@ function renderSvg(view, colors, interactive = false, sources = displayedSources
   const sticker = (face, index, points) => {
     const id = `${face}${index}`;
     const path = svgElement("path", { d: roundedPath(points, (view === "3d" ? 3 : 4) * 3 / size), fill: colors[id], "data-sticker": id });
+    const outline = state.showMarkings && state.outlines[sources?.[id]];
+    if (outline) {
+      path.setAttribute("stroke", outline);
+      path.setAttribute("stroke-width", 9 / size);
+    }
     if (interactive) {
       path.setAttribute("class", "cube-sticker");
       path.addEventListener("click", () => {
         const source = displayedSources[view][id];
-        if (state.markingMode) {
-          const marking = window.prompt("스티커 마킹 (비우면 삭제)", (state.stickerNames || {})[source] || "");
-          if (marking === null) return;
+        if (customBrush) {
           change(() => {
-            const value = Array.from(marking.trim()).slice(0, 20).join("");
+            if (customBrush.color !== null) {
+              state.base[source] = customBrush.color;
+              state.colorOrigin = null;
+            }
             state.stickerNames ||= {};
-            if (!value) delete state.stickerNames[source];
-            else state.stickerNames[source] = value;
+            stampMark(state.stickerNames, state.markSizes, state.outlines, source, customBrush);
           });
         } else change(() => { state.base[source] = selectedColor; state.colorOrigin = null; });
       });
@@ -417,9 +353,10 @@ function renderSvg(view, colors, interactive = false, sources = displayedSources
     const marking = state.showMarkings !== false && (state.stickerNames || {})[sources?.[id]];
     if (state.labels || marking) {
       const center = points.reduce((sum, p) => [sum[0] + p[0] / 4, sum[1] + p[1] / 4], [0, 0]);
-      const fontSize = Math.min(10, 42 / size) * (state.labels && marking ? .75 : 1);
-      for (const [value, offset] of [[state.labels && id, marking ? -fontSize*.6 : 0], [marking, state.labels ? fontSize*.6 : 0]]) {
+      const baseSize = Math.min(10, 42 / size) * (state.labels && marking ? .75 : 1);
+      for (const [value, offset, scale] of [[state.labels && id, marking ? -baseSize*.6 : 0, 1], [marking, state.labels ? baseSize*.6 : 0, markingSize(state.markSizes?.[sources?.[id]]) * markingSize(state.markScale) / 10000]]) {
         if (!value) continue;
+        const fontSize = baseSize * scale;
         const label = svgElement("text", { x: center[0], y: center[1] + offset, "text-anchor": "middle", "dominant-baseline": "central", "font-size": fontSize, "font-family": "Arial, Segoe UI Emoji, sans-serif", fill: "#111", stroke: "#fff", "stroke-width": "2", "paint-order": "stroke", "pointer-events": "none" });
         label.textContent = value;
         const maxWidth = (view === "3d" ? 150 : 180) / size;
@@ -494,7 +431,7 @@ function renderSvg(view, colors, interactive = false, sources = displayedSources
 }
 function appendFaceSymbol(svg, face, center, size) {
   const group = svgElement("g", { class: "face-symbol", "pointer-events": "none" });
-  const symbolScale = (state.faceSymbolSize ?? 100) / 100;
+  const symbolScale = (state.faceSymbolSize ?? 130) / 100;
   group.setAttribute("transform", `translate(${center[0]} ${center[1]}) scale(${symbolScale}) translate(${-center[0]} ${-center[1]})`);
   group.append(svgElement("rect", { x: center[0]-size/2, y: center[1]-size/2, width: size, height: size, rx: size*.25, fill: "#172936", stroke: "#f4fbff", "stroke-width": 1 }));
   const label = svgElement("text", { x: center[0], y: center[1], "text-anchor": "middle", "dominant-baseline": "central", fill: "#fff", "font-size": 8, "font-weight": 800, "font-family": "Arial, sans-serif" });
@@ -555,7 +492,7 @@ function renderPresets() {
         change(() => {
           state.sizeStates[state.size] = currentCubeState();
           const { sizeStates, ...saved } = JSON.parse(JSON.stringify(preset.state));
-          Object.assign(state, { size: 3, showBackFaces: true, backFaceDistance: 100, markingMode: false, showMarkings: true, stickerNames: {}, faceSymbols: false, faceSymbolSize: 100, palette: { ...DEFAULT_PALETTE } }, saved);
+          Object.assign(state, { size: 3, showBackFaces: true, backFaceDistance: 100, markingMode: false, showMarkings: true, stickerNames: {}, outlines: {}, markSizes: {}, faceSymbols: false, markScale: 100, faceSymbolSize: 130, palette: { ...DEFAULT_PALETTE } }, saved);
         });
         syncControls();
         $("preset-name").value = preset.name;
@@ -582,21 +519,14 @@ function renderPresets() {
       });
       remove.className = "preset-delete-button";
       remove.setAttribute("aria-label", `${preset.name} 프리셋 삭제`);
-      const move = document.createElement("div");
-      move.className = "preset-move-buttons";
-      for (const [label, offset] of [["위", -1], ["아래", 1]]) {
-        const control = button(offset < 0 ? "▲" : "▼", () => {
-          const items = readPresets();
-          const [item] = items.splice(index, 1);
-          items.splice(index + offset, 0, item);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-          renderPresets();
-        });
-        control.disabled = index + offset < 0 || index + offset >= presets.length;
-        control.setAttribute("aria-label", `${preset.name} 프리셋 ${label}로 이동`);
-        move.append(control);
-      }
-      row.append(load, move, remove);
+      row.dataset.presetName = preset.name;
+    const move = window.AlgNotePresetDrag(row, "presets", rows => {
+      const saved = readPresets();
+      const reordered = rows.map(row => saved.find(entry => entry.name === row.dataset.presetName));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(reordered));
+      renderPresets();
+    });
+      row.append(move, load, remove);
       return row;
     }));
     if (!presets.length) {
@@ -689,7 +619,9 @@ function renderBatch() {
         const label = document.createElement("span");
         label.textContent = view.toUpperCase();
         save.textContent = "저장";
-        viewHeader.append(label, save);
+        const copy = button("복사", () => copyGeneratorPng(() => imageBlob(batchSvg(item, view), "png"), status));
+        copy.disabled = saving;
+        viewHeader.append(label, save, copy);
         panel.append(viewHeader, batchSvg(item, view));
         views.append(panel);
       }

@@ -2,22 +2,23 @@ import { SQUARE1_COLORS, solvedSquare1, parseSquare1, formatSquare1, invertSquar
 import { square1Svg, square1ViewSize, SQUARE1_CAMERA } from './square1-render.js';
 
 const $ = id => document.getElementById(id);
-const labels = { U: 'U · 어두운 회색', D: 'D · 흰색', F: 'F · 빨강', R: 'R · 초록', B: 'B · 주황', L: 'L · 파랑' };
+let faceMarks = {};
+const cameraMotion = createCameraMotion();
 const colors = { ...SQUARE1_COLORS }, camera = { ...SQUARE1_CAMERA };
 let moves = [], states = [solvedSquare1()], simIndex = 0, valid = true, errorIndex = -1;
 let batches = [], view = '3d', playing = false, animation = null, frame = 0, saving = false;
 const limit = () => states.length - 1;
 const selectedState = () => $('input-mode').value === 'alg' ? states[0] : states.at(-1);
-const screenSvg = state => square1Svg(state, colors, view, { camera });
+const screenSvg = state => square1Svg(state, colors, view, { camera, faceMarks });
 const duration = () => Math.max(100, Math.min(3000, Number($('sim-speed').value) || 600));
 
 window.AlgNoteImageEngine = {
-  capture() {
-    if (animation) throw new Error('현재 회전이 끝난 뒤 다시 반영해 주세요.');
+  capture({forPlaybackExport = false} = {}) {
+    if (animation && !forPlaybackExport) throw new Error('현재 회전이 끝난 뒤 다시 반영해 주세요.');
     return {
       schemaVersion: 1, puzzle: 'SQ1',
       notation: $('notation').value, mode: $('input-mode').value,
-      colors: { ...colors }, camera: { ...camera }, view, simIndex,
+      colors: { ...colors }, faceMarks: structuredClone(faceMarks), camera: { ...camera }, view, simIndex,
       tab: tabs.find(tab => $(`tab-${tab}`).getAttribute('aria-selected') === 'true'),
     };
   },
@@ -33,12 +34,12 @@ window.AlgNoteImageEngine = {
     }
     cancelPlayback();
     Object.assign(colors, data.colors);
+    cameraMotion.cancel();
     Object.assign(camera, data.camera);
     $('notation').value = data.notation;
     $('input-mode').value = data.mode;
-    [...$('color-grid').querySelectorAll('input')].forEach((input, index) => {
-      input.value = colors[Object.keys(labels)[index]];
-    });
+    faceMarks = Object.fromEntries(Object.entries(data.faceMarks || {}).filter(([face, item]) => Object.hasOwn(colors, face) && typeof item?.mark === "string" && item.mark.length <= 20));
+    syncFaceColors();
     view = data.view;
     document.querySelectorAll('[data-view]').forEach(control => control.setAttribute('aria-pressed', String(control.dataset.view === view)));
     $('preview-camera-reset').disabled = view !== '3d';
@@ -59,7 +60,7 @@ function pausePlayback() {
 }
 function renderSim() {
   const motion = animation ? { move: animation.move, progress: animation.progress } : null;
-  $('sim-view').innerHTML = square1Svg(states[simIndex], colors, '3d', { camera, animation: motion });
+  $('sim-view').innerHTML = square1Svg(states[simIndex], colors, '3d', { camera, faceMarks, animation: motion });
   $('sim-progress').textContent = `${simIndex} / ${moves.length} 단계${animation ? animation.paused ? ' · 일시정지' : ' · 회전 중' : !valid && simIndex === limit() ? ' · 오류 직전' : ''}`;
   const playButton = $('sim-play');
   const playLabel = animation?.paused ? '계속 재생' : playing || animation ? '일시정지' : '자동 재생';
@@ -85,7 +86,14 @@ function drawBatchCards() {
   for (const item of batches) {
     const card = document.createElement('article'), heading = document.createElement('h3'), picture = document.createElement('div');
     heading.textContent = item.name; picture.innerHTML = screenSvg(item.state);
-    card.append(heading, picture); $('batch-list').append(card);
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = '복사';
+    copy.onclick = () => copyGeneratorPng(() => square1Png(screenSvg(item.state)), message => { $('batch-status').textContent = message; });
+    const header = document.createElement('div');
+    header.className = 'panel-heading';
+    header.append(heading, copy);
+    card.append(header, picture); $('batch-list').append(card);
   }
 }
 function refreshPictures() {
@@ -128,7 +136,7 @@ function renderInput() {
   $('notation-error').hidden = !error;
   $('notation').setAttribute('aria-invalid', String(!!error));
   simIndex = $('input-mode').value === 'alg' ? 0 : limit();
-  $('save-svg').disabled = $('save-png').disabled = !valid || saving;
+  $('copy-png').disabled = $('save-svg').disabled = $('save-png').disabled = !valid || saving;
   renderMoves(); refreshPictures();
 }
 function seek(index) {
@@ -167,16 +175,20 @@ function download(blob, name) {
 async function save(state, name, format) {
   const svg = screenSvg(state);
   if (format === 'svg') { download(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), filename(name, 'svg')); return; }
+  download(await square1Png(svg), filename(name, 'png'));
+}
+async function square1Png(svg) {
+  const [width,height] = square1ViewSize(view), ratio = 1600 / Math.max(width,height);
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
   try {
     const image = new Image();
     await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error('이미지를 읽지 못했습니다.')); image.src = url; });
-    const [width,height] = square1ViewSize(view), ratio = 1600 / Math.max(width,height);
+
     const canvas = document.createElement('canvas'); canvas.width = Math.round(width*ratio); canvas.height = Math.round(height*ratio);
     canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('PNG 생성에 실패했습니다.');
-    download(blob, filename(name, 'png'));
+    return blob;
   } finally { URL.revokeObjectURL(url); }
 }
 function parseBatches() {
@@ -207,7 +219,7 @@ async function saveImages(format, batch = false) {
   if (batch) renderBatches();
   if (batch ? !batches.length : !valid) return;
   saving = true;
-  const saveButtons = ['save-svg','save-png','save-batch-svg','save-batch-png'];
+  const saveButtons = ['copy-png','save-svg','save-png','save-batch-svg','save-batch-png'];
   saveButtons.forEach(id => $(id).disabled = true);
   document.querySelectorAll('[data-view]').forEach(button => button.disabled = true);
   const items = batch ? [...batches] : [{ state: selectedState(), name: $('filename').value }];
@@ -217,14 +229,14 @@ async function saveImages(format, batch = false) {
   } catch (error) { $(batch ? 'batch-status' : 'save-status').textContent = error.message; }
   finally {
     saving = false; saveButtons.forEach(id => $(id).disabled = false);
-    $('save-svg').disabled = $('save-png').disabled = !valid;
+    $('copy-png').disabled = $('save-svg').disabled = $('save-png').disabled = !valid;
     document.querySelectorAll('[data-view]').forEach(button => button.disabled = false);
   }
 }
 const tabs = ['single','batch','simulator'];
 function selectTab(name, focus = false) {
   if (!tabs.includes(name)) name = 'single';
-  if (name !== 'simulator') pausePlayback();
+  if (name !== 'simulator') { pausePlayback(); cameraMotion.cancel(); }
   tabs.forEach(tab => {
     const active = tab === name, control = $(`tab-${tab}`);
     control.setAttribute('aria-selected', String(active)); control.tabIndex = active ? 0 : -1;
@@ -241,15 +253,30 @@ tabs.forEach((tab, index) => {
     if (nextIndex >= 0) { event.preventDefault(); selectTab(tabs[nextIndex], true); }
   };
 });
-for (const face of Object.keys(labels)) {
-  const label = document.createElement('label'); label.textContent = labels[face];
-  const picker = document.createElement('input'); picker.type = 'color'; picker.value = colors[face]; picker.setAttribute('aria-label', `${face} 색상`);
-  picker.oninput = () => { colors[face] = picker.value; refreshPictures(); };
-  label.append(picker); $('color-grid').append(label);
+function syncFaceColors() {
+  for (const button of $('color-grid').children) button.style.borderLeft = '1rem solid ' + colors[button.dataset.face];
 }
+for (const face of Object.keys(colors)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.face = face;
+  button.textContent = face;
+  button.onclick = () => {
+    if (customBrush?.color !== null) colors[face] = customBrush?.color || '#ffffff';
+    if (customBrush?.mark !== undefined) {
+      if (customBrush.mark || customBrush.outline) faceMarks[face] = { outline: customBrush.outline, mark: customBrush.mark, size: customBrush.size };
+      else delete faceMarks[face];
+    }
+    syncFaceColors();
+    refreshPictures();
+  };
+  $('color-grid').append(button);
+}
+syncFaceColors();
 $('reset-colors').onclick = () => {
   Object.assign(colors, SQUARE1_COLORS);
-  [...$('color-grid').querySelectorAll('input')].forEach((input, index) => input.value = colors[Object.keys(labels)[index]]);
+  faceMarks = {};
+  syncFaceColors();
   refreshPictures();
 };
 document.querySelectorAll('[data-view]').forEach(button => button.onclick = () => {
@@ -258,11 +285,21 @@ document.querySelectorAll('[data-view]').forEach(button => button.onclick = () =
   $('preview-camera-reset').disabled = view !== '3d';
   refreshPictures();
 });
-function resetCamera() { Object.assign(camera, SQUARE1_CAMERA); refreshPictures(); }
+function resetCamera() {
+  cameraMotion.cancel();
+  cameraMotion.enqueue(() => {
+    const from = {...camera};
+    return t => {
+      for (const key of ['yaw','pitch','zoom']) camera[key] = from[key] + (SQUARE1_CAMERA[key]-from[key])*t;
+      refreshPictures();
+    };
+  });
+}
 $('preview-camera-reset').onclick = $('sim-camera-reset').onclick = resetCamera;
 for (const id of ['single-view','sim-view']) {
   const element = $(id); let pointer = null;
   element.onpointerdown = event => {
+    cameraMotion.cancel();
     if (id === 'single-view' && view !== '3d') return;
     pointer = [event.clientX,event.clientY]; element.setPointerCapture(event.pointerId);
   };
@@ -275,13 +312,14 @@ for (const id of ['single-view','sim-view']) {
   element.onpointerup = element.onpointercancel = element.onlostpointercapture = () => { pointer = null; };
   element.addEventListener('wheel', event => {
     if (id === 'single-view' && view !== '3d') return;
-    event.preventDefault(); camera.zoom = Math.max(.55,Math.min(1.25,camera.zoom*Math.exp(-event.deltaY*.001))); refreshPictures();
+    cameraMotion.cancel(); event.preventDefault(); camera.zoom = Math.max(.55,Math.min(1.25,camera.zoom*Math.exp(-event.deltaY*.001))); refreshPictures();
   }, { passive: false });
 }
 $('notation').oninput = renderInput;
 $('input-mode').onchange = () => { renderInput(); invalidateBatches(); };
 $('clear-notation').onclick = () => { $('notation').value = ''; renderInput(); $('notation').focus(); };
 $('save-svg').onclick = () => saveImages('svg');
+$('copy-png').onclick = () => copyGeneratorPng(() => square1Png(screenSvg(selectedState())), message => { $('save-status').textContent = message; });
 $('save-png').onclick = () => saveImages('png');
 $('preview-batch').onclick = renderBatches;
 $('batch-json').oninput = invalidateBatches;

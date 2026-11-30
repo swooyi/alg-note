@@ -49,7 +49,7 @@
 .generator-ui .history-controls { display: flex; gap: 6px; }
 .generator-ui .history-controls button { border-color: transparent; background: #f6f8f6; }
 .generator-ui :is(.lower-layout, .cube-layout, .batch-panel-content, .batch-layout) { display: grid; grid-template-columns: minmax(300px, 340px) minmax(0, 1fr); gap: 14px; align-items: start; }
-.generator-ui :is(.lower-layout, .cube-layout) { grid-template-columns: minmax(400px, 480px) minmax(0, 1fr); }
+.generator-ui :is(.lower-layout, .cube-layout) { grid-template-columns: 280px minmax(0, 1fr); }
 .generator-ui :is(.control-column, .cube-controls, .preset-column) { display: grid; gap: 14px; min-width: 0; }
 .generator-ui .workspace { position: static; gap: 14px; }
 .generator-ui .custom-panel .sticker-text-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -108,12 +108,9 @@
 .generator-ui :is(.swatch.active, .cube-palette button[aria-pressed="true"]) { outline: none; border-color: #111; box-shadow: inset 0 0 0 2px #fff; }
 .generator-ui :is(.swatch, .cube-palette button):focus-visible { outline: 2px solid var(--ui-green); }
 .generator-ui .preset-list { display: grid; gap: 6px; max-height: 264px; overflow-y: auto; }
-.generator-ui :is(.preset-row, .preset-item) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; margin: 0; }
+.generator-ui :is(.preset-row, .preset-item) { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 6px; margin: 0; }
 .generator-ui .preset-move-buttons { display: grid; grid-template-rows: repeat(2, 1fr); gap: 3px; }
 .generator-ui .preset-move-buttons button { padding: 0 5px; font-size: 11px; }
-.generator-ui .face-symbol rect { fill: #172936; stroke: #f4fbff; stroke-width: 1; }
-.generator-ui .face-symbol text { fill: #fff; font: 800 4px Arial, sans-serif; }
-.generator-ui .cube-preview-card .face-symbol text { font-size: 8px; }
 .generator-ui .display-setting-row { display: flex; align-items: center; gap: 8px; min-width: min(100%, 330px); }
 .generator-ui .display-setting-row input[type="range"] { flex: 1; width: auto; min-width: 80px; padding: 0; }
 .generator-ui .display-setting-row output { min-width: 38px; font-size: 12px; text-align: right; }
@@ -151,7 +148,7 @@
   .generator-ui .workspace:not(:has(.cube-previews)), .generator-ui .cube-previews { grid-template-columns: 1fr; }
 }
 @media (max-width: 900px) {
-  .generator-ui :is(.lower-layout, .cube-layout, .batch-panel-content, .batch-layout) { grid-template-columns: 1fr; }
+  .generator-ui :is(.lower-layout, .cube-layout, .batch-panel-content, .batch-layout) { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 680px) {
   .generator-ui :is(.app, .cube-app) { padding: 0 12px 12px; }
@@ -170,16 +167,14 @@
 .generator-ui .preset-save-row input { grid-column: 1 / -1; }
 .generator-ui .preset-save-row { grid-template-columns: minmax(0, 1fr) auto auto; }
 .generator-ui .preset-save-row input { grid-column: auto; }
-.generator-ui .color-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
-.generator-ui .color-settings > :first-child { grid-column: 1 / -1; }
-.generator-ui .color-settings > .palette-editor { grid-column: 1; grid-row: 2 / 5; }
-.generator-ui .color-settings > :nth-child(n+3) { grid-column: 2; }
+.generator-ui .color-settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: start; }
 .generator-ui .color-settings .viewpoint-button-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#color-layout-controls .viewpoint-button-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#color-layout-controls .viewpoint-button-grid button { grid-column: span 2; }
+#color-layout-controls .viewpoint-button-grid .viewpoint-vertex-button { grid-column: span 3; }
 .generator-ui .color-settings .viewpoint-controls { padding: 6px; }
 .generator-ui .color-settings .button-row { gap: 4px; }
 @media (max-width: 520px) {
-  .generator-ui .color-settings { grid-template-columns: 1fr; }
-  .generator-ui .color-settings > :is(.palette-editor, :nth-child(n+3)) { grid-column: 1; grid-row: auto; }
   .generator-ui .preset-save-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .generator-ui .preset-save-row input { grid-column: 1 / -1; }
 }
@@ -202,3 +197,27 @@
   .generator-ui .shared-notation:has(.share-settings) { grid-template-columns: minmax(0, 1fr); }
   .generator-ui .shared-notation:has(.share-settings) :is(#notation-viewpoints, #notation-error, #clear-notation, .share-settings) { grid-column: 1; grid-row: auto; }
 }
+
+#generator-input-panel[hidden], #generator-navigation[hidden] { display: none; }
+
+.generator-ui .custom-palette-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 3px; }
+.generator-ui .custom-palette-row button { height: 30px; min-width: 0; padding: 0 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.generator-ui .custom-palette-row button[style*="background-color"] { color: white; text-shadow: 0 0 2px black, 0 0 3px black; }
+.generator-ui .custom-palette-row button[aria-pressed="true"] { border-color: #111; box-shadow: inset 0 0 0 2px white; }
+.generator-ui .custom-brush-active :is(.swatch.active, button[aria-pressed="true"]) { border-color: var(--ui-control-border); box-shadow: none; }
+
+.generator-ui .custom-palette-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+
+.generator-ui :is(#palette,#cube-palette) { display:grid; grid-template-columns:repeat(6,minmax(0, 1fr)); gap: 4px; }
+.generator-ui :is(#palette,#cube-palette) [aria-pressed=true] { outline:2px solid #223b62; outline-offset:-2px; }
+
+.generator-ui .custom-panel-content { grid-template-columns: minmax(0, 1fr); }
+.generator-ui .palette-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.generator-ui .color-settings button { min-height: 26px; height: auto; padding: 2px 6px; }
+.generator-ui .palette-toolbar .view-option-toggle { min-height: 26px; margin: 0; }
+.generator-ui .color-settings :is(.swatch, .custom-palette-row button) { height: 26px; min-height: 26px; padding: 0 2px; }
+
+.generator-ui .color-settings #face-buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.generator-ui .color-settings #face-paint { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.generator-ui .color-settings > .button-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.generator-ui .color-settings > .button-row button { width: auto; padding-inline: 9px; }

@@ -1,20 +1,24 @@
-const CACHE_NAME = "alg-note-v173";
+const CACHE_NAME = "alg-note-v174";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./oll-pll-slide.html",
   "./icon-192.png",
   "./icon-512.png",
   "./images/flag-ko.svg",
   "./images/flag-ja.svg",
   "./manifest.webmanifest",
   "./css/style.css",
+  "./css/oll-pll-slide.css",
   "./js/storage.js",
   "./js/data.js",
   "./js/normalize.js",
+  "./js/oll-pll-slide.js",
   "./js/render.js",
   "./js/image-store.js",
   "./js/case-player.js",
   "./js/app.js",
+  "./js/preset-drag.js",
 ];
 
 self.addEventListener("install", (event) => {

@@ -10,3 +10,10 @@
 .sim-playback-controls button .pause-icon,
 .sim-playback-controls button[data-playing="true"] .play-icon { display: none; }
 .sim-playback-controls button[data-playing="true"] .pause-icon { display: block; }
+.sim-playback-controls:has(.sim-export) { display: flex; flex-wrap: wrap; align-items: center; }
+:is(.app,.cube-app):has(.sim-panel:not([hidden]) .sim-export) { grid-template-columns: minmax(0, 1fr); }
+.sim-export { position: relative; margin-inline-start: auto; }
+.sim-playback-controls .sim-export summary { cursor: pointer; padding: 8px; list-style: none; }
+.sim-export[open] > div { position: absolute; right: 0; z-index: 5; width: max-content; padding: 5px; background: white; border: 1px solid #c8c8c0; border-radius: 6px; box-shadow: 0 4px 12px #0002; }
+.sim-playback-controls .sim-export button { display: block; width: 100%; height: auto; text-align: left; }
+.sim-export-status:empty { display: none; }

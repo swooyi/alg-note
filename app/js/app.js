@@ -11,6 +11,7 @@ const MAX_SIDEBAR_WIDTH = 440;
 const DEFAULT_DRILL_HISTORY_WIDTH = 430;
 const MIN_DRILL_HISTORY_WIDTH = 280;
 const MAX_DRILL_HISTORY_WIDTH = 720;
+const DEFAULT_MIN_BAD_RATINGS = 1;
 const VIEW_MODES = new Set(["compact", "list", "full"]);
 const ACCENT_THEMES = new Set(["red", "yellow", "green", "blue", "purple", "mono"]);
 const APPEARANCES = new Set(["system", "light", "dark"]);
@@ -44,6 +45,7 @@ const UI_LABELS = {
     resetCaseRatingsConfirm: "이 케이스의 엄지 평가를 모두 초기화할까요? 기록 시간과 메모는 유지됩니다.",
     goodPresent: "만족한 기록 있음",
     badPresent: "추가 연습 표시 있음",
+    minBadRatings: "빨간 엄지 최소 개수",
     unrated: "평가 없음",
     algorithmNotes: "ALG 메모",
     moreNote: "더 보기",
@@ -151,8 +153,8 @@ const UI_LABELS = {
     fullJsonTitle: "cases.json 출력",
     group: "그룹",
     list: "목록",
-    moveAlgorithmDown: "알고리즘 아래로 이동",
-    moveAlgorithmUp: "알고리즘 위로 이동",
+    dragPreset: "드래그하여 프리셋 순서 변경",
+    dragAlgorithm: "핸들을 드래그하여 ALG 순서 변경",
     noImage: "이미지없음",
     noFilteredAlgorithms: "필터 결과에 보이는 공식이 없습니다.",
     noShortcuts: "등록된 바로가기가 없습니다.",
@@ -231,6 +233,7 @@ const UI_LABELS = {
     resetCaseRatingsConfirm: "Reset all ratings for this case? Times and notes will be kept.",
     goodPresent: "Has good ratings",
     badPresent: "Needs practice",
+    minBadRatings: "Min. red thumbs",
     unrated: "Unrated",
     algorithmNotes: "ALG notes",
     moreNote: "Show more",
@@ -338,8 +341,7 @@ const UI_LABELS = {
     fullJsonTitle: "cases.json",
     group: "group",
     list: "List",
-    moveAlgorithmDown: "Move Algorithm Down",
-    moveAlgorithmUp: "Move Algorithm Up",
+    dragAlgorithm: "Drag handle to reorder algorithms",
     noImage: "No image",
     noFilteredAlgorithms: "No algorithms are visible in the filter results.",
     noShortcuts: "No shortcuts saved.",
@@ -418,6 +420,7 @@ const UI_LABELS = {
     resetCaseRatingsConfirm: "このケースの評価をすべてリセットしますか？タイムとメモは保持されます。",
     goodPresent: "満足した記録あり",
     badPresent: "追加練習の評価あり",
+    minBadRatings: "赤い評価の最小数",
     unrated: "評価なし",
     algorithmNotes: "ALGメモ",
     moreNote: "もっと見る",
@@ -525,8 +528,7 @@ const UI_LABELS = {
     fullJsonTitle: "cases.json出力",
     group: "group",
     list: "リスト",
-    moveAlgorithmDown: "アルゴリズムを下へ移動",
-    moveAlgorithmUp: "アルゴリズムを上へ移動",
+    dragAlgorithm: "ハンドルをドラッグしてALGを並べ替え",
     noImage: "画像なし",
     noFilteredAlgorithms: "フィルター結果に表示されている手順がありません。",
     noShortcuts: "登録されたショートカットはありません。",
@@ -690,6 +692,8 @@ const elements = {
   recognitionFilterOptions: document.getElementById("recognitionFilterOptions"),
   bookmarkFilterOptions: document.getElementById("bookmarkFilterOptions"),
   drillFilterOptions: document.getElementById("drillFilterOptions"),
+  drillFilterChoices: document.getElementById("drillFilterChoices"),
+  algMinBadRatingsInput: document.getElementById("algMinBadRatingsInput"),
   viewModeButtons: [...document.querySelectorAll(".view-mode-button")],
   favoritePresetList: document.getElementById("favoritePresetList"),
   favoritePresetNameInput: document.getElementById("favoritePresetNameInput"),
@@ -768,6 +772,7 @@ const elements = {
   drillToggleHistoryButton: document.getElementById("drillToggleHistoryButton"),
   drillExcludeGoodInput: document.getElementById("drillExcludeGoodInput"),
   drillTargetInputs: [...document.querySelectorAll("input[name=drillTarget]")],
+  drillMinBadRatingsInput: document.getElementById("drillMinBadRatingsInput"),
   drillResetFilterButton: document.getElementById("drillResetFilterButton"),
   drillFilterCount: document.getElementById("drillFilterCount"),
   drillSessionTab: document.getElementById("drillSessionTab"),
@@ -790,6 +795,7 @@ const state = {
   recognitionFilters: new Set(),
   bookmarkFilters: new Set(),
   drillFilters: new Set(),
+  minBadRatings: DEFAULT_MIN_BAD_RATINGS,
   caseRatings: new Map(),
   algorithmNotes: new Map(),
   imageOverrides: new Map(),
@@ -852,7 +858,7 @@ const state = {
     displayMs: 0,
     results: [],
     historyExpanded: !isDrillCompactLayout(),
-    filters: { excludeGood: false, target: "all" },
+    filters: normalizeDrillFilters(),
     recordTab: "session",
     statsSort: { key: "name", descending: false },
     tickHandle: 0,
@@ -1164,7 +1170,14 @@ function renderSelectionPresetOptions() {
     editButton.setAttribute("aria-expanded", state.editingSelectionPresetId === preset.id ? "true" : "false");
     editButton.textContent = t("edit");
 
-    item.append(pinButton, applyButton, editButton, deleteButton);
+    const handle = window.AlgNotePresetDrag(item, String(preset.pinned === true), (rows) => {
+      const reordered = rows.map(row => state.selectionPresets.find(entry => entry.id === row.dataset.presetId));
+      let index = 0;
+      state.selectionPresets = state.selectionPresets.map(entry => (entry.pinned === true) === (preset.pinned === true) ? reordered[index++] : entry);
+      saveSelectionPresets();
+      renderPresetShortcuts();
+    }, t("dragPreset"));
+    item.append(handle, pinButton, applyButton, editButton, deleteButton);
     elements.favoritePresetList.append(item);
   }
 
@@ -1426,8 +1439,9 @@ function filteredCases() {
     const queryOk = matchesQuery(item, query);
     const selectedOk = !state.selectedOnly || state.selectedCards.has(item.id);
     const ratings = state.caseRatings.get(item.id) || { good: 0, bad: 0 };
-    const drillOk = [...state.drillFilters].every((filter) => filter === "unrated"
-      ? !ratings.good && !ratings.bad : ratings[filter] > 0);
+    const drillOk = (!state.drillFilters.has("unrated") || (!ratings.good && !ratings.bad))
+      && (!state.drillFilters.has("good") || ratings.good > 0)
+      && (!state.drillFilters.has("bad") || ratings.bad >= state.minBadRatings);
     return groupOk && recognitionOk && bookmarkOk && queryOk && selectedOk && drillOk;
   });
 }
@@ -2495,6 +2509,8 @@ function renderDrill() {
     input.disabled = running;
   }
   elements.drillExcludeGoodInput.disabled = running;
+  elements.drillMinBadRatingsInput.value = state.drill.filters.minBadRatings;
+  elements.drillMinBadRatingsInput.disabled = running || state.drill.filters.target !== "bad";
   elements.drillResetFilterButton.disabled = running;
   const targetCount = filteredDrillCases().length;
   elements.drillFilterCount.textContent = `${t("practiceTarget")} ${targetCount} / ${state.drill.source.length}`;
@@ -2674,10 +2690,16 @@ function clearDrillResults() {
 }
 
 
+function normalizeMinBadRatings(count) {
+  return Number.isSafeInteger(count) && count > 0 ? count : DEFAULT_MIN_BAD_RATINGS;
+}
+
+
 function normalizeDrillFilters(filters) {
   return {
     excludeGood: filters?.excludeGood === true,
     target: ["bad", "unpracticed"].includes(filters?.target) ? filters.target : "all",
+    minBadRatings: normalizeMinBadRatings(filters?.minBadRatings),
   };
 }
 
@@ -2703,12 +2725,12 @@ function drillCaseStatistics() {
 
 function filteredDrillCases(items = state.drill.source) {
   const stats = drillCaseStatistics();
-  const { excludeGood, target } = state.drill.filters;
+  const { excludeGood, target, minBadRatings } = state.drill.filters;
   return items.filter((item) => {
     const entry = stats.get(item.id);
     const ratings = state.caseRatings.get(item.id);
     return !(excludeGood && ratings?.good)
-      && (target !== "bad" || ratings?.bad > 0)
+      && (target !== "bad" || ratings?.bad >= minBadRatings)
       && (target !== "unpracticed" || !entry?.count);
   });
 }
@@ -2943,6 +2965,7 @@ function saveCurrentViewState() {
     recognitionFilters: [...state.recognitionFilters],
     bookmarkFilters: [...state.bookmarkFilters],
     drillFilters: [...state.drillFilters],
+    minBadRatings: state.minBadRatings,
     viewMode: state.viewMode,
     selectedCards: [...state.selectedCards],
     selectedCaseId: state.selectedCaseId,
@@ -2962,6 +2985,7 @@ function restoreCurrentViewState() {
   state.recognitionFilters = new Set((Array.isArray(saved.recognitionFilters) ? saved.recognitionFilters : []).filter((value) => availableRecognitions.has(value)));
   state.bookmarkFilters = new Set((Array.isArray(saved.bookmarkFilters) ? saved.bookmarkFilters : []).filter((value) => BOOKMARK_TYPES.has(value)));
   state.drillFilters = new Set((Array.isArray(saved.drillFilters) ? saved.drillFilters : []).filter((value) => ["good", "bad", "unrated"].includes(value)));
+  state.minBadRatings = normalizeMinBadRatings(saved.minBadRatings);
   state.viewMode = VIEW_MODES.has(saved.viewMode) ? saved.viewMode : state.viewMode;
   const caseIds = new Set(state.dataset.cases.map((item) => item.id));
   state.selectedCards = new Set((Array.isArray(saved.selectedCards) ? saved.selectedCards : []).filter((value) => caseIds.has(value)));
@@ -3008,7 +3032,7 @@ function refreshRecognitionFilters() {
 }
 
 
-function render() {
+function render({ preserveDrillFilterChoices = false } = {}) {
   if (!state.dataset) return;
 
   const rows = filteredCases();
@@ -3030,7 +3054,9 @@ function render() {
   renderSelectionPresetOptions();
   renderGroupFilterOptions(elements.groupFilterOptions, state.dataset.groups, state.groupFilters);
   renderBookmarkFilterOptions(elements.bookmarkFilterOptions, state.bookmarkFilters);
-  renderDrillFilterOptions(elements.drillFilterOptions, state.drillFilters);
+  if (!preserveDrillFilterChoices) renderDrillFilterOptions(elements.drillFilterChoices, state.drillFilters);
+  elements.algMinBadRatingsInput.value = state.minBadRatings;
+  elements.algMinBadRatingsInput.disabled = !state.drillFilters.has("bad");
   updateFilterMenuButtons();
   updateViewModeButtons();
   if (state.openFilterMenu) openFilterMenu(state.openFilterMenu);
@@ -3636,6 +3662,12 @@ elements.drillFilterOptions.addEventListener("click", (event) => {
   openFilterMenu("drill");
 });
 
+elements.algMinBadRatingsInput.addEventListener("change", () => {
+  state.minBadRatings = normalizeMinBadRatings(elements.algMinBadRatingsInput.valueAsNumber);
+  render({ preserveDrillFilterChoices: true });
+  saveCurrentViewState();
+});
+
 for (const button of elements.viewModeButtons) {
   button.addEventListener("click", () => {
     const nextMode = button.dataset.viewMode;
@@ -3988,6 +4020,10 @@ for (const input of elements.drillTargetInputs) {
   });
 }
 
+elements.drillMinBadRatingsInput.addEventListener("change", () => {
+  changeDrillFilters({ ...state.drill.filters, minBadRatings: elements.drillMinBadRatingsInput.valueAsNumber });
+});
+
 elements.drillResetFilterButton.addEventListener("click", () => changeDrillFilters({}));
 
 elements.drillStatsPanel.addEventListener("click", (event) => {
@@ -4126,6 +4162,7 @@ elements.clearFiltersButton.addEventListener("click", () => {
   state.recognitionFilters = new Set();
   state.bookmarkFilters = new Set();
   state.drillFilters = new Set();
+  state.minBadRatings = DEFAULT_MIN_BAD_RATINGS;
   state.selectedCaseId = "";
   elements.searchInput.value = "";
   render();
@@ -4180,10 +4217,6 @@ function handleCaseAction(event) {
     resetCaseRatings(caseId);
     return;
   }
-  if (event.target.closest(".case-note-indicator")) {
-    openCaseDetail(caseId);
-    return;
-  }
   const noteToggle = event.target.closest(".toggle-card-algorithm-note");
   if (noteToggle) {
     const field = noteToggle.closest(".card-algorithm-note-field");
@@ -4217,21 +4250,12 @@ function handleCaseAction(event) {
     const row = document.createElement("div");
     row.className = "algorithm-editor-row";
 
-    const moveUpButton = document.createElement("button");
-    moveUpButton.className = "move-algorithm-button move-algorithm-up-button icon-button";
-    moveUpButton.type = "button";
-    moveUpButton.dataset.direction = "up";
-    moveUpButton.textContent = "↑";
-    moveUpButton.setAttribute("aria-label", t("moveAlgorithmUp"));
-    moveUpButton.title = t("moveAlgorithmUp");
-
-    const moveDownButton = document.createElement("button");
-    moveDownButton.className = "move-algorithm-button move-algorithm-down-button icon-button";
-    moveDownButton.type = "button";
-    moveDownButton.dataset.direction = "down";
-    moveDownButton.textContent = "↓";
-    moveDownButton.setAttribute("aria-label", t("moveAlgorithmDown"));
-    moveDownButton.title = t("moveAlgorithmDown");
+    const handle = document.createElement("button");
+    handle.className = "algorithm-drag-handle icon-button";
+    handle.type = "button";
+    handle.textContent = "⠿";
+    handle.setAttribute("aria-label", t("dragAlgorithm"));
+    handle.title = t("dragAlgorithm");
 
     const textarea = document.createElement("textarea");
     textarea.className = "algorithm-editor";
@@ -4245,26 +4269,13 @@ function handleCaseAction(event) {
     removeButton.setAttribute("aria-label", t("deleteAlgorithm"));
     removeButton.title = t("deleteAlgorithm");
 
-    row.append(moveUpButton, moveDownButton, textarea, removeButton, makeAlgorithmNoteEditor());
+    row.append(handle, textarea, removeButton, makeAlgorithmNoteEditor());
     list.insertBefore(row, card.querySelector(".edit-actions"));
     row.querySelector(".algorithm-editor").focus();
     return;
   }
 
-  const moveAlgorithmButton = event.target.closest(".move-algorithm-button");
-  if (moveAlgorithmButton) {
-    const row = moveAlgorithmButton.closest(".algorithm-editor-row");
-    const direction = moveAlgorithmButton.dataset.direction;
-    if (direction === "up" && row.previousElementSibling?.classList.contains("algorithm-editor-row")) {
-      row.parentNode.insertBefore(row, row.previousElementSibling);
-      row.querySelector(".algorithm-editor").focus();
-    }
-    if (direction === "down" && row.nextElementSibling?.classList.contains("algorithm-editor-row")) {
-      row.parentNode.insertBefore(row.nextElementSibling, row);
-      row.querySelector(".algorithm-editor").focus();
-    }
-    return;
-  }
+  if (event.target.closest(".algorithm-drag-handle")) return;
 
   const removeAlgorithmButton = event.target.closest(".remove-algorithm-button");
   if (removeAlgorithmButton) {
@@ -4321,6 +4332,111 @@ function handleCaseAction(event) {
 }
 
 
+function startAlgorithmDrag(event) {
+  const handle = event.target.closest(".algorithm-drag-handle");
+  if (!handle || event.button !== 0 || !event.isPrimary) return;
+  const row = handle.closest(".algorithm-editor-row");
+  const list = row.parentElement;
+  const rows = [...list.querySelectorAll(".algorithm-editor-row")];
+  if (rows.length < 2) return;
+  event.preventDefault();
+  const capture = event.currentTarget;
+  capture.setPointerCapture(event.pointerId);
+  const origin = row.getBoundingClientRect();
+  const offsetY = event.clientY - origin.top;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const animations = new Map();
+  let pointerY = event.clientY;
+  let preview;
+  let frame;
+  let ended = false;
+  let scroller = list.parentElement;
+  while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+  scroller ||= document.scrollingElement;
+
+  function update() {
+    if (ended) return;
+    if (!row.isConnected) { finish(true); return; }
+    if (!preview && Math.abs(pointerY - event.clientY) >= 5) {
+      preview = row.cloneNode(true);
+      preview.classList.add("algorithm-drag-preview");
+      preview.setAttribute("aria-hidden", "true");
+      preview.inert = true;
+      Object.assign(preview.style, { left: `${origin.left}px`, width: `${origin.width}px` });
+      // Keep the preview inside the modal/top layer, but outside the saved ALG list.
+      (row.closest("dialog") || document.body).append(preview);
+      row.classList.add("algorithm-drag-placeholder");
+    }
+    if (preview) {
+      preview.style.top = `${pointerY - offsetY}px`;
+      const bounds = scroller === document.scrollingElement ? { top: 0, bottom: innerHeight } : scroller.getBoundingClientRect();
+      const edgeTop = Math.max(0, bounds.top);
+      const edgeBottom = Math.min(innerHeight, bounds.bottom);
+      const scroll = pointerY < edgeTop + 48 ? -10 : pointerY > edgeBottom - 48 ? 10 : 0;
+      if (scroll) scroller.scrollTop += scroll;
+      const siblings = [...list.querySelectorAll(".algorithm-editor-row")];
+      // Read layout positions, independent of the current FLIP animation.
+      const listTop = list.getBoundingClientRect().top;
+      const centers = siblings.map((item) => listTop + item.offsetTop - list.offsetTop + item.offsetHeight / 2);
+      const target = siblings.find((item, index) => item !== row && pointerY < centers[index]);
+      const next = row.nextElementSibling;
+      if ((target && target !== next) || (!target && next?.classList.contains("algorithm-editor-row"))) {
+        const before = new Map(siblings.map((item) => [item, item.getBoundingClientRect().top]));
+        animations.forEach((animation) => animation.cancel());
+        animations.clear();
+        list.insertBefore(row, target || list.querySelector(".edit-actions"));
+        if (!reducedMotion) for (const item of siblings) {
+          if (item === row) continue;
+          const delta = before.get(item) - item.getBoundingClientRect().top;
+          if (delta) animations.set(item, item.animate([
+            { transform: `translateY(${delta}px)` }, { transform: "translateY(0)" },
+          ], { duration: 160, easing: "ease-out" }));
+        }
+      }
+    }
+    frame = requestAnimationFrame(update);
+  }
+  function move(e) {
+    if (e.pointerId === event.pointerId) pointerY = e.clientY;
+  }
+  function finish(cancelled = false) {
+    if (ended) return;
+    ended = true;
+    cancelAnimationFrame(frame);
+    capture.removeEventListener("pointermove", move);
+    capture.removeEventListener("pointerup", release);
+    capture.removeEventListener("pointercancel", cancel);
+    capture.removeEventListener("lostpointercapture", cancel);
+    document.removeEventListener("keydown", keydown, true);
+    window.removeEventListener("blur", cancel);
+    if (capture.hasPointerCapture(event.pointerId)) capture.releasePointerCapture(event.pointerId);
+    animations.forEach((animation) => animation.cancel());
+    if (cancelled && row.isConnected) for (const item of rows) list.insertBefore(item, list.querySelector(".edit-actions"));
+    const cleanup = () => { preview?.remove(); row.classList.remove("algorithm-drag-placeholder"); };
+    if (preview && row.isConnected && !reducedMotion) {
+      const destination = row.getBoundingClientRect();
+      preview.animate([
+        { top: preview.style.top, transform: "scale(1.015)" },
+        { top: `${destination.top}px`, transform: "scale(1)", boxShadow: "0 0 0 transparent" },
+      ], { duration: 160, easing: "ease-out", fill: "forwards" }).finished.then(cleanup, cleanup);
+    } else cleanup();
+  }
+  function release(e) { if (e.pointerId === event.pointerId) finish(); }
+  function cancel() { finish(true); }
+  function keydown(e) {
+    if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); cancel(); }
+  }
+  capture.addEventListener("pointermove", move);
+  capture.addEventListener("pointerup", release);
+  capture.addEventListener("pointercancel", cancel);
+  capture.addEventListener("lostpointercapture", cancel);
+  document.addEventListener("keydown", keydown, true);
+  window.addEventListener("blur", cancel);
+  frame = requestAnimationFrame(update);
+}
+
+elements.caseGrid.addEventListener("pointerdown", startAlgorithmDrag);
+elements.caseDetail.addEventListener("pointerdown", startAlgorithmDrag);
 elements.caseGrid.addEventListener("click", handleCaseAction);
 elements.caseDetail.addEventListener("click", handleCaseAction);
 document.querySelector(".app-title-link").addEventListener("click", (event) => {

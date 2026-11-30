@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OLL / PLL 슬라이드 | ALG note</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/oll-pll-slide.css">
+  <script defer src="./js/data.js"></script>
+  <script defer src="./js/normalize.js"></script>
+  <script defer src="./js/oll-pll-slide.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a href="./index.html" class="back-link"><span aria-hidden="true">←</span> ALG note</a>
+  </header>
+  <main>
+    <h1>OLL / PLL 슬라이드</h1>
+    <div class="slide-navigation">
+      <div id="slide-tabs" class="slide-tabs" role="tablist" aria-label="슬라이드"></div>
+      <button id="add-slide" type="button" aria-label="슬라이드 추가" title="슬라이드 추가">+</button>
+      <button id="rename-slide" type="button" aria-haspopup="dialog">이름 변경</button>
+    </div>
+    <div id="slide-workspace" class="workspace" role="tabpanel" aria-labelledby="slide-tab-1">
+      <section class="board-panel" aria-labelledby="board-title">
+        <div class="board-toolbar">
+          <div class="board-heading">
+            <h2 id="board-title">슬라이드</h2>
+            <p id="card-count" class="card-count" aria-live="polite">0개</p>
+          </div>
+          <div class="board-actions">
+            <div class="zoom-controls" role="group" aria-label="슬라이드 배율">
+              <button id="zoom-out" type="button" aria-label="축소">−</button>
+              <output id="zoom-level" for="zoom-out zoom-in zoom-fit">100%</output>
+              <button id="zoom-in" type="button" aria-label="확대">+</button>
+              <button id="zoom-fit" type="button">맞춤</button>
+            </div>
+            <button id="connect-cards" type="button" aria-pressed="false" disabled>연결</button>
+            <div class="card-actions" role="group" aria-label="선택 카드">
+              <button id="remove-card" type="button" aria-label="선택 카드 삭제" disabled>삭제</button>
+            </div>
+          </div>
+          <div id="connection-editor" class="connection-editor" role="group" aria-label="선택한 연결선" hidden>
+            <select id="connection-style" aria-label="선 종류">
+              <option value="solid">기본선</option>
+              <option value="arrow">화살표</option>
+              <option value="dashed">점선</option>
+            </select>
+            <button id="reverse-connection" type="button" hidden>방향 바꾸기</button>
+            <button id="remove-connection" type="button">선 삭제</button>
+          </div>
+        </div>
+        <div id="board-viewport" class="board-viewport" role="region" tabindex="0" aria-labelledby="board-title" aria-describedby="board-help">
+          <div id="board" class="board">
+            <div id="connection-layer" class="connection-layer" role="group" aria-label="연결선"></div>
+          </div>
+          <p id="board-empty" class="board-empty">여기에 카드를 놓으세요</p>
+        </div>
+        <p id="board-help" class="board-help">
+          <span id="board-instructions">빈 공간을 끌면 작업판을 둘러볼 수 있어요. 카드 목록에서 카드를 누르거나 끌어 추가하세요.</span>
+          <span id="connection-instructions" aria-live="polite" hidden></span>
+        </p>
+        <p id="save-error" class="save-error" role="status" hidden>브라우저 저장소에 슬라이드를 저장할 수 없습니다.</p>
+      </section>
+      <aside class="library" aria-labelledby="library-title">
+        <h2 id="library-title">카드 목록</h2>
+        <div id="card-types" class="card-types" role="group" aria-label="카드 종류">
+          <button type="button" data-set="oll" aria-pressed="true">OLL</button>
+          <button type="button" data-set="pll" aria-pressed="false">PLL</button>
+        </div>
+        <input id="card-search" class="card-search" type="search" aria-label="카드 이름 검색" placeholder="카드 이름 검색">
+        <div id="card-list" class="card-list" role="group" aria-label="추가할 카드"></div>
+        <p id="no-cards" class="no-cards" role="status" hidden>검색 결과가 없습니다.</p>
+      </aside>
+    </div>
+  </main>
+  <dialog id="slide-name-dialog" class="slide-name-dialog" aria-labelledby="slide-name-title">
+    <form id="slide-name-form">
+      <h2 id="slide-name-title">슬라이드 이름 변경</h2>
+      <label for="slide-name">이름</label>
+      <input id="slide-name" type="text" maxlength="24" required pattern=".*\S.*" autofocus>
+      <div class="slide-name-actions">
+        <button id="cancel-slide-name" type="button">취소</button>
+        <button type="submit">저장</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="card-details" class="card-details" aria-labelledby="details-title">
+    <header class="details-header">
+      <div>
+        <p id="details-group" class="details-group"></p>
+        <h2 id="details-title"></h2>
+      </div>
+      <form method="dialog"><button type="submit" autofocus>닫기</button></form>
+    </header>
+    <img id="details-image" class="details-image" alt="">
+    <dl class="details-notation">
+      <dt>Setup</dt>
+      <dd id="details-setup"></dd>
+      <dt>ALG</dt>
+      <dd><ul id="details-algorithms"></ul></dd>
+    </dl>
+  </dialog>
+</body>
+</html>

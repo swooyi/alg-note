@@ -3,6 +3,13 @@ const assert = require('node:assert/strict');
 (async () => {
   const { compileFtoSimulation, ftoSimulationState, applyFtoSimulationStep } = await import('../image-simulator-engine/src/fto-eif.js');
   const { applyTokens, parseNotation, identityState, invertTokens } = await import('../image-simulator-engine/src/fto-engine.js');
+  const { parseNotation: parseCubeNotation } = await import('../image-simulator-engine/src/cube-engine.js');
+  const { parseSquare1 } = await import('../image-simulator-engine/src/square1-engine.js');
+  for (const size of [2, 3, 4, 5, 6, 7]) {
+    assert.deepEqual(parseCubeNotation("/R/U2 / (F′)/", size), parseCubeNotation("R U2 F'", size));
+  }
+  assert.deepEqual(parseCubeNotation("Rw/3Uw'", 4), parseCubeNotation("Rw 3Uw'", 4));
+  assert.deepEqual(parseSquare1('/'), [{ type: 'slash' }]);
   const finish = notation => {
     const plan = compileFtoSimulation(notation);
     return ftoSimulationState(plan, plan.steps.length).values;
@@ -61,6 +68,9 @@ const assert = require('node:assert/strict');
   }
   assert.deepEqual(ftoSimulationState(plan, 0, 'setup', setup).values, setup, 'rewind preserves supplied setup');
   const plain = compileFtoSimulation('U R');
+  const separated = compileFtoSimulation('U/R // comment');
+  assert.deepEqual(separated.steps.map(step => step.start), [0, 2]);
+  assert.deepEqual(finish('U/R // comment'), finish('U R'));
   assert.deepEqual(ftoSimulationState(plain, 2).values, applyTokens(identityState(), parseNotation('U R')), 'standalone simulator is unchanged');
   console.log('PASS: case setup, signed double turns, inverse animation, playback steps, rewind, EIF offsets, brackets and standalone compatibility');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,52 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const {chromium}=require('C:/Users/seung/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const target='C:/dev/FTO Image generator';
+(async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});try{
+ for(const width of [1280,390]){
+ const page=await browser.newPage({viewport:{width,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(pathToFileURL(path.join(target,'image-gen-fto.html')).href);
+ await page.locator('#cif-preview svg').waitFor();
+ const mixed="Br Bl' Brw Blw2",canonical="BR BL' BRw BLw2";
+ await page.locator('#notation').fill(mixed);
+ const mixedSvgs=await page.locator('.preview svg').evaluateAll(els=>els.map(el=>el.outerHTML));
+ await page.locator('#notation').fill(canonical);
+ assert.deepEqual(await page.locator('.preview svg').evaluateAll(els=>els.map(el=>el.outerHTML)),mixedSvgs);
+ await page.locator('#show-face-symbols').check();
+ assert.equal(await page.locator('#cif-preview .face-symbol').count(),8);
+ assert.equal(await page.locator('#eif-preview .face-symbol rect').first().getAttribute('fill'),'#1479c9');
+ await page.locator('#show-back-faces').uncheck();assert.equal(await page.locator('#cif-preview .face-symbol').count(),4);
+ await page.locator('#show-back-faces').check();
+ await page.locator('#back-face-distance').fill('180');await page.locator('#back-face-distance').dispatchEvent('input');
+ assert.equal(await page.locator('#back-face-distance-value').textContent(),'180%');
+ const downloadPromise=page.waitForEvent('download');await page.locator('#download-eif-svg').click();const download=await downloadPromise;
+ const saved=fs.readFileSync(await download.path(),'utf8');assert.ok(saved.includes('face-symbol'));assert.ok(saved.includes('#1479c9'));
+ await page.screenshot({path:`output/synced-fto-single-${width}.png`,fullPage:true});
+ await page.locator('#notation').fill("[Br:Bl U Bl'] {Br,U} Bl");
+ await page.locator('#fto-tab-simulator').click();
+ assert.equal(await page.locator('#sim-play').isEnabled(),true);
+ await page.locator('#sim-end').click();assert.ok(!(await page.locator('#sim-progress').textContent()).startsWith('0 /'));
+ await page.locator('#sim-start').click();assert.ok((await page.locator('#sim-progress').textContent()).startsWith('0 /'));
+ await page.locator('#sim-speed').fill('50');await page.locator('#sim-play').click();
+ await page.waitForFunction(()=>!document.querySelector('#sim-progress').textContent.startsWith('0 /'));
+ await page.locator('#sim-play').click();
+ await page.screenshot({path:`output/synced-fto-simulator-${width}.png`});
+ await page.locator('#fto-tab-batch').click();
+ await page.locator('#batch-json').fill(JSON.stringify([{filename:'mixed',scramble:mixed},{filename:'eif',scramble:'{Br,U} Bl'}]));
+ await page.locator('#preview-batch').click();await page.locator('.batch-card').nth(1).waitFor();
+ assert.equal(await page.locator('.batch-card-error').count(),0);assert.equal(await page.locator('.batch-preview svg').count(),4);
+ console.log('LAYOUT',width,await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(el=>({tag:el.tagName,id:el.id,class:el.className,right:el.getBoundingClientRect().right}))})));await page.screenshot({path:'output/synced-fto-batch-'+width+'.png',fullPage:true});
+ assert.deepEqual(errors,[]);console.log(`PASS target ${width}: aliases, CIF/EIF, symbols, rear distance, saved SVG, bracket playback, batch and layout`);
+ await page.close();
+ }
+ const page=await browser.newPage({viewport:{width:390,height:844}});
+ await page.goto(pathToFileURL(path.resolve('app/index.html')).href);
+ const item=JSON.parse(fs.readFileSync('alg/fto/1l3t/cases.json','utf8')).cases.find(c=>c.name==='Qb0');
+ await page.evaluate(item=>window.AlgNoteCasePlayer.open(item,"[Br:Bl U Bl'] {Br,U} Bl",0,null),item);
+ const f=page.frameLocator('.case-player-dialog iframe');await f.locator('.player-message').filter({hasText:'case의 setup'}).waitFor();
+ assert.equal(await f.locator('#sim-play').isEnabled(),true);await f.locator('#sim-end').click();
+ assert.ok(!(await f.locator('#sim-progress').textContent()).startsWith('0 /'));
+ console.log('PASS alg-note file mobile: mixed-case aliases load and play in case modal');
+ await page.close();
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+

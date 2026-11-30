@@ -1,3 +1,16 @@
+const simCameraMotion = createCameraMotion();
+function simResetCamera(target) {
+  simCameraMotion.cancel();
+  simCameraMotion.enqueue(() => {
+    const basisAt = cameraBasisTween(simViewBasis, target.basis);
+    const yaw = simYaw, pitch = simPitch, zoom = simZoom;
+    return t => {
+      simViewBasis = basisAt(t);
+      simYaw = yaw + (target.yaw-yaw)*t; simPitch = pitch + (target.pitch-pitch)*t; simZoom = zoom + (target.zoom-zoom)*t;
+      simDraw();
+    };
+  });
+}
 const simCanvas = document.querySelector('#sim-canvas');
 const simContext = simCanvas.getContext('2d');
 const simPieces = createFtoSolids(FACE_NORMALS, STICKERS);
@@ -80,54 +93,69 @@ function simDraw() {
   }
   simContext.setTransform(ratio, 0, 0, ratio, 0, 0);
   simContext.clearRect(0, 0, width, height);
-  const scale = Math.min(width, height) / 23 * simZoom;
+  const showBack = els.showBackFaces.checked;
+  const backDistance = Number(els.backFaceDistance.value || 100) / 100;
+  const rearOffset = 6 * (1 + backDistance) * 0.175;
+  const scale = Math.min(width,height)/(23 + (showBack ? rearOffset * 2 : 0))*simZoom;
+  const project = (p, normal, rear) => [width/2 + (p[0] + (rear ? normal[0]*rearOffset : 0))*scale, height/2 - (p[1] + (rear ? normal[1]*rearOffset : 0))*scale];
   const polygons = [];
   for (const piece of simPieces) {
     const moving = simAnimation && !simAnimation.frameTurn && simAnimation.token.move !== '.' && (simAnimation.whole || ftoPieceMoves(piece.center, simAnimation.token.move, FACE_NORMALS));
     const transform = p => simCamera(moving ? rotateFtoPoint(p, simAnimation.axis, simAnimation.angle) : p);
     for (const face of piece.faces) {
       const normal = transform(face.normal);
-      if (normal[2] <= 1e-7) continue;
+      const rear = normal[2] < -1e-7;
+      if (normal[2] <= 1e-7 && !(showBack && rear && face.sticker)) continue;
       const points = face.points.map(p => transform(p.map((v, i) => piece.center[i] + (v-piece.center[i])*0.985)));
-      polygons.push({ face, normal, depth: solidMean(points)[2], points: points.map(p => [width/2 + p[0]*scale, height/2 - p[1]*scale]) });
+      polygons.push({ face, rear, normal, depth: solidMean(points)[2], points: points.map(p => project(p, normal, rear)) });
     }
   }
-  polygons.sort((a, b) => a.depth - b.depth);
+  polygons.sort((a, b) => Number(b.rear) - Number(a.rear) || a.depth - b.depth);
   simHits = [];
-  for (const {face, points} of polygons) {
-    const path = simRoundedPath(points, scale*0.16);
-    const source = simSources[face.sticker];
-    simContext.fillStyle = face.sticker ? state.baseColors[source] : '#20242b';
-    simContext.fill(path);
-    simContext.strokeStyle = '#30353d'; simContext.lineWidth = 1.15;
-    simContext.lineJoin = 'round'; simContext.lineCap = 'round'; simContext.stroke(path);
-    // Include dark internal faces so hidden stickers cannot be clicked through them.
-    simHits.push({path, source});
-    const idLabel = els.showLabels.checked && face.sticker;
-    const marking = els.showStickerText.checked && state.stickerTexts[source];
-    if (idLabel || marking) {
-      const center = solidMean(points).slice(0, 2);
-      simContext.font = `bold ${idLabel && marking ? 11 : 13}px Arial, "Segoe UI Emoji", sans-serif`;
-      simContext.textAlign = 'center'; simContext.textBaseline = 'middle';
-      for (const [label, offset] of [[idLabel, marking ? -7 : 0], [marking, idLabel ? 7 : 0]]) {
-        if (!label) continue;
-        simContext.lineWidth = 3; simContext.strokeStyle = '#ffffff'; simContext.strokeText(label, center[0], center[1] + offset, scale * 2.2);
-        simContext.fillStyle = '#111827'; simContext.fillText(label, center[0], center[1] + offset, scale * 2.2);
+  // Rear stickers and badges are covered by the front geometry.
+  for (const rearPass of [true, false]) {
+    for (const {face, points} of polygons.filter(polygon => polygon.rear === rearPass)) {
+      const path = simRoundedPath(points, scale*0.16);
+      const source = simSources[face.sticker];
+      simContext.fillStyle = face.sticker ? state.baseColors[source] : '#20242b';
+      simContext.fill(path);
+      const outline = els.showStickerText.checked && state.outlines[source];
+      simContext.strokeStyle = outline || '#30353d';
+      simContext.lineWidth = outline ? scale*.045 : 1.15;
+      simContext.lineJoin = 'round'; simContext.lineCap = 'round'; simContext.stroke(path);
+      // Include dark internal faces so hidden stickers cannot be clicked through them.
+      simHits.push({path, source});
+      const idLabel = els.showLabels.checked && face.sticker;
+      const marking = els.showStickerText.checked && state.stickerTexts[source];
+      if (idLabel || marking) {
+        const center = solidMean(points).slice(0, 2);
+        simContext.textAlign = 'center'; simContext.textBaseline = 'middle';
+        for (const [label, offset, factor = 1] of [[idLabel, marking ? -7 : 0], [marking, idLabel ? 7 : 0, markingSize(state.markSizes?.[source]) * Number(els.markScale.value) / 10000]]) {
+          if (!label) continue;
+          simContext.font = `bold ${(idLabel && marking ? 11 : 13) * factor}px Arial, "Segoe UI Emoji", sans-serif`;
+          simContext.lineWidth = 3; simContext.strokeStyle = '#ffffff'; simContext.strokeText(label, center[0], center[1] + offset, scale * 2.2);
+          simContext.fillStyle = '#111827'; simContext.fillText(label, center[0], center[1] + offset, scale * 2.2);
+        }
       }
     }
+    drawFaceSymbols(rearPass);
   }
-  if (els.showFaceSymbols.checked) {
-    const symbolScale = Number(els.faceSymbolSize.value || 100) / 100;
+  function drawFaceSymbols(rearPass) {
+    if (!els.showFaceSymbols.checked) return;
+    const symbolScale = simEl('sim-face-symbol-size').valueAsNumber / 100;
     for (const [face, physical] of Object.entries(simFrame.faces)) {
       const normal = FACE_NORMALS[physical];
-      if (simCamera(normal)[2] <= 1e-7) continue;
+      const cameraNormal = simCamera(normal), rear = cameraNormal[2] < -1e-7;
+      if (rear !== rearPass || (cameraNormal[2] <= 1e-7 && !(showBack && rear))) continue;
       const point = simCamera(normal.map(value => value * 3));
-      const x = width/2 + point[0]*scale, y = height/2 - point[1]*scale;
+      const [x, y] = project(point, cameraNormal, rear);
       const badgeWidth = (face.length > 1 ? 29 : 23) * symbolScale;
       const badgeHeight = 22 * symbolScale;
-      simContext.fillStyle = simFrame.mode === 'EIF' ? '#1479c9' : '#172936'; simContext.strokeStyle = '#f4fbff'; simContext.lineWidth = 1.5 * symbolScale;
+      simContext.fillStyle = rear ? '#e5edf4' : (simFrame.mode === 'EIF' ? '#1479c9' : '#172936'); simContext.strokeStyle = rear ? '#61778c' : '#f4fbff'; simContext.lineWidth = 1.5 * symbolScale;
+      simContext.setLineDash(rear ? [3 * symbolScale, 2 * symbolScale] : []);
       simContext.beginPath(); simContext.roundRect(x-badgeWidth/2, y-badgeHeight/2, badgeWidth, badgeHeight, 5 * symbolScale); simContext.fill(); simContext.stroke();
-      simContext.fillStyle = '#fff'; simContext.font = `bold ${13 * symbolScale}px sans-serif`; simContext.textAlign = 'center'; simContext.textBaseline = 'middle';
+      simContext.setLineDash([]);
+      simContext.fillStyle = rear ? '#43596e' : '#fff'; simContext.font = `bold ${13 * symbolScale}px sans-serif`; simContext.textAlign = 'center'; simContext.textBaseline = 'middle';
       simContext.fillText(face, x, y);
     }
   }
@@ -244,9 +272,7 @@ simEl('sim-play').onclick = () => {
   simPlaying = true; if (!simAnimation) simNext(); simDraw();
 };
 simEl('sim-camera').onclick = () => {
-  simYaw = 0; simPitch = 0; simZoom = 1;
-  simViewBasis = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-  simDraw();
+  simResetCamera({yaw:0, pitch:0, zoom:1, basis:[[1,0,0],[0,1,0],[0,0,1]]});
 };
 {
   const id = 'sim-speed';
@@ -262,8 +288,10 @@ for (const token of parseNotation("{Uo} {Uo'} {Ro} {Ro'} {Fo} {Fo'} T T' T2")) {
   button.onclick = () => {
     const axis = token.move === 'T' ? [0, 0, 1] : FACE_NORMALS[token.move.slice(0, -1)];
     const angle = (token.suffix === "'" ? 1 : -1) * (token.move === 'T' ? Math.PI / 2 * (token.suffix === '2' ? 2 : 1) : Math.PI * 2 / 3);
-    simViewBasis = simViewBasis.map(vector => rotateFtoPoint(vector, axis, angle));
-    simDraw();
+    simCameraMotion.enqueue(() => {
+      const from = simViewBasis.map(row => [...row]);
+      return t => { simViewBasis = from.map(vector => rotateFtoPoint(vector, axis, angle*t)); simDraw(); };
+    });
   };
   simEl('sim-viewpoints').append(button);
 }
@@ -298,6 +326,7 @@ for (const move of [...Object.keys(FACE_NORMALS), ...Object.keys(FACE_NORMALS).m
   }
 }
 simCanvas.onpointerdown = event => {
+  simCameraMotion.cancel();
   simPointer = {x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false};
   simCanvas.setPointerCapture(event.pointerId);
 };
@@ -305,27 +334,33 @@ simCanvas.onpointermove = event => {
   if (!simPointer) return;
   if (Math.hypot(event.clientX-simPointer.startX, event.clientY-simPointer.startY) > 4) simPointer.moved = true;
   if (simPointer.moved) {
+    simCanvas.classList.add('dragging');
     simYaw += (event.clientX-simPointer.x)*0.008; simPitch += (event.clientY-simPointer.y)*0.008;
     simDraw();
   }
   simPointer.x = event.clientX; simPointer.y = event.clientY;
 };
 simCanvas.onpointerup = event => {
-  if (simPointer && !simPointer.moved && (els.markStickers.checked || simEl('sim-paint').checked) && !simAnimation && !simPlaying && simReady()) {
+  if (simPointer && !simPointer.moved && simEl('sim-paint').checked && !simAnimation && !simPlaying && simReady()) {
     const rect = simCanvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
     const hit = [...simHits].reverse().find(h => simContext.isPointInPath(h.path, (event.clientX-rect.left)*ratio, (event.clientY-rect.top)*ratio));
-    if (hit?.source && els.markStickers.checked) {
-      const marking = window.prompt('스티커 마킹 (비우면 삭제)', state.stickerTexts[hit.source] || '');
-      if (marking !== null) {
-        const value = Array.from(marking.trim()).slice(0, 20).join('');
-        if (!value) delete state.stickerTexts[hit.source];
-        else state.stickerTexts[hit.source] = value;
-        syncStickerTextInput(); updateAndRecord();
+    if (hit?.source && customBrush) {
+      if (customBrush.color !== null) {
+        state.baseColors[hit.source] = customBrush.color;
+        state.colorLayoutOrigin = null;
       }
+        stampMark(state.stickerTexts, state.markSizes, state.outlines, hit.source, customBrush);
+      updateAndRecord();
     } else if (hit?.source) {state.baseColors[hit.source] = state.selectedColor; state.colorLayoutOrigin = null; updateAndRecord();}
   }
   simPointer = null;
+  simCanvas.classList.remove('dragging');
 };
-simCanvas.onpointercancel = () => {simPointer = null;};
-simCanvas.addEventListener('wheel', event => {event.preventDefault(); simZoom = Math.max(0.5, Math.min(2, simZoom*Math.exp(-event.deltaY*0.001))); simDraw();}, {passive:false});
+simCanvas.onpointercancel = simCanvas.onlostpointercapture = () => {
+  simPointer = null;
+  simCanvas.classList.remove('dragging');
+};
+simCanvas.addEventListener('wheel', event => {simCameraMotion.cancel(); event.preventDefault(); simZoom = Math.max(0.5, Math.min(2, simZoom*Math.exp(-event.deltaY*0.001))); simDraw();}, {passive:false});
 new ResizeObserver(() => {if (state.colors) simDraw();}).observe(simCanvas);
+
+const syncFtoDisplay = initSimulatorDisplayOptions('', simDraw);

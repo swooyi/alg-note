@@ -42,7 +42,7 @@ export function identityState(size = 3) {
 
 export function parseNotation(text, size = 3) {
   validateCubeSize(size);
-  text = text.replace(/[’′]/g, "'").replace(/[()]/g, " ");
+  text = text.replace(/[’′]/g, "'").replace(/[()/]/g, " ");
   const tokens = [];
   let offset = 0;
   while (offset < text.length) {

@@ -27,6 +27,23 @@ body {
   margin-bottom: 30px;
 }
 
+.alg-return {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: 16px;
+  padding: 0 14px;
+  border: 1px solid #9db4a8;
+  border-radius: 8px;
+  background: white;
+  color: #315f4b;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.alg-return:hover { background: #e7f0eb; }
+
 .eyebrow,
 .card-kicker {
   margin: 0 0 8px;

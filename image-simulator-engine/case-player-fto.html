@@ -93,23 +93,11 @@
 
                 <div class="custom-column color-settings">
                   <div class="field">
-                    <span>선택 색상</span>
-                    <div id="palette" class="palette"></div>
-                  </div>
-                  <div class="palette-editor" aria-label="선택 색상 수정">
-                    <div class="palette-editor-row">
-                      <label class="palette-color-picker">색상<input id="palette-color" type="color" value="#ffffff" /></label>
-                      <label class="palette-hex">HEX<input id="palette-hex" type="text" value="#ffffff" maxlength="7" spellcheck="false" /></label>
-                    </div>
-                    <div class="palette-rgb">
-                      <label>R<input id="palette-r" type="number" min="0" max="255" value="255" /></label>
-                      <label>G<input id="palette-g" type="number" min="0" max="255" value="255" /></label>
-                      <label>B<input id="palette-b" type="number" min="0" max="255" value="255" /></label>
-                    </div>
-                    <div class="button-row">
-                      <button id="palette-apply" class="button-primary" type="button">선택 색상에 적용</button>
-                      <button id="palette-reset" type="button">기본 팔레트 복원</button>
-                    </div>
+                    <div class="palette-toolbar"><button type="button" class="palette-toggle" aria-controls="palette-options" aria-expanded="true">팔레트</button><label class="toggle view-option-toggle">
+                <input id="show-labels" type="checkbox" />
+                <span>스티커 ID 표시</span>
+              </label></div>
+<div id="palette-options"><div id="palette" class="palette"></div></div>
                   </div>
                   <div class="field">
                     <span>원래 색상 면 전체 칠하기</span>
@@ -125,20 +113,14 @@
                 </div>
 
               <div class="sticker-text-controls" aria-label="스티커 문자 설정">
-              <label class="toggle view-option-toggle">
-                <input id="show-labels" type="checkbox" />
-                <span>스티커 ID 표시</span>
-              </label>
+              
                     <label class="field" hidden><span>문자를 넣을 스티커</span><select id="sticker-text-target"></select></label>
                     <label class="field" hidden><span>스티커 문자</span><input id="sticker-text-input" type="text" maxlength="20" placeholder="문자 입력 (비우면 삭제)" /></label>
-                    <div class="marking-toggle-row"><label class="toggle view-option-toggle"><input id="mark-stickers" type="checkbox" /><span>스티커 마킹 설정</span></label><label class="toggle view-option-toggle"><input id="show-sticker-text" type="checkbox" checked /><span>마킹 보이기</span></label></div>
+                    
                     
                   </div>
               </div>
-            <div class="display-settings">
-              <div class="display-setting-row"><label class="toggle view-option-toggle"><input id="show-back-faces" type="checkbox" checked /><span>뒷면 표시</span></label><input id="back-face-distance" type="range" min="50" max="300" step="10" value="100" aria-label="뒷면 간격" /><output id="back-face-distance-value" for="back-face-distance">100%</output></div>
-              <div class="display-setting-row"><label class="toggle view-option-toggle"><input id="show-face-symbols" type="checkbox" /><span>회전면 기호</span></label><input id="face-symbol-size" type="range" min="50" max="200" step="10" value="100" aria-label="회전면 기호 크기" /><output id="face-symbol-size-value" for="face-symbol-size">100%</output></div>
-            </div></details>
+            </details>
           </section>
 
           <p id="status" class="sr-only" role="status" aria-live="polite">불러오는 중…</p>
@@ -193,12 +175,17 @@
               <button type="button" data-view-mode="cif" aria-pressed="false">CIF 보기</button>
               <button type="button" data-view-mode="eif" aria-pressed="false">EIF 보기</button>
               <button type="button" data-view-mode="both" aria-pressed="true">둘 다 보기</button>
-            </div>
+            
+<div id="view-display-options"><div class="sim-display-option"><label><input id="show-sticker-text" type="checkbox" checked> 마킹 보이기</label><button type="button" class="sim-gear" aria-label="전체 마킹 배율 조절" title="전체 마킹 배율 조절" popovertarget="mark-scale-adjust">⚙</button><div id="mark-scale-adjust" class="sim-adjustment" popover><label>전체 마킹 배율<input id="mark-scale" type="range" min="50" max="200" step="10" value="100"><output id="mark-scale-value" for="mark-scale">100%</output></label></div></div>
+<div class="sim-display-option"><label><input id="show-back-faces" type="checkbox" checked> 뒷면 표시</label><button type="button" class="sim-gear" aria-label="뒷면 간격 조절" title="뒷면 간격 조절" popovertarget="back-face-distance-adjust">⚙</button><div id="back-face-distance-adjust" class="sim-adjustment" popover><label>뒷면 간격<input id="back-face-distance" type="range" min="50" max="200" step="10" value="100"><output id="back-face-distance-value" for="back-face-distance">100%</output></label></div></div>
+<div class="sim-display-option"><label><input id="show-face-symbols" type="checkbox"> 회전면 기호</label><button type="button" class="sim-gear" aria-label="회전면 기호 크기 조절" title="회전면 기호 크기 조절" popovertarget="face-symbol-size-adjust">⚙</button><div id="face-symbol-size-adjust" class="sim-adjustment" popover><label>회전면 기호 크기<input id="face-symbol-size" type="range" min="50" max="200" step="10" value="130"><output id="face-symbol-size-value" for="face-symbol-size">130%</output></label><label hidden>회전면 기호 크기<input id="sim-face-symbol-size" type="range" min="50" max="200" step="10" value="100"><output id="sim-face-symbol-size-value" for="sim-face-symbol-size">100%</output></label></div></div></div>
+</div>
             <div class="preview-panel" data-view="cif">
               <div class="panel-header">
                 <h2>CIF</h2>
                 <button id="download-cif-svg" type="button">SVG</button>
                 <button id="download-cif-png" class="button-primary" type="button">PNG</button>
+                <button id="copy-cif" type="button">복사</button>
               </div>
               <div id="cif-viewpoint-controls" class="viewpoint-controls" aria-label="CIF 시점 변환"></div>
               <div id="cif-preview" class="preview"></div>
@@ -208,6 +195,7 @@
                 <h2>EIF</h2>
                 <button id="download-eif-svg" type="button">SVG</button>
                 <button id="download-eif-png" class="button-primary" type="button">PNG</button>
+                <button id="copy-eif" type="button">복사</button>
               </div>
               <div id="eif-viewpoint-controls" class="viewpoint-controls" aria-label="EIF 시점 변환"></div>
               <div id="eif-preview" class="preview"></div>
@@ -248,6 +236,6 @@
     </main>
     <div id="save-toast" class="save-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 
-    <script defer src="./src/app.bundle.js?case-player=8"></script>
+    <script defer src="./src/app.bundle.js?case-player=10"></script>
   </body>
 </html>
