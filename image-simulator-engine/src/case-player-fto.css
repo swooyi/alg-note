@@ -5,7 +5,7 @@ body.case-player { margin: 0; background: #f5f7fb; color: #18283c; }
 .player-root .player-message { margin: 0; font-size: 12px; color: #526780; }
 .player-root .sim-toolbar { margin: 0; }
 .player-root #sim-progress { font-size: 12px; }
-.player-root #sim-canvas { height: clamp(240px, 39vh, 380px); }
+.player-root #sim-canvas { height: clamp(240px, 36vw, 380px); }
 .player-notation { display: grid; gap: 6px; }
 .player-notation h2 { margin: 0; font-size: 12px; font-weight: 600; color: #526780; }
 .player-root .notation-editor #notation, .player-root #notation-highlights { font: 15px/1.7 Consolas, "Courier New", monospace; padding: 10px 12px; }
@@ -13,10 +13,10 @@ body.case-player { margin: 0; background: #f5f7fb; color: #18283c; }
 .player-options { display: flex; gap: 12px 24px; flex-wrap: wrap; }
 .player-options label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 13px; }
 .player-options label:has(:disabled) { color: #8793a2; }
-.player-root details { padding: 10px 12px; border: 1px solid #d4ddeb; border-radius: 8px; background: #fff; }
-.player-root summary { font-size: 13px; cursor: pointer; }
-.player-root details[open] > .sim-toolbar { margin-top: 12px; }
-.player-root details p { margin: 10px 0 0; font-size: 12px; color: #526780; }
+.player-settings { padding: 10px 12px; border: 1px solid #d4ddeb; border-radius: 8px; background: #fff; }
+.player-settings > .sim-toolbar { margin-top: 12px; }
+.player-settings .sim-gear { anchor-name: --back-distance; }
+.player-settings .sim-adjustment { position-anchor: --back-distance; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block; }
 .player-root .player-zoom { display: flex; align-items: center; gap: 12px; font-size: 13px; margin-top: 12px; }
 .player-root .player-zoom input { max-width: 220px; }
 .player-root .player-setup { font: 13px/1.6 Consolas, monospace; overflow-wrap: anywhere; }
@@ -28,4 +28,22 @@ body.case-player { margin: 0; background: #f5f7fb; color: #18283c; }
   .player-root .sim-playback-controls button { width: 42px; height: 42px; min-height: 42px; padding: 7px; }
   .player-root #sim-progress { flex-basis: 100%; }
   .player-root .notation-editor #notation, .player-root #notation-highlights { font-size: 14px; }
+}
+
+.player-root { align-items: start; }
+.player-puzzle, .player-info { display: grid; gap: 12px; min-width: 0; }
+.player-stage { position: relative; }
+.player-speed { position: absolute; top: 8px; right: 8px; padding: 7px 10px; border: 1px solid #b5c7dc; border-radius: 6px; background: white; font-size: 13px; }
+.player-speed select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.player-speed:focus-within { outline: 2px solid #2475bd; }
+.player-info h2 { margin: 0; font-size: 12px; font-weight: 600; color: #526780; }
+.player-info .player-setup { margin: 6px 0 0; padding: 10px 12px; white-space: pre-wrap; background: white; border: 1px solid #c8d4e3; border-radius: 8px; }
+.player-options { margin-top: 10px; }
+.player-root .notation-editor #notation { field-sizing: content; min-height: 3em; max-height: none; height: auto; }
+@media (min-width: 700px) {
+  .player-root { grid-template-columns: minmax(0,3fr) minmax(0,2fr); }
+  .player-message { grid-column: 1 / -1; }
+}
+@media (max-width: 699px) {
+  .player-root .player-stage canvas:is(#sim-canvas,#cube-sim-canvas) { height: clamp(260px,75vw,300px); }
 }

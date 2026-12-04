@@ -25,17 +25,29 @@
     #face-colors [aria-pressed="true"] { outline: 2px solid #315f4b; outline-offset: -2px }
     #color-toggle.mark-only .chip { display:none }
     #color-toggle.mark-only::after { content:"마킹만" }
+    .slider-row { display: flex; align-items: center; gap: .6rem; margin: .65rem 0 }
+    .slider-row label { display: block; flex: none }
+    .slider-row input { flex: 1; width: 0; margin: 0 }
+    .slider-row output { width: 3.2em; flex: none; text-align: right; font-size: .875rem }
   </style>
   <script defer src="./src/custom-palette.js"></script>
 </head>
 <body>
   <h1>커스텀 팔레트 수정</h1>
   <div id="slots" role="group" aria-label="커스텀 팔레트"></div>
-  <label for="mark-size">스티커 마킹 크기 <output id="size-label">100%</output></label>
-  <input id="mark-size" type="range" min="50" max="200" step="10" value="100">
+  <div class="slider-row">
+    <label for="mark-size">스티커 마킹 크기</label>
+    <input id="mark-size" type="range" min="50" max="200" step="10" value="100">
+    <output id="size-label" for="mark-size">100%</output>
+  </div>
   <div style="display:flex;align-items:center;gap:.5rem;margin:.5rem 0">
     <label style="display:flex;align-items:center"><input id="outline-enabled" type="checkbox">강조 테두리</label>
     <input id="outline-color" type="color" value="#ff4f8b" aria-label="강조 테두리 색상" disabled>
+  </div>
+  <div class="slider-row">
+    <label for="outline-width">테두리 두께</label>
+    <input id="outline-width" type="range" min="100" max="200" step="25" value="100" disabled>
+    <output id="outline-width-label" for="outline-width">100%</output>
   </div>
   <form>
     <label>색상<button id="color-toggle" type="button" popovertarget="picker" aria-label="색상 선택"><span class="chip" aria-hidden="true"></span></button></label>

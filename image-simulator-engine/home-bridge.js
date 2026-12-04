@@ -38,12 +38,12 @@
     location.href = url.href;
   }
 
-  function createPicker() {
-    const dialog = document.createElement("dialog");
+  function createPicker(ownerDocument = document) {
+    const dialog = ownerDocument.createElement("dialog");
     dialog.className = "bridge-picker";
     dialog.setAttribute("aria-label", "ALG note 케이스 이미지 선택");
     dialog.innerHTML = `<div class="bridge-picker-header"><div><h2>케이스 선택</h2><p class="bridge-picker-subtitle"></p></div><button type="button" class="bridge-picker-close" aria-label="닫기">×</button></div><input class="bridge-picker-search" type="search" placeholder="이름, 그룹, 번호 검색" aria-label="케이스 검색"><div class="bridge-picker-grid"></div><button type="button" class="bridge-picker-more" hidden>더 보기</button>`;
-    document.body.append(dialog);
+    ownerDocument.body.append(dialog);
     const subtitle = dialog.querySelector(".bridge-picker-subtitle");
     const search = dialog.querySelector(".bridge-picker-search");
     const grid = dialog.querySelector(".bridge-picker-grid");
@@ -55,26 +55,26 @@
     let overrides = new Map();
 
     function addCards() {
-      const fragment = document.createDocumentFragment();
+      const fragment = ownerDocument.createDocumentFragment();
       for (const [offset, item] of matches.slice(count, count + 100).entries()) {
         const index = count + offset;
         const groupName = item.groupName || "기타";
         if (index === 0 || matches[index - 1].groupName !== item.groupName) {
-          const heading = document.createElement("h3");
+          const heading = ownerDocument.createElement("h3");
           heading.className = "bridge-picker-group";
           heading.textContent = `${groupName} · ${groupCounts.get(groupName)}개`;
           fragment.append(heading);
         }
-        const card = document.createElement("button");
+        const card = ownerDocument.createElement("button");
         card.type = "button";
         card.className = "bridge-picker-card";
-        const image = document.createElement("img");
+        const image = ownerDocument.createElement("img");
         image.alt = "";
         image.loading = "lazy";
         const svg = overrides.get(item.id) || item.svg;
         if (svg) image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
         else image.className = "bridge-picker-missing";
-        const label = document.createElement("span");
+        const label = ownerDocument.createElement("span");
         label.textContent = item.name;
         card.append(image, label);
         card.addEventListener("click", () => openCase(entry, item));
@@ -124,32 +124,18 @@
   }
 
   const showPicker = createPicker();
-  window.AlgNoteCasePicker = { datasets, showPicker, openCase };
-  if (location.pathname.split("/").pop() !== "index.html" && !location.pathname.endsWith("/")) return;
-
-  const panel = document.createElement("section");
-  panel.className = "alg-note-bridge bridge-home";
-  panel.setAttribute("aria-label", "ALG note 케이스 선택");
-  const heading = document.createElement("h2");
-  heading.textContent = "ALG note 케이스 이미지 수정";
-  const description = document.createElement("p");
-  description.textContent = "alg 세트를 선택한 뒤 그림을 눌러 케이스를 여세요.";
-  const row = document.createElement("div");
-  row.className = "bridge-row";
-  const select = document.createElement("select");
-  select.setAttribute("aria-label", "alg 세트");
+  window.AlgNoteCasePicker = { datasets, showPicker, openCase, createPicker };
+  const panel = document.querySelector(".case-tools");
+  if (!panel) return;
+  const select = panel.querySelector("select");
   for (const { bundleKey, dataset } of datasets) {
     const option = document.createElement("option");
     option.value = bundleKey;
     option.textContent = `${dataset.puzzle} · ${dataset.name}`;
     select.append(option);
   }
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = "케이스 이미지 선택";
-  row.append(select, button);
-  panel.append(heading, description, row);
-  document.body.prepend(panel);
+  const button = panel.querySelector("button");
+  panel.hidden = false;
   select.value = loadJson("lastBundledDataset", datasets[0].bundleKey);
   if (!select.value) select.value = datasets[0].bundleKey;
   select.addEventListener("change", () => showPicker(select.value));

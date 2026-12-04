@@ -48,3 +48,25 @@
 
 .view-mode-controls > #view-display-options { flex: 0 0 100%; }
 .view-mode-controls .sim-display-option { flex: none; white-space: nowrap; }
+
+.fto-sim-layout { display: grid; gap: 10px 16px; grid-template-columns: minmax(0, 1fr); }
+.fto-stage { position: relative; min-width: 0; }
+.fto-stage #sim-canvas { height: clamp(260px, 50vh, 445px); }
+.fto-speed-button { anchor-name: --fto-speed; position: absolute; top: 8px; right: 8px; }
+#fto-speed-menu { position: fixed; position-anchor: --fto-speed; inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block; margin: 0; min-width: 105px; padding: 8px; border: 1px solid #bac8d4; border-radius: 8px; background: white; }
+#fto-speed-menu label { display: flex; align-items: center; gap: 6px; padding: 5px; cursor: pointer; }
+.fto-sim-settings { min-width: 0; }
+.fto-sim-settings summary { cursor: pointer; }
+.fto-sim-settings .sim-toolbar.sim-speed-row { display: flex; }
+.fto-sim-settings .sim-toolbar > label:has(#sim-speed), .fto-sim-settings #sim-speed-range { display: none; }
+.fto-sim-settings #view-display-options { display: grid; gap: 8px; }
+.fto-sim-settings #sim-viewpoints { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.fto-sim-settings #sim-camera { grid-column: 1 / -1; width: 100%; }
+.fto-sim-layout .sim-playback-controls { margin: 0; }
+@media (min-width: 760px) {
+  .fto-sim-layout { grid-template-columns: minmax(0,1fr) clamp(185px, 24%, 250px); }
+  .fto-stage { grid-column: 1; grid-row: 1; }
+  .fto-sim-settings { grid-column: 2; grid-row: 1; }
+  .fto-sim-settings > summary { display: none; }
+  .fto-sim-layout .sim-playback-controls, .fto-sim-layout .sim-export-status { grid-column: 1 / -1; }
+}

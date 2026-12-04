@@ -257,6 +257,9 @@ function syncViewButtons() {
   }
 }
 function updatePresetEditState() {
+  const toggle = document.querySelector('.preset-toggle');
+  toggle.textContent = activePresetName ? `프리셋: ${activePresetName}` : '프리셋';
+  toggle.title = toggle.textContent;
   $("save-preset").textContent = activePresetName ? "변경 저장" : "저장";
   $("new-preset").disabled = !activePresetName && !$("preset-name").value.trim();
 }
@@ -330,8 +333,8 @@ function renderSvg(view, colors, interactive = false, sources = displayedSources
     const path = svgElement("path", { d: roundedPath(points, (view === "3d" ? 3 : 4) * 3 / size), fill: colors[id], "data-sticker": id });
     const outline = state.showMarkings && state.outlines[sources?.[id]];
     if (outline) {
-      path.setAttribute("stroke", outline);
-      path.setAttribute("stroke-width", 9 / size);
+      path.setAttribute("stroke", outlineColor(outline));
+      path.setAttribute("stroke-width", 9 / size * outlineScale(outline));
     }
     if (interactive) {
       path.setAttribute("class", "cube-sticker");

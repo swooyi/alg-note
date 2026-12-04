@@ -449,6 +449,9 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
+          },
+          "algorithmNotes": {
+            "F (R U R' U') F' f (R U R' U') f'": "T + P"
           }
         },
         {
@@ -592,6 +595,9 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
+          },
+          "algorithmNotes": {
+            "f (R U R' U') f' (U') F (R U R' U') F'": "P +T"
           }
         },
         {
@@ -735,6 +741,9 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
+          },
+          "algorithmNotes": {
+            "f (R U R' U') f' (U) F (R U R' U') F'": "P +T"
           }
         },
         {
@@ -1450,6 +1459,9 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
+          },
+          "algorithmNotes": {
+            "(R U R' U') (R' F R) (R U R' U') F'": "T 2개 합성"
           }
         },
         {
@@ -1886,6 +1898,7 @@ window.AlgNoteBundledData = {
           "name": "OLL 13",
           "group": "knight-move-shapes",
           "algorithms": [
+            "F U / R U2 R'/ R U R' F'",
             "(r U' r') U' (r U r') (F' U F)"
           ],
           "scramble": "F' U' F r U' r' U r U r'",
@@ -2022,6 +2035,9 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
+          },
+          "algorithmNotes": {
+            "F U / R U2 R'/ R U R' F'": "F 역트위스트 F' + 박스점"
           }
         },
         {
@@ -5175,7 +5191,9 @@ window.AlgNoteBundledData = {
           "name": "OLL 36",
           "group": "w-shapes",
           "algorithms": [
-            "(L' U' L U') (L' U L U) (L F' L' F)"
+            "R' F' U' / F2 / U R U' R' / F' R",
+            "(L' U' L U') (L' U L U) (L F' L' F)",
+            "y2 (R' U' R U') (R' U R U) (l U' R' U)"
           ],
           "scramble": "F' L F L' U' L' U' L U L' U L",
           "scrambles": [
@@ -5311,6 +5329,9 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
+          },
+          "algorithmNotes": {
+            "R' F' U' / F2 / U R U' R' / F' R": "(R' U' F) (U R U' R') F' R"
           }
         },
         {
@@ -6026,6 +6047,9 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
+          },
+          "algorithmNotes": {
+            "(R U R' U) (R U2 R') F (R U R' U') F'": "sune + T"
           }
         },
         {
@@ -6169,6 +6193,9 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
+          },
+          "algorithmNotes": {
+            "(R' U' R U') (R' U2 R) F (R U R' U') F'": "antisune+T"
           }
         },
         {
@@ -6748,6 +6775,7 @@ window.AlgNoteBundledData = {
           "name": "OLL 47",
           "group": "l-shapes",
           "algorithms": [
+            "R' U' / R' F R F' / R' F R F' / U R",
             "F' (L' U' L U) (L' U' L U) F"
           ],
           "scramble": "F' U' L' U L U' L' U L F",
@@ -6884,7 +6912,8 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "48",
@@ -7463,7 +7492,9 @@ window.AlgNoteBundledData = {
           "name": "OLL 52",
           "group": "line-shapes",
           "algorithms": [
-            "y2 R' (F' U' F U') (R U R' U) R"
+            "R' U' R U' / R' U / F U F' R",
+            "y2 R' (F' U' F U') (R U R' U) R",
+            "y2 R' U' x (U R' U' R) (U R' U' R) x' U R"
           ],
           "scramble": "F R U R' d R' U' R U' R'",
           "scrambles": [
@@ -7599,7 +7630,8 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "53",
@@ -7892,6 +7924,7 @@ window.AlgNoteBundledData = {
           "name": "OLL 55",
           "group": "line-shapes",
           "algorithms": [
+            "y R' F R / U R U' R'/ R' F' R / R U' R' U / R U R'",
             "R U2 R2 (U' R U' R') U2 (F R F')"
           ],
           "scramble": "F R' F' U'2 R U R' U R'2 U'2 R'",
@@ -8028,7 +8061,8 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "56",
@@ -8738,11 +8772,12 @@ window.AlgNoteBundledData = {
           "name": "E",
           "group": "opp-swap",
           "algorithms": [
+            "R2 U R' U' y  (R U R' U')  (R U R' U')  (R U R') y' R U' R'2",
             "y x' (R U' R' D) (R U R' D') (R U R' D) (R U' R' D') x"
           ],
-          "scramble": "x' D R U R' D' R U' R' D R U' R' D' R U R' x y'",
+          "scramble": "R2 U R' U' y  (R U R' U')  (R U R' U')  (R U R') y' R U' R'2",
           "scrambles": [
-            "x' D R U R' D' R U' R' D R U' R' D' R U R' x y'"
+            "R2 U R' U' y  (R U R' U')  (R U R' U')  (R U R') y' R U' R'2"
           ],
           "svgId": "3",
           "tags": {
@@ -8874,14 +8909,15 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "4",
           "name": "F",
           "group": "adj-swap",
           "algorithms": [
-            "(R' U' F') (R U R' U') R' F R2 (U' R' U') (R U R' U) R"
+            "(R' U' F') (R U R' U') R' F (R2 U' R' U') (R U R' U) R"
           ],
           "scramble": "R' U' R U' R' U R U R'2 F' R U R U' R' F U R",
           "scrambles": [
@@ -9017,14 +9053,15 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "5",
           "name": "Ga",
           "group": "adj-swap",
           "algorithms": [
-            "R2 (U R' U R' U' R U') R2 D (U' R' U R) D'"
+            "(R2 U R' U) (R' U' R U') R2 D (U' R' U R) D'"
           ],
           "scramble": "R' U' R D' U R'2 U R' U R U' R U' R'2 D",
           "scrambles": [
@@ -9160,14 +9197,15 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "6",
           "name": "Gb",
           "group": "adj-swap",
           "algorithms": [
-            "(R' U' R U) D' R2 (U R' U R U' R U') R2 D"
+            "(R' U' R U) D' (R2 U R' U) (R U' R U') R2 D"
           ],
           "scramble": "R'2 U R' U R' U' R U' R'2 D U' R' U R D'",
           "scrambles": [
@@ -9303,18 +9341,20 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "7",
           "name": "Gc",
           "group": "adj-swap",
           "algorithms": [
-            "R2 (U' R U' R U R' U) R2 D' (U R U' R') D"
+            "R2 F2  (R U2 R U2) (R' F) (R U R' U') (R' F R2)",
+            "y2 R2 (U' R U' R U R' U) R2 D' (U R U' R') D"
           ],
-          "scramble": "D' R U R' U' D R'2 U' R U' R' U R' U R'2",
+          "scramble": "D' R U R' U' D R'2 U' R U' R' U R' U R'2 U2",
           "scrambles": [
-            "D' R U R' U' D R'2 U' R U' R' U R' U R'2"
+            "D' R U R' U' D R'2 U' R U' R' U R' U R'2 U2"
           ],
           "svgId": "7",
           "tags": {
@@ -9446,14 +9486,15 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "8",
           "name": "Gd",
           "group": "adj-swap",
           "algorithms": [
-            "(R U R' U') D R2 (U' R U' R' U R' U) R2 D'"
+            "(R U R' U') D (R2 U' R U') (R' U R' U) R2 D'"
           ],
           "scramble": "R'2 U' R U' R U R' U R'2 D' U R U' R' D",
           "scrambles": [
@@ -9589,7 +9630,8 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "9",
@@ -9739,11 +9781,12 @@ window.AlgNoteBundledData = {
           "name": "Ja",
           "group": "adj-swap",
           "algorithms": [
-            "(R' U L') U2 (R U' R') U2 R L"
+            "(R' U2) (R U) (R' U2) (L U' R U L')",
+            "y' (R' U L') U2 (R U' R') U2 R L"
           ],
-          "scramble": "L' R' U'2 R U R' U'2 L U' R",
+          "scramble": "L' R' U'2 R U R' U'2 L U' R U",
           "scrambles": [
-            "L' R' U'2 R U R' U'2 L U' R"
+            "L' R' U'2 R U R' U'2 L U' R U"
           ],
           "svgId": "10",
           "tags": {
@@ -9875,7 +9918,8 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "11",
@@ -10168,7 +10212,7 @@ window.AlgNoteBundledData = {
           "name": "Nb",
           "group": "opp-swap",
           "algorithms": [
-            "(R' U R U' R') (F' U' F) (R U R') (F R' F') (R U' R)"
+            "(R' U R U') (R' F' U' F) (R U R') (F R' F') (R U' R)"
           ],
           "scramble": "F r' F' r U r U' r'2 D' F r U r' F' D r",
           "scrambles": [
@@ -10304,18 +10348,20 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "14",
           "name": "Ra",
           "group": "adj-swap",
           "algorithms": [
+            "(R U R' F') (R U2) (R' U2) (R' F R) U R U2 R'",
             "(R U' R' U') (R U R D) (R' U' R D') (R' U2 R')"
           ],
-          "scramble": "R U'2 R D R' U R D' R' U' R' U R U R'",
+          "scramble": "R U'2 R D R' U R D' R' U' R' U R U R' U y'",
           "scrambles": [
-            "R U'2 R D R' U R D' R' U' R' U R U R'"
+            "R U'2 R D R' U R D' R' U' R' U R U R' U y'"
           ],
           "svgId": "14",
           "tags": {
@@ -10447,7 +10493,8 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "15",
@@ -10740,7 +10787,7 @@ window.AlgNoteBundledData = {
           "name": "Ua",
           "group": "epll",
           "algorithms": [
-            "y2 (M2 U M) U2 (M' U M2)"
+            "(R2 U' R' U') (R U R U) (R U' R)"
           ],
           "scramble": "M'2 U' M' U'2 M U' M'2",
           "scrambles": [
@@ -10876,13 +10923,15 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "18",
           "name": "Ub",
           "group": "epll",
           "algorithms": [
+            "(R' U) (R' U' R' U') (R' U R U R2)",
             "y2 (M2 U' M) U2 (M' U' M2)"
           ],
           "scramble": "M'2 U M' U'2 M U M'2",
@@ -11019,14 +11068,15 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "19",
           "name": "V",
           "group": "opp-swap",
           "algorithms": [
-            "(R' U R' U') (R D' R' D) (R' U D') (R2 U' R2) D R2"
+            "(R' U R' U') (R D' R' D) (R' U D') (R2 U' R2 D R2)"
           ],
           "scramble": "D'2 R' U R D' R'2 U' R' U R' U R' D' R U'2 R'",
           "scrambles": [
@@ -11162,14 +11212,15 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "20",
           "name": "Y",
           "group": "opp-swap",
           "algorithms": [
-            "F R (U' R' U') (R U R' F') (R U R' U') (R' F R F')"
+            "F R U' (R' U') (R U R' F') (R U R' U') (R' F R F')"
           ],
           "scramble": "F R' F' R U R U' R' F R U' R' U R U R' F'",
           "scrambles": [
@@ -11305,7 +11356,8 @@ window.AlgNoteBundledData = {
                 ]
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "21",
@@ -55792,7 +55844,7 @@ window.AlgNoteBundledData = {
           "name": "Oc-",
           "group": "o-even",
           "algorithms": [
-            "{B,U} R U' R' U' {U,BL} R D' R U' R' D R'"
+            "{B,U} R U' R' U' {Uo'} R D' R / U'/ R' D R'"
           ],
           "scramble": "R BR' R L R' BR R' L B L B'",
           "scrambles": [
@@ -55807,7 +55859,9 @@ window.AlgNoteBundledData = {
             "sourceGroup": "O-even",
             "parity": "even",
             "typeCode": "c-",
-            "recognition": "E_opp"
+            "recognition": [
+              "E_opp"
+            ]
           },
           "imageState": {
             "view": "eif",
@@ -56373,7 +56427,8 @@ window.AlgNoteBundledData = {
                 }
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "6",
@@ -56968,7 +57023,7 @@ window.AlgNoteBundledData = {
           "name": "Oa+",
           "group": "o-even",
           "algorithms": [
-            "{B,U} U' R U R {R,F} R' D R' U R D' R"
+            "{B,U} U' R U R {R,F} R' D R' / U / R D' R"
           ],
           "scramble": "B' BR B' L' B BR' B L' R' L' R",
           "scrambles": [
@@ -56981,7 +57036,9 @@ window.AlgNoteBundledData = {
             "sourceGroup": "O-even",
             "parity": "even",
             "typeCode": "a+",
-            "recognition": "E_opp"
+            "recognition": [
+              "E_opp"
+            ]
           },
           "imageState": {
             "view": "eif",
@@ -57547,7 +57604,8 @@ window.AlgNoteBundledData = {
                 }
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "8",
@@ -59322,6 +59380,8 @@ window.AlgNoteBundledData = {
           "name": "Ob-",
           "group": "o-odd",
           "algorithms": [
+            "{Fo'} L U' B / S / B' U L'",
+            "{B, U} R (BR' L) (R U R U' R) (BR L') R'",
             "{Ro'} R U' L H' L' U R'"
           ],
           "scramble": "R BR' L R' B R' B' R' BR L' R'",
@@ -59906,6 +59966,9 @@ window.AlgNoteBundledData = {
                 }
               }
             }
+          },
+          "algorithmNotes": {
+            "{B, U} R (BR' L) (R U R U' R) (BR L') R'": "BLw (U' D) (R' S R) (U D') R'"
           }
         },
         {
@@ -60506,9 +60569,8 @@ window.AlgNoteBundledData = {
           "name": "Vs+",
           "group": "v-even",
           "algorithms": [
-            "{Uo} [B' : R Br' R'] U [B' : R Br' R']\nR B' BR' B R' U R B' BR' B R'",
-            "Rw U  R' U' R F R' U R F' U' Rw'",
-            "{B,R} R' U /R' U' R /D/ R' U R /D' /U' R"
+            "{Uo} [B' : R Br' R'] U [B' : R Br' R']",
+            "Rw U  R' U' R F R' U R F' U' Rw'"
           ],
           "scramble": "R B' BR B R' U' R B' BR B R'",
           "scrambles": [
@@ -61098,7 +61160,8 @@ window.AlgNoteBundledData = {
                 }
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "14",
@@ -89770,9 +89833,9 @@ window.AlgNoteBundledData = {
           "name": "Ls-",
           "group": "l-even",
           "algorithms": [
+            "[U'] {B,L} BR R' Rw U' Rw' R BR' R' Rw U Rw'",
             "[U] {Uo} R' L R2 Br' R'2 L' R2 (Br') R' L / R Br' R' L'",
-            "Hl / U S' U S'",
-            "[U'] {B,L} BR R' Rw U' Rw' R BR' R' Rw U Rw'\n// stan_W"
+            "Hl / U S' U S'"
           ],
           "scramble": "R L U' BR' R L R' BR R L' R' U L' R'",
           "scrambles": [
@@ -90368,7 +90431,8 @@ window.AlgNoteBundledData = {
                 }
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "63",
@@ -105243,8 +105307,8 @@ window.AlgNoteBundledData = {
           "name": "Wb+",
           "group": "w-odd",
           "algorithms": [
+            "{Uo} [U'] Rw B' R' B (Rw' R) U S'",
             "U L /BL' B' BL / S / BL' B BL /L'",
-            "{Uo} [U'] Rw B' R' B (Rw' R) U S'\n--> {Uo} U' Hw' Rs' U S'",
             "[U'] {U,BR} BR' R U' S' U R' BR"
           ],
           "scramble": "B BR' U' B' R B R' U BR B' U",
@@ -105830,6 +105894,9 @@ window.AlgNoteBundledData = {
                 }
               }
             }
+          },
+          "algorithmNotes": {
+            "{Uo} [U'] Rw B' R' B (Rw' R) U S'": "--> {Uo} U' Hw' Rs' U S'"
           }
         },
         {
@@ -112330,7 +112397,7 @@ window.AlgNoteBundledData = {
           "name": "Bc+",
           "group": "b-even",
           "algorithms": [
-            "[U'] {L,F} U R D' R / U' R' D' / R' U  R / D' R' U'",
+            "[U'] {L,F} (U R D' R) (U' R' D' R') U  (R D' R') U'",
             "U' / L R BR'  R'2 L' R2 / BR' R' L / R BR' R' L'",
             "[U] {Uo'} Br' R' U' / R L R' L' / U R Br",
             "[U] {B,BL} D' R' BR' R U R' U' BR R D"
@@ -112354,7 +112421,9 @@ window.AlgNoteBundledData = {
             "sourceGroup": "B-even",
             "parity": "even",
             "typeCode": "c+",
-            "recognition": "E_same"
+            "recognition": [
+              "E_same"
+            ]
           },
           "imageState": {
             "view": "eif",
@@ -112922,7 +112991,7 @@ window.AlgNoteBundledData = {
             }
           },
           "algorithmNotes": {
-            "[U'] {L,F} U R D' R / U' R' D' / R' U  R / D' R' U'": "U' Ta0+Ls-",
+            "[U'] {L,F} (U R D' R) (U' R' D' R') U  (R D' R') U'": "U' Ta0+Ls-",
             "U' / L R BR'  R'2 L' R2 / BR' R' L / R BR' R' L'": "U' Ta0+Ls-"
           }
         },
@@ -121269,8 +121338,7 @@ window.AlgNoteBundledData = {
           "name": "Zs+",
           "group": "z-even",
           "algorithms": [
-            "[U'] B U' / H U S / B R B R'",
-            "U' {BL,F} B R' L R' L' R U' L R' L' R U B' R"
+            "[U'] B U' / H U S / B R B R'"
           ],
           "scramble": "R' BR' B BR R B R B' R BR' B' BR R U'",
           "scrambles": [
@@ -121852,14 +121920,16 @@ window.AlgNoteBundledData = {
                 }
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "116",
           "name": "Zs-",
           "group": "z-even",
           "algorithms": [
-            "{Uo} U H / U' S' / U S"
+            "{Uo} U H / U' S' / U S",
+            "U' S U {L,F} U / Rw' U' R U / Rw R'2 U' R"
           ],
           "scramble": "B U B' BR B BR' U' B' U BR B' BR'",
           "scrambles": [
@@ -122451,6 +122521,9 @@ window.AlgNoteBundledData = {
                 }
               }
             }
+          },
+          "algorithmNotes": {
+            "U' S U {L,F} U / Rw' U' R U / Rw R'2 U' R": "슬랫지 + Tb+"
           }
         },
         {
@@ -122458,9 +122531,9 @@ window.AlgNoteBundledData = {
           "name": "Zc0",
           "group": "z-even",
           "algorithms": [
-            "{Uo} U / S U' S U Hl ({Uo'} S)",
-            "[U] H' U' H' U S",
-            "[U'] {U,BR} H U' S' U H"
+            "{Uo} U S U' S U {Uo'} S",
+            "B' R (BR B R') / U' / R B' (BR B R')",
+            "[U] H' U' H' U S"
           ],
           "scramble": "R B' BR' B R' U R B' BR' R' B",
           "scrambles": [
@@ -123049,6 +123122,9 @@ window.AlgNoteBundledData = {
                 }
               }
             }
+          },
+          "algorithmNotes": {
+            "B' R (BR B R') / U' / R B' (BR B R')": "왼오왼오, 왼오오왼"
           }
         },
         {
@@ -125457,7 +125533,7 @@ window.AlgNoteBundledData = {
           "algorithms": [
             "U'{Uo'} S' / Tl0 캔슬",
             "[U'] {BR,U} D / R' U R U'/ R D' R' U / R' U' R",
-            "[U'] {B,BL} R' U' R U R' Rw U' R' U Rw U R' U' Rw"
+            "[U'] {B,BL} (R' U' R U) R' (Rw U' R' U) (Rw U R' U') Rw"
           ],
           "scramble": "BR' R L' B L B' R' BR' B' L' B BR' L U",
           "scrambles": [
@@ -126039,7 +126115,8 @@ window.AlgNoteBundledData = {
                 }
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "123",
@@ -132043,8 +132120,9 @@ window.AlgNoteBundledData = {
           "name": "Ss+",
           "group": "s-even",
           "algorithms": [
-            "U' H'/ U S' / U' S",
-            "[U] {R,F} D' U / R' U' Rw / R' U' R U / Rw' R D"
+            "{Uo} U' S U {Uo'} S' U' S",
+            "[U] {R,F} D' U / R' U' Rw / R' U' R U / Rw' R D",
+            "R BR' R' B / U' B' U' B' / R BR' R'  B"
           ],
           "scramble": "B' R BR R' B U B U B' R BR R'",
           "scrambles": [
@@ -132636,7 +132714,8 @@ window.AlgNoteBundledData = {
                 }
               }
             }
-          }
+          },
+          "algorithmNotes": {}
         },
         {
           "id": "134",
@@ -135047,6 +135126,7 @@ window.AlgNoteBundledData = {
           "name": "Sa0",
           "group": "s-even",
           "algorithms": [
+            "U S' / R Br R' / L / R Br / R'2 L' / R2 Br R'",
             "{Uo'} U'/ S' U S' U' H",
             "[U'] {U,BL} S' U S' U' H"
           ],
@@ -135636,6 +135716,9 @@ window.AlgNoteBundledData = {
                 }
               }
             }
+          },
+          "algorithmNotes": {
+            "U S' / R Br R' / L / R Br / R'2 L' / R2 Br R'": "S' + Tr+"
           }
         },
         {
@@ -136244,7 +136327,7 @@ window.AlgNoteBundledData = {
           "name": "Sa-",
           "group": "s-even",
           "algorithms": [
-            "U S- {Uo'} / Br ~ (U H' cancel Ls+)",
+            "[U] {Uo'} B' R B / Br R' L R Br' R' L'",
             "[U] {R,U} U' R U R' U' R' D' R U R' D R"
           ],
           "scramble": "L R' L B BR' B' L B BR B' R U'",
@@ -136838,6 +136921,9 @@ window.AlgNoteBundledData = {
                 }
               }
             }
+          },
+          "algorithmNotes": {
+            "[U] {Uo'} B' R B / Br R' L R Br' R' L'": "Br ~ (U H' cancel Ls+)"
           }
         },
         {
@@ -143438,7 +143524,7 @@ window.AlgNoteBundledData = {
           "name": "Ts-",
           "group": "t-even",
           "algorithms": [
-            "{L,U} R U R' /Rw U R' U' /R Rw' U'",
+            "{L,U} R U (Rw R' U) (R' U' R) Rw' U'",
             "{L,U} R U Rs U / R' U' Rs' U'"
           ],
           "scramble": "B' U R B' BR B BR' B R' U'",

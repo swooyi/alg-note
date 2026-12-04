@@ -287,6 +287,9 @@
             ]
           }
         }
+      },
+      "algorithmNotes": {
+        "F (R U R' U') F' f (R U R' U') f'": "T + P"
       }
     },
     {
@@ -430,6 +433,9 @@
             ]
           }
         }
+      },
+      "algorithmNotes": {
+        "f (R U R' U') f' (U') F (R U R' U') F'": "P +T"
       }
     },
     {
@@ -573,6 +579,9 @@
             ]
           }
         }
+      },
+      "algorithmNotes": {
+        "f (R U R' U') f' (U) F (R U R' U') F'": "P +T"
       }
     },
     {
@@ -1288,6 +1297,9 @@
             ]
           }
         }
+      },
+      "algorithmNotes": {
+        "(R U R' U') (R' F R) (R U R' U') F'": "T 2개 합성"
       }
     },
     {
@@ -1724,6 +1736,7 @@
       "name": "OLL 13",
       "group": "knight-move-shapes",
       "algorithms": [
+        "F U / R U2 R'/ R U R' F'",
         "(r U' r') U' (r U r') (F' U F)"
       ],
       "scramble": "F' U' F r U' r' U r U r'",
@@ -1860,6 +1873,9 @@
             ]
           }
         }
+      },
+      "algorithmNotes": {
+        "F U / R U2 R'/ R U R' F'": "F 역트위스트 F' + 박스점"
       }
     },
     {
@@ -5013,7 +5029,9 @@
       "name": "OLL 36",
       "group": "w-shapes",
       "algorithms": [
-        "(L' U' L U') (L' U L U) (L F' L' F)"
+        "R' F' U' / F2 / U R U' R' / F' R",
+        "(L' U' L U') (L' U L U) (L F' L' F)",
+        "y2 (R' U' R U') (R' U R U) (l U' R' U)"
       ],
       "scramble": "F' L F L' U' L' U' L U L' U L",
       "scrambles": [
@@ -5149,6 +5167,9 @@
             ]
           }
         }
+      },
+      "algorithmNotes": {
+        "R' F' U' / F2 / U R U' R' / F' R": "(R' U' F) (U R U' R') F' R"
       }
     },
     {
@@ -5864,6 +5885,9 @@
             ]
           }
         }
+      },
+      "algorithmNotes": {
+        "(R U R' U) (R U2 R') F (R U R' U') F'": "sune + T"
       }
     },
     {
@@ -6007,6 +6031,9 @@
             ]
           }
         }
+      },
+      "algorithmNotes": {
+        "(R' U' R U') (R' U2 R) F (R U R' U') F'": "antisune+T"
       }
     },
     {
@@ -6586,6 +6613,7 @@
       "name": "OLL 47",
       "group": "l-shapes",
       "algorithms": [
+        "R' U' / R' F R F' / R' F R F' / U R",
         "F' (L' U' L U) (L' U' L U) F"
       ],
       "scramble": "F' U' L' U L U' L' U L F",
@@ -6722,7 +6750,8 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "48",
@@ -7301,7 +7330,9 @@
       "name": "OLL 52",
       "group": "line-shapes",
       "algorithms": [
-        "y2 R' (F' U' F U') (R U R' U) R"
+        "R' U' R U' / R' U / F U F' R",
+        "y2 R' (F' U' F U') (R U R' U) R",
+        "y2 R' U' x (U R' U' R) (U R' U' R) x' U R"
       ],
       "scramble": "F R U R' d R' U' R U' R'",
       "scrambles": [
@@ -7437,7 +7468,8 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "53",
@@ -7730,6 +7762,7 @@
       "name": "OLL 55",
       "group": "line-shapes",
       "algorithms": [
+        "y R' F R / U R U' R'/ R' F' R / R U' R' U / R U R'",
         "R U2 R2 (U' R U' R') U2 (F R F')"
       ],
       "scramble": "F R' F' U'2 R U R' U R'2 U'2 R'",
@@ -7866,7 +7899,8 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "56",

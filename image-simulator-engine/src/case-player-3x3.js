@@ -7,19 +7,12 @@ function initCubeCasePlayer() {
   }
   const defaults = currentCubeState();
   let loaded = false, initialView, ranges = [];
-  const root = document.createElement('main');
-  root.className = 'player-root';
   const message = document.createElement('p');
   message.className = 'player-message';
   message.setAttribute('role', 'status');
   message.textContent = '알고리즘을 불러오는 중…';
   const playback = $('cube-sim-play').closest('.sim-toolbar');
-  const speedInput = $('cube-sim-speed'), speedRange = $('cube-sim-speed-range');
-  const speed = speedInput.closest('.sim-toolbar');
-  speed.querySelector('.sim-paint-toggle').hidden = true;
-  const saveSpeed = () => savePlaybackPreference('speed', cubeDuration());
-  speedInput.addEventListener('change', saveSpeed);
-  speedRange.addEventListener('input', saveSpeed);
+  const speedInput = $('cube-sim-speed');
   const notation = document.createElement('section');
   notation.className = 'player-notation';
   const caption = document.createElement('h2');
@@ -40,7 +33,7 @@ function initCubeCasePlayer() {
   const markings = toggle('player-markings', '스티커 마킹', 'showMarkings');
   const symbols = toggle('player-symbols', '회전면 기호', 'faceSymbols');
   const backFaces = $('show-back-faces'), backDistance = $('back-face-distance');
-  options.append(backFaces.closest('.display-setting-row'));
+  options.append(backFaces.closest('.sim-display-option'));
   // Reuse image controls without resetting the current playback through generator handlers.
   function updateBackDisplay(event) {
     event.stopImmediatePropagation();
@@ -67,15 +60,8 @@ function initCubeCasePlayer() {
     savePlaybackPreference('zoom', cubeZoom);
   });
   zoomLabel.append(zoom);
-  const settings = document.createElement('details'), summary = document.createElement('summary');
-  summary.textContent = '속도 · 관찰 시점';
-  settings.append(summary, speed, zoomLabel, $('cube-sim-viewpoints'));
-  const setup = document.createElement('details'), setupSummary = document.createElement('summary');
-  setup.open = true; setupSummary.textContent = '시작 setup';
-  const setupText = document.createElement('p'); setupText.className = 'player-setup';
-  setup.append(setupSummary, setupText);
-  root.append(message, playback, cubeCanvas, notation, options, settings, setup);
-  document.body.append(root);
+  const {speed, setupText} = mountCasePlayer(message, cubeCanvas, playback, notation, options, zoomLabel,
+    $('cube-sim-viewpoints'), $('cube-sim-camera'), speedInput, savePlaybackPreference);
   $('cube-sim-paint').checked = false;
   cubePlayerDraw = () => {
     const active = cubeIndex < cubeSteps.length ? cubeIndex : -1;
@@ -90,7 +76,7 @@ function initCubeCasePlayer() {
     cubeCameraMotion.cancel();
     loaded = false; cubePlaying = false; cubeAnimation = null;
     const playbackPreferences = data.playbackPreferences;
-    if (playbackPreferences?.speed != null) speedInput.value = speedRange.value = String(playbackPreferences.speed);
+    if (playbackPreferences?.speed != null) speedInput.value = speed.value = String(playbackPreferences.speed);
     formula.textContent = data.algorithm || '';
     setupText.textContent = data.scramble || '(setup 없음)';
     try {
@@ -147,7 +133,7 @@ function initCubeCasePlayer() {
   });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') { window.parent.postMessage({type:'alg-note-player-close'}, messageOrigin); return; }
-    if (!loaded || event.target.matches('input, textarea, select, button')) return;
+    if (!loaded || event.target.matches('input, textarea, select, button, summary')) return;
     const control = { Space:'play', ArrowLeft:'prev', ArrowRight:'next', Home:'start', End:'end' }[event.code];
     if (control) { event.preventDefault(); $('cube-sim-' + control).click(); }
   });

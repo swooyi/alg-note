@@ -119,6 +119,7 @@ async function init() {
   state.eifTemplate = eifTemplate;
   state.colors = cloneColors(colors);
   state.defaultColors = cloneColors(colors);
+  initFtoOutlineGroups();
   state.selectedColor = state.colors.faces[state.selectedPaletteName];
   resetSolved();
   els.stickerTextTarget.replaceChildren(...state.template.stickers.map((sticker) => {
@@ -501,6 +502,9 @@ function renderPresetOptions() {
 
 function updatePresetEditState() {
   const editing = Boolean(state.activePresetName);
+  const toggle = document.querySelector('.preset-toggle');
+  toggle.textContent = editing ? `프리셋: ${state.activePresetName}` : '프리셋';
+  toggle.title = toggle.textContent;
   els.savePreset.textContent = editing ? "변경 저장" : "저장";
   els.newPreset.disabled = !state.activePresetName && !els.presetName.value.trim();
 }
@@ -871,6 +875,7 @@ function renderPreview(container, view, colors, options = {}) {
       for (const sticker of stickers.filter(item => item.face === face)) {
         appendSticker(layer, sticker, template, colors, view, { interactive, showLabels, sources });
       }
+      appendFtoGroupOutlines(layer, stickers.filter(item => item.face === face), template, sources);
       svg.append(layer);
     }
   }
@@ -878,6 +883,7 @@ function renderPreview(container, view, colors, options = {}) {
   for (const sticker of stickers.filter((item) => !rearFaces.has(item.face))) {
     appendSticker(svg, sticker, template, colors, view, { interactive, showLabels, sources });
   }
+  appendFtoGroupOutlines(svg, stickers.filter(item => !rearFaces.has(item.face)), template, sources);
   if (options.showFaceSymbols ?? els.showFaceSymbols.checked) {
     const faceSources = applyOrientationTokens(identityState(), physicalViewpointTokens(view, state.viewpointTokens[view]));
     for (const face of FACE_ORDER) {
@@ -945,15 +951,16 @@ function appendSticker(svg, sticker, template, colors, view, options = {}) {
   path.setAttribute("stroke-linejoin", template.stroke.lineJoin);
   path.setAttribute("stroke-linecap", template.stroke.lineCap);
   const outline = els.showStickerText.checked && state.outlines[options.sources[sticker.id]];
-  if (outline) {
-    path.setAttribute("stroke", outline);
-    path.setAttribute("stroke-width", template.stroke.width * 2);
+  if (outline && !outline.group) {
+    path.setAttribute("stroke", outlineColor(outline));
+    path.setAttribute("stroke-width", template.stroke.width * 2 * outlineScale(outline));
   }
   path.dataset.sticker = sticker.id;
   if (options.interactive !== false) {
     path.addEventListener("click", () => {
       if (!state.valid) return;
       const source = state.displayedSources[view][sticker.id];
+      if (selectFtoOutline(source)) return;
       if (customBrush) {
         if (customBrush.color !== null) {
           state.baseColors[source] = customBrush.color;
@@ -970,6 +977,17 @@ function appendSticker(svg, sticker, template, colors, view, options = {}) {
     });
   }
   svg.append(path);
+  if (options.interactive !== false && ftoOutlineSelecting && ftoOutlineSelection.has(options.sources[sticker.id])) {
+    const selected = path.cloneNode();
+    selected.removeAttribute('data-sticker');
+    selected.setAttribute('fill', 'none');
+    selected.setAttribute('stroke', '#1265ff');
+    selected.setAttribute('stroke-width', template.stroke.width * 2);
+    selected.setAttribute('stroke-dasharray', '2 1');
+    selected.setAttribute('pointer-events', 'none');
+    selected.setAttribute('data-outline-selection', 'true');
+    svg.append(selected);
+  }
   const showId = options.showLabels ?? els.showLabels.checked;
   const marking = els.showStickerText.checked && state.stickerTexts[options.sources[sticker.id]];
   if (showId) svg.append(renderStickerLabel(sticker, sticker.id, marking ? -2.3 : 0));
@@ -1335,7 +1353,9 @@ async function saveAllBatchImages() {
 
 function currentSvg(view) {
   if (!state.valid) throw new Error("입력한 회전기호를 확인해 주세요.");
-  return document.querySelector(`#${view}-preview svg`).cloneNode(true);
+  const svg = document.querySelector(`#${view}-preview svg`).cloneNode(true);
+  svg.querySelectorAll('[data-outline-selection]').forEach(selected => selected.remove());
+  return svg;
 }
 
 async function downloadSvg(view) {

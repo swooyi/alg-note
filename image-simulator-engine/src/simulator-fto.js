@@ -12,6 +12,7 @@ function simResetCamera(target) {
   });
 }
 const simCanvas = document.querySelector('#sim-canvas');
+const standaloneFto = !document.body.classList.contains('case-player');
 const simContext = simCanvas.getContext('2d');
 const simPieces = createFtoSolids(FACE_NORMALS, STICKERS);
 let simSources = identityState(), simIndex = 0, simSignature = '', simAnimation = null;
@@ -85,7 +86,7 @@ function simRoundedPath(points, radius) {
   path.closePath();
   return path;
 }
-function simDraw() {
+function simDraw({showSelection = true} = {}) {
   simHighlightNotation(false);
   const width = simCanvas.clientWidth, height = simCanvas.clientHeight, ratio = window.devicePixelRatio || 1;
   if (simCanvas.width !== Math.round(width*ratio) || simCanvas.height !== Math.round(height*ratio)) {
@@ -96,7 +97,7 @@ function simDraw() {
   const showBack = els.showBackFaces.checked;
   const backDistance = Number(els.backFaceDistance.value || 100) / 100;
   const rearOffset = 6 * (1 + backDistance) * 0.175;
-  const scale = Math.min(width,height)/(23 + (showBack ? rearOffset * 2 : 0))*simZoom;
+  const scale = Math.min(width,height)/(23 + (showBack ? rearOffset * 2 : 0))*simZoom*(standaloneFto ? 1.25 : 1);
   const project = (p, normal, rear) => [width/2 + (p[0] + (rear ? normal[0]*rearOffset : 0))*scale, height/2 - (p[1] + (rear ? normal[1]*rearOffset : 0))*scale];
   const polygons = [];
   for (const piece of simPieces) {
@@ -107,22 +108,37 @@ function simDraw() {
       const rear = normal[2] < -1e-7;
       if (normal[2] <= 1e-7 && !(showBack && rear && face.sticker)) continue;
       const points = face.points.map(p => transform(p.map((v, i) => piece.center[i] + (v-piece.center[i])*0.985)));
-      polygons.push({ face, rear, normal, depth: solidMean(points)[2], points: points.map(p => project(p, normal, rear)) });
+      const keys = face.points.map(transform);
+      polygons.push({ face, rear, normal, depth: solidMean(points)[2], points: points.map(p => project(p, normal, rear)), keys, boundaryPoints: keys.map(p => project(p, normal, rear)) });
     }
   }
   polygons.sort((a, b) => Number(b.rear) - Number(a.rear) || a.depth - b.depth);
+  const outlineStroke = Object.keys(state.outlines).length ? ftoSimulatorOutlineWidth(scale) : 0;
   simHits = [];
   // Rear stickers and badges are covered by the front geometry.
   for (const rearPass of [true, false]) {
-    for (const {face, points} of polygons.filter(polygon => polygon.rear === rearPass)) {
+    const visible = polygons.filter(polygon => polygon.rear === rearPass);
+    const boundaries = outlineBoundaryEdges(visible.map(polygon => ({ keys: polygon.keys, points: polygon.boundaryPoints, outline: els.showStickerText.checked && state.outlines[simSources[polygon.face.sticker]] })));
+    for (const [index, {face, points}] of visible.entries()) {
       const path = simRoundedPath(points, scale*0.16);
       const source = simSources[face.sticker];
       simContext.fillStyle = face.sticker ? state.baseColors[source] : '#20242b';
       simContext.fill(path);
       const outline = els.showStickerText.checked && state.outlines[source];
-      simContext.strokeStyle = outline || '#30353d';
-      simContext.lineWidth = outline ? scale*.045 : 1.15;
+      simContext.strokeStyle = outline?.group ? '#30353d' : outlineColor(outline) || '#30353d';
+      simContext.lineWidth = outline && !outline.group ? outlineStroke * outlineScale(outline) : 1.15;
       simContext.lineJoin = 'round'; simContext.lineCap = 'round'; simContext.stroke(path);
+      if (outline?.group) {
+        simContext.strokeStyle = outline.color;
+        simContext.lineWidth = outlineStroke * outlineScale(outline);
+        for (const edge of boundaries.filter(edge => edge.index === index)) {
+          simContext.beginPath(); simContext.moveTo(...edge.a); simContext.lineTo(...edge.b); simContext.stroke();
+        }
+      }
+      if (showSelection && ftoOutlineSelecting && ftoOutlineSelection.has(source)) {
+        simContext.strokeStyle = '#1265ff'; simContext.lineWidth = 2;
+        simContext.setLineDash([5,3]); simContext.stroke(path); simContext.setLineDash([]);
+      }
       // Include dark internal faces so hidden stickers cannot be clicked through them.
       simHits.push({path, source});
       const idLabel = els.showLabels.checked && face.sticker;
@@ -174,6 +190,16 @@ function simDuration(id, fallback, min, max) {
   const value = Number(simEl(id).value);
   return Number.isFinite(value) && value >= min ? Math.min(max, value) : fallback;
 }
+function simTurnDuration() {
+  return !simPlaying ? 600 : simDuration('sim-speed', 600, 50, 1000);
+}
+function syncFtoSpeedMenu() {
+  const options = [...document.querySelectorAll('[name="fto-speed"]')];
+  const speed = Number(simEl('sim-speed').value);
+  const nearest = options.reduce((a, b) => Math.abs(a.value - speed) <= Math.abs(b.value - speed) ? a : b);
+  nearest.checked = true;
+  simEl('sim-speed').value = nearest.value;
+}
 function simTokenAngle(token) {
   if (token.move === '.') return 0;
   const direction = token.suffix.includes("'") ? 1 : -1;
@@ -190,7 +216,7 @@ function simPlanTurn(step, inverse, finish, notationIndex = null) {
   const animation = {token, axis, frameTurn, whole: token.move === 'T' || token.move.endsWith('o'), angle:0, notationIndex};
   simAnimation = animation;
   simDraw();
-  const start = performance.now(), duration = simDuration('sim-speed',600,50,1000);
+  const start = performance.now(), duration = simTurnDuration();
   const tick = now => {
     if (simAnimation !== animation) return;
     const t = Math.min(1,(now-start)/duration);
@@ -237,7 +263,7 @@ function simTurn(token, finish, notationIndex = null) {
   const axis = token.move === 'T' ? [0, 0, 1] : FACE_NORMALS[token.move.replace(/[wso]$/, '')];
   const animation = {token, axis, whole, angle: 0, notationIndex}; simAnimation = animation;
   simDraw();
-  const start = performance.now(), duration = simDuration('sim-speed', 600, 50, 1000);
+  const start = performance.now(), duration = simTurnDuration();
   const angle = simTokenAngle(token);
   const tick = now => {
     if (simAnimation !== animation) return;
@@ -283,7 +309,23 @@ simEl('sim-camera').onclick = () => {
     range.value = input.value;
   };
 }
-for (const token of parseNotation("{Uo} {Uo'} {Ro} {Ro'} {Fo} {Fo'} T T' T2")) {
+if (standaloneFto) {
+  const menu = simEl('fto-speed-menu');
+  const trigger = document.querySelector('.fto-speed-button');
+  simEl('sim-speed').value = '400';
+  menu.addEventListener('click', event => {
+    if (event.target.name !== 'fto-speed') return;
+    simEl('sim-speed').value = event.target.value;
+    menu.hidePopover();
+    trigger.focus();
+  });
+  const desktop = matchMedia('(min-width: 760px)');
+  const settings = document.querySelector('.fto-sim-settings');
+  const arrange = () => { settings.open = desktop.matches; };
+  desktop.addEventListener('change', arrange);
+  arrange();
+}
+for (const token of parseNotation("{Uo} {Ro} {Fo} {Uo'} {Ro'} {Fo'} T T' T2")) {
   const button = document.createElement('button'); button.type = 'button'; button.textContent = formatToken(token);
   button.onclick = () => {
     const axis = token.move === 'T' ? [0, 0, 1] : FACE_NORMALS[token.move.slice(0, -1)];
@@ -341,10 +383,12 @@ simCanvas.onpointermove = event => {
   simPointer.x = event.clientX; simPointer.y = event.clientY;
 };
 simCanvas.onpointerup = event => {
-  if (simPointer && !simPointer.moved && simEl('sim-paint').checked && !simAnimation && !simPlaying && simReady()) {
+  if (simPointer && !simPointer.moved && (simEl('sim-paint').checked || ftoOutlineSelecting) && !simAnimation && !simPlaying && simReady()) {
     const rect = simCanvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
     const hit = [...simHits].reverse().find(h => simContext.isPointInPath(h.path, (event.clientX-rect.left)*ratio, (event.clientY-rect.top)*ratio));
-    if (hit?.source && customBrush) {
+    if (hit?.source && selectFtoOutline(hit.source)) {
+      // Selection changes the overlay without painting the sticker.
+    } else if (hit?.source && customBrush) {
       if (customBrush.color !== null) {
         state.baseColors[hit.source] = customBrush.color;
         state.colorLayoutOrigin = null;

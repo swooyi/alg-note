@@ -2355,7 +2355,7 @@
       "name": "Oc-",
       "group": "o-even",
       "algorithms": [
-        "{B,U} R U' R' U' {U,BL} R D' R U' R' D R'"
+        "{B,U} R U' R' U' {Uo'} R D' R / U'/ R' D R'"
       ],
       "scramble": "R BR' R L R' BR R' L B L B'",
       "scrambles": [
@@ -2370,7 +2370,9 @@
         "sourceGroup": "O-even",
         "parity": "even",
         "typeCode": "c-",
-        "recognition": "E_opp"
+        "recognition": [
+          "E_opp"
+        ]
       },
       "imageState": {
         "view": "eif",
@@ -2936,7 +2938,8 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "6",
@@ -3531,7 +3534,7 @@
       "name": "Oa+",
       "group": "o-even",
       "algorithms": [
-        "{B,U} U' R U R {R,F} R' D R' U R D' R"
+        "{B,U} U' R U R {R,F} R' D R' / U / R D' R"
       ],
       "scramble": "B' BR B' L' B BR' B L' R' L' R",
       "scrambles": [
@@ -3544,7 +3547,9 @@
         "sourceGroup": "O-even",
         "parity": "even",
         "typeCode": "a+",
-        "recognition": "E_opp"
+        "recognition": [
+          "E_opp"
+        ]
       },
       "imageState": {
         "view": "eif",
@@ -4110,7 +4115,8 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "8",
@@ -5885,6 +5891,8 @@
       "name": "Ob-",
       "group": "o-odd",
       "algorithms": [
+        "{Fo'} L U' B / S / B' U L'",
+        "{B, U} R (BR' L) (R U R U' R) (BR L') R'",
         "{Ro'} R U' L H' L' U R'"
       ],
       "scramble": "R BR' L R' B R' B' R' BR L' R'",
@@ -6469,6 +6477,9 @@
             }
           }
         }
+      },
+      "algorithmNotes": {
+        "{B, U} R (BR' L) (R U R U' R) (BR L') R'": "BLw (U' D) (R' S R) (U D') R'"
       }
     },
     {
@@ -7069,9 +7080,8 @@
       "name": "Vs+",
       "group": "v-even",
       "algorithms": [
-        "{Uo} [B' : R Br' R'] U [B' : R Br' R']\nR B' BR' B R' U R B' BR' B R'",
-        "Rw U  R' U' R F R' U R F' U' Rw'",
-        "{B,R} R' U /R' U' R /D/ R' U R /D' /U' R"
+        "{Uo} [B' : R Br' R'] U [B' : R Br' R']",
+        "Rw U  R' U' R F R' U R F' U' Rw'"
       ],
       "scramble": "R B' BR B R' U' R B' BR B R'",
       "scrambles": [
@@ -7661,7 +7671,8 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "14",
@@ -36333,9 +36344,9 @@
       "name": "Ls-",
       "group": "l-even",
       "algorithms": [
+        "[U'] {B,L} BR R' Rw U' Rw' R BR' R' Rw U Rw'",
         "[U] {Uo} R' L R2 Br' R'2 L' R2 (Br') R' L / R Br' R' L'",
-        "Hl / U S' U S'",
-        "[U'] {B,L} BR R' Rw U' Rw' R BR' R' Rw U Rw'\n// stan_W"
+        "Hl / U S' U S'"
       ],
       "scramble": "R L U' BR' R L R' BR R L' R' U L' R'",
       "scrambles": [
@@ -36931,7 +36942,8 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "63",
@@ -51806,8 +51818,8 @@
       "name": "Wb+",
       "group": "w-odd",
       "algorithms": [
+        "{Uo} [U'] Rw B' R' B (Rw' R) U S'",
         "U L /BL' B' BL / S / BL' B BL /L'",
-        "{Uo} [U'] Rw B' R' B (Rw' R) U S'\n--> {Uo} U' Hw' Rs' U S'",
         "[U'] {U,BR} BR' R U' S' U R' BR"
       ],
       "scramble": "B BR' U' B' R B R' U BR B' U",
@@ -52393,6 +52405,9 @@
             }
           }
         }
+      },
+      "algorithmNotes": {
+        "{Uo} [U'] Rw B' R' B (Rw' R) U S'": "--> {Uo} U' Hw' Rs' U S'"
       }
     },
     {
@@ -58893,7 +58908,7 @@
       "name": "Bc+",
       "group": "b-even",
       "algorithms": [
-        "[U'] {L,F} U R D' R / U' R' D' / R' U  R / D' R' U'",
+        "[U'] {L,F} (U R D' R) (U' R' D' R') U  (R D' R') U'",
         "U' / L R BR'  R'2 L' R2 / BR' R' L / R BR' R' L'",
         "[U] {Uo'} Br' R' U' / R L R' L' / U R Br",
         "[U] {B,BL} D' R' BR' R U R' U' BR R D"
@@ -58917,7 +58932,9 @@
         "sourceGroup": "B-even",
         "parity": "even",
         "typeCode": "c+",
-        "recognition": "E_same"
+        "recognition": [
+          "E_same"
+        ]
       },
       "imageState": {
         "view": "eif",
@@ -59485,7 +59502,7 @@
         }
       },
       "algorithmNotes": {
-        "[U'] {L,F} U R D' R / U' R' D' / R' U  R / D' R' U'": "U' Ta0+Ls-",
+        "[U'] {L,F} (U R D' R) (U' R' D' R') U  (R D' R') U'": "U' Ta0+Ls-",
         "U' / L R BR'  R'2 L' R2 / BR' R' L / R BR' R' L'": "U' Ta0+Ls-"
       }
     },
@@ -67832,8 +67849,7 @@
       "name": "Zs+",
       "group": "z-even",
       "algorithms": [
-        "[U'] B U' / H U S / B R B R'",
-        "U' {BL,F} B R' L R' L' R U' L R' L' R U B' R"
+        "[U'] B U' / H U S / B R B R'"
       ],
       "scramble": "R' BR' B BR R B R B' R BR' B' BR R U'",
       "scrambles": [
@@ -68415,14 +68431,16 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "116",
       "name": "Zs-",
       "group": "z-even",
       "algorithms": [
-        "{Uo} U H / U' S' / U S"
+        "{Uo} U H / U' S' / U S",
+        "U' S U {L,F} U / Rw' U' R U / Rw R'2 U' R"
       ],
       "scramble": "B U B' BR B BR' U' B' U BR B' BR'",
       "scrambles": [
@@ -69014,6 +69032,9 @@
             }
           }
         }
+      },
+      "algorithmNotes": {
+        "U' S U {L,F} U / Rw' U' R U / Rw R'2 U' R": "슬랫지 + Tb+"
       }
     },
     {
@@ -69021,9 +69042,9 @@
       "name": "Zc0",
       "group": "z-even",
       "algorithms": [
-        "{Uo} U / S U' S U Hl ({Uo'} S)",
-        "[U] H' U' H' U S",
-        "[U'] {U,BR} H U' S' U H"
+        "{Uo} U S U' S U {Uo'} S",
+        "B' R (BR B R') / U' / R B' (BR B R')",
+        "[U] H' U' H' U S"
       ],
       "scramble": "R B' BR' B R' U R B' BR' R' B",
       "scrambles": [
@@ -69612,6 +69633,9 @@
             }
           }
         }
+      },
+      "algorithmNotes": {
+        "B' R (BR B R') / U' / R B' (BR B R')": "왼오왼오, 왼오오왼"
       }
     },
     {
@@ -72020,7 +72044,7 @@
       "algorithms": [
         "U'{Uo'} S' / Tl0 캔슬",
         "[U'] {BR,U} D / R' U R U'/ R D' R' U / R' U' R",
-        "[U'] {B,BL} R' U' R U R' Rw U' R' U Rw U R' U' Rw"
+        "[U'] {B,BL} (R' U' R U) R' (Rw U' R' U) (Rw U R' U') Rw"
       ],
       "scramble": "BR' R L' B L B' R' BR' B' L' B BR' L U",
       "scrambles": [
@@ -72602,7 +72626,8 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "123",
@@ -78606,8 +78631,9 @@
       "name": "Ss+",
       "group": "s-even",
       "algorithms": [
-        "U' H'/ U S' / U' S",
-        "[U] {R,F} D' U / R' U' Rw / R' U' R U / Rw' R D"
+        "{Uo} U' S U {Uo'} S' U' S",
+        "[U] {R,F} D' U / R' U' Rw / R' U' R U / Rw' R D",
+        "R BR' R' B / U' B' U' B' / R BR' R'  B"
       ],
       "scramble": "B' R BR R' B U B U B' R BR R'",
       "scrambles": [
@@ -79199,7 +79225,8 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "134",
@@ -81610,6 +81637,7 @@
       "name": "Sa0",
       "group": "s-even",
       "algorithms": [
+        "U S' / R Br R' / L / R Br / R'2 L' / R2 Br R'",
         "{Uo'} U'/ S' U S' U' H",
         "[U'] {U,BL} S' U S' U' H"
       ],
@@ -82199,6 +82227,9 @@
             }
           }
         }
+      },
+      "algorithmNotes": {
+        "U S' / R Br R' / L / R Br / R'2 L' / R2 Br R'": "S' + Tr+"
       }
     },
     {
@@ -82807,7 +82838,7 @@
       "name": "Sa-",
       "group": "s-even",
       "algorithms": [
-        "U S- {Uo'} / Br ~ (U H' cancel Ls+)",
+        "[U] {Uo'} B' R B / Br R' L R Br' R' L'",
         "[U] {R,U} U' R U R' U' R' D' R U R' D R"
       ],
       "scramble": "L R' L B BR' B' L B BR B' R U'",
@@ -83401,6 +83432,9 @@
             }
           }
         }
+      },
+      "algorithmNotes": {
+        "[U] {Uo'} B' R B / Br R' L R Br' R' L'": "Br ~ (U H' cancel Ls+)"
       }
     },
     {
@@ -90001,7 +90035,7 @@
       "name": "Ts-",
       "group": "t-even",
       "algorithms": [
-        "{L,U} R U R' /Rw U R' U' /R Rw' U'",
+        "{L,U} R U (Rw R' U) (R' U' R) Rw' U'",
         "{L,U} R U Rs U / R' U' Rs' U'"
       ],
       "scramble": "B' U R B' BR B BR' B R' U'",

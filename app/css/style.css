@@ -260,6 +260,15 @@ p {
   margin: 0;
 }
 
+.app-version {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 h1 {
   font-size: 22px;
   line-height: 1.2;
@@ -3692,19 +3701,19 @@ main {
 .play-case-algorithm:focus-visible { outline: 3px solid #75a7eb; outline-offset: 2px; }
 body.has-case-player { overflow: hidden; }
 .case-player-dialog {
-  width: min(940px, calc(100vw - 24px)); height: min(860px, calc(100dvh - 24px));
-  max-width: none; max-height: none; padding: 0; overflow: hidden;
+  width: min(940px, calc(100vw - 24px)); height: fit-content;
+  max-width: none; max-height: calc(100dvh - 24px); padding: 0; overflow: hidden;
   border: 1px solid #cbd5e1; border-radius: 14px; background: #f5f7fb; color: #18283c;
 }
 .case-player-dialog[open] { display: flex; flex-direction: column; }
 .case-player-dialog::backdrop { background: rgb(15 23 42 / 55%); }
-.case-player-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #d3dcea; background: #fff; }
+.case-player-header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #d3dcea; background: #fff; }
 .case-player-header h2 { margin: 0; font-size: 16px; }
 .case-player-header button { flex: none; min-height: 36px; padding: 6px 14px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; cursor: pointer; }
-.case-player-dialog iframe { display: block; width: 100%; min-height: 0; flex: 1; border: 0; background: #f5f7fb; }
+.case-player-dialog iframe { display: block; width: 100%; min-height: 0; flex: 0 1 auto; height: 420px; border: 0; background: #f5f7fb; }
 .case-player-dialog iframe[hidden] { display: none; }
 @media (max-width: 600px) {
-  .case-player-dialog { width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  .case-player-dialog { width: 100vw; max-height: 100dvh; margin: auto; border: 0; border-radius: 0; }
   .case-player-header { padding: 9px 12px; }
   .case-player-header h2 { font-size: 14px; }
 }

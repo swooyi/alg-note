@@ -5,19 +5,12 @@ function initFtoCasePlayer() {
   function savePlaybackPreference(key, value) {
     window.parent.postMessage({ type: 'alg-note-player-preference', key, value }, messageOrigin);
   }
-  const root = document.createElement('main');
-  root.className = 'player-root';
   const message = document.createElement('p');
   message.className = 'player-message';
   message.setAttribute('role', 'status');
   message.textContent = '알고리즘을 불러오는 중…';
   const playback = simEl('sim-play').closest('.sim-toolbar');
-  const speedInput = simEl('sim-speed'), speedRange = simEl('sim-speed-range');
-  const speed = speedInput.closest('.sim-toolbar');
-  speed.querySelector('.sim-paint-toggle').hidden = true;
-  const saveSpeed = () => savePlaybackPreference('speed', simDuration('sim-speed', 600, 50, 1000));
-  speedInput.addEventListener('change', saveSpeed);
-  speedRange.addEventListener('input', saveSpeed);
+  const speedInput = simEl('sim-speed');
   const notation = document.createElement('section');
   notation.className = 'player-notation';
   const caption = document.createElement('h2');
@@ -44,7 +37,7 @@ function initFtoCasePlayer() {
   const markings = toggle('player-markings', '스티커 마킹', els.showStickerText, 'markings');
   const symbols = toggle('player-symbols', '회전면 기호', els.showFaceSymbols, 'symbols');
   const backFaces = simEl('show-back-faces'), backDistance = simEl('back-face-distance');
-  options.append(backFaces.closest('.display-setting-row'));
+  options.append(backFaces.closest('.sim-display-option'));
   // Reuse image controls without resetting the current playback through generator handlers.
   function updateBackDisplay(event) {
     event.stopImmediatePropagation();
@@ -72,20 +65,9 @@ function initFtoCasePlayer() {
     savePlaybackPreference('zoom', simZoom);
   });
   zoomLabel.append(zoom);
-  const settings = document.createElement('details');
-  const summary = document.createElement('summary');
-  summary.textContent = '속도 · 관찰 시점';
   const controlsHint = '드래그로 회전 · 휠로 확대 · Space 재생/정지 · ← → 한 수씩 이동';
-  settings.append(summary, speed, zoomLabel, simEl('sim-viewpoints'));
-  const setup = document.createElement('details');
-  setup.open = true;
-  const setupSummary = document.createElement('summary');
-  setupSummary.textContent = '시작 setup';
-  const setupText = document.createElement('p');
-  setupText.className = 'player-setup';
-  setup.append(setupSummary, setupText);
-  root.append(message, playback, simCanvas, notation, options, settings, setup);
-  document.body.append(root);
+  const {speed, setupText} = mountCasePlayer(message, simCanvas, playback, notation, options, zoomLabel,
+    simEl('sim-viewpoints'), simEl('sim-camera'), speedInput, savePlaybackPreference);
   simEl('sim-paint').checked = false;
   const defaults = captureSettingsShare();
   let loaded = false;
@@ -103,8 +85,9 @@ function initFtoCasePlayer() {
     simPlaying = false;
     simAnimation = null;
     simCaseSources = null;
+    setupText.textContent = data.scramble || '(setup 없음)';
     const playbackPreferences = data.playbackPreferences;
-    if (playbackPreferences?.speed != null) speedInput.value = speedRange.value = String(playbackPreferences.speed);
+    if (playbackPreferences?.speed != null) speedInput.value = speed.value = String(playbackPreferences.speed);
     for (const button of playback.querySelectorAll('button')) button.disabled = true;
     try {
       // The saved setup is the starting position, independently of the chosen ALG.
@@ -151,7 +134,6 @@ function initFtoCasePlayer() {
       markings.checked = !markings.disabled && els.showStickerText.checked;
       els.showStickerText.checked = markings.checked;
       symbols.checked = els.showFaceSymbols.checked;
-      setupText.textContent = data.scramble || '(setup 없음)';
       simEl('notation-error').hidden = true;
       els.notation.setAttribute('aria-invalid', 'false');
       selectFtoTab('simulator');
@@ -174,8 +156,6 @@ function initFtoCasePlayer() {
       simEl('notation-error').hidden = false;
       message.textContent = '공식 표기를 확인하세요.';
     }
-    els.notation.style.height = 'auto';
-    els.notation.style.height = `${Math.max(76, Math.min(220, els.notation.scrollHeight))}px`;
     simHighlightNotation();
   }
 
@@ -197,7 +177,7 @@ function initFtoCasePlayer() {
       window.parent.postMessage({type:'alg-note-player-close'}, messageOrigin);
       return;
     }
-    if (!loaded || event.target.matches('input, textarea, select, button')) return;
+    if (!loaded || event.target.matches('input, textarea, select, button, summary')) return;
     const control = { Space:'sim-play', ArrowLeft:'sim-prev', ArrowRight:'sim-next', Home:'sim-start', End:'sim-end' }[event.code];
     if (control) { event.preventDefault(); simEl(control).click(); }
   });

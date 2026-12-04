@@ -294,11 +294,12 @@
       "name": "E",
       "group": "opp-swap",
       "algorithms": [
+        "R2 U R' U' y  (R U R' U')  (R U R' U')  (R U R') y' R U' R'2",
         "y x' (R U' R' D) (R U R' D') (R U R' D) (R U' R' D') x"
       ],
-      "scramble": "x' D R U R' D' R U' R' D R U' R' D' R U R' x y'",
+      "scramble": "R2 U R' U' y  (R U R' U')  (R U R' U')  (R U R') y' R U' R'2",
       "scrambles": [
-        "x' D R U R' D' R U' R' D R U' R' D' R U R' x y'"
+        "R2 U R' U' y  (R U R' U')  (R U R' U')  (R U R') y' R U' R'2"
       ],
       "svgId": "3",
       "tags": {
@@ -430,14 +431,15 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "4",
       "name": "F",
       "group": "adj-swap",
       "algorithms": [
-        "(R' U' F') (R U R' U') R' F R2 (U' R' U') (R U R' U) R"
+        "(R' U' F') (R U R' U') R' F (R2 U' R' U') (R U R' U) R"
       ],
       "scramble": "R' U' R U' R' U R U R'2 F' R U R U' R' F U R",
       "scrambles": [
@@ -573,14 +575,15 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "5",
       "name": "Ga",
       "group": "adj-swap",
       "algorithms": [
-        "R2 (U R' U R' U' R U') R2 D (U' R' U R) D'"
+        "(R2 U R' U) (R' U' R U') R2 D (U' R' U R) D'"
       ],
       "scramble": "R' U' R D' U R'2 U R' U R U' R U' R'2 D",
       "scrambles": [
@@ -716,14 +719,15 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "6",
       "name": "Gb",
       "group": "adj-swap",
       "algorithms": [
-        "(R' U' R U) D' R2 (U R' U R U' R U') R2 D"
+        "(R' U' R U) D' (R2 U R' U) (R U' R U') R2 D"
       ],
       "scramble": "R'2 U R' U R' U' R U' R'2 D U' R' U R D'",
       "scrambles": [
@@ -859,18 +863,20 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "7",
       "name": "Gc",
       "group": "adj-swap",
       "algorithms": [
-        "R2 (U' R U' R U R' U) R2 D' (U R U' R') D"
+        "R2 F2  (R U2 R U2) (R' F) (R U R' U') (R' F R2)",
+        "y2 R2 (U' R U' R U R' U) R2 D' (U R U' R') D"
       ],
-      "scramble": "D' R U R' U' D R'2 U' R U' R' U R' U R'2",
+      "scramble": "D' R U R' U' D R'2 U' R U' R' U R' U R'2 U2",
       "scrambles": [
-        "D' R U R' U' D R'2 U' R U' R' U R' U R'2"
+        "D' R U R' U' D R'2 U' R U' R' U R' U R'2 U2"
       ],
       "svgId": "7",
       "tags": {
@@ -1002,14 +1008,15 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "8",
       "name": "Gd",
       "group": "adj-swap",
       "algorithms": [
-        "(R U R' U') D R2 (U' R U' R' U R' U) R2 D'"
+        "(R U R' U') D (R2 U' R U') (R' U R' U) R2 D'"
       ],
       "scramble": "R'2 U' R U' R U R' U R'2 D' U R U' R' D",
       "scrambles": [
@@ -1145,7 +1152,8 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "9",
@@ -1295,11 +1303,12 @@
       "name": "Ja",
       "group": "adj-swap",
       "algorithms": [
-        "(R' U L') U2 (R U' R') U2 R L"
+        "(R' U2) (R U) (R' U2) (L U' R U L')",
+        "y' (R' U L') U2 (R U' R') U2 R L"
       ],
-      "scramble": "L' R' U'2 R U R' U'2 L U' R",
+      "scramble": "L' R' U'2 R U R' U'2 L U' R U",
       "scrambles": [
-        "L' R' U'2 R U R' U'2 L U' R"
+        "L' R' U'2 R U R' U'2 L U' R U"
       ],
       "svgId": "10",
       "tags": {
@@ -1431,7 +1440,8 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "11",
@@ -1724,7 +1734,7 @@
       "name": "Nb",
       "group": "opp-swap",
       "algorithms": [
-        "(R' U R U' R') (F' U' F) (R U R') (F R' F') (R U' R)"
+        "(R' U R U') (R' F' U' F) (R U R') (F R' F') (R U' R)"
       ],
       "scramble": "F r' F' r U r U' r'2 D' F r U r' F' D r",
       "scrambles": [
@@ -1860,18 +1870,20 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "14",
       "name": "Ra",
       "group": "adj-swap",
       "algorithms": [
+        "(R U R' F') (R U2) (R' U2) (R' F R) U R U2 R'",
         "(R U' R' U') (R U R D) (R' U' R D') (R' U2 R')"
       ],
-      "scramble": "R U'2 R D R' U R D' R' U' R' U R U R'",
+      "scramble": "R U'2 R D R' U R D' R' U' R' U R U R' U y'",
       "scrambles": [
-        "R U'2 R D R' U R D' R' U' R' U R U R'"
+        "R U'2 R D R' U R D' R' U' R' U R U R' U y'"
       ],
       "svgId": "14",
       "tags": {
@@ -2003,7 +2015,8 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "15",
@@ -2296,7 +2309,7 @@
       "name": "Ua",
       "group": "epll",
       "algorithms": [
-        "y2 (M2 U M) U2 (M' U M2)"
+        "(R2 U' R' U') (R U R U) (R U' R)"
       ],
       "scramble": "M'2 U' M' U'2 M U' M'2",
       "scrambles": [
@@ -2432,13 +2445,15 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "18",
       "name": "Ub",
       "group": "epll",
       "algorithms": [
+        "(R' U) (R' U' R' U') (R' U R U R2)",
         "y2 (M2 U' M) U2 (M' U' M2)"
       ],
       "scramble": "M'2 U M' U'2 M U M'2",
@@ -2575,14 +2590,15 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "19",
       "name": "V",
       "group": "opp-swap",
       "algorithms": [
-        "(R' U R' U') (R D' R' D) (R' U D') (R2 U' R2) D R2"
+        "(R' U R' U') (R D' R' D) (R' U D') (R2 U' R2 D R2)"
       ],
       "scramble": "D'2 R' U R D' R'2 U' R' U R' U R' D' R U'2 R'",
       "scrambles": [
@@ -2718,14 +2734,15 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "20",
       "name": "Y",
       "group": "opp-swap",
       "algorithms": [
-        "F R (U' R' U') (R U R' F') (R U R' U') (R' F R F')"
+        "F R U' (R' U') (R U R' F') (R U R' U') (R' F R F')"
       ],
       "scramble": "F R' F' R U R U' R' F R U' R' U R U R' F'",
       "scrambles": [
@@ -2861,7 +2878,8 @@
             ]
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "21",

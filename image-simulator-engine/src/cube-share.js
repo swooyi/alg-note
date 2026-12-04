@@ -47,7 +47,7 @@ function validateCubeSettingsShare(data) {
   if (image.markScale !== undefined && markingSize(image.markScale) !== image.markScale) fail();
   if (image.faceSymbolSize !== undefined && (!Number.isInteger(image.faceSymbolSize) || image.faceSymbolSize < 50 || image.faceSymbolSize > 200)) fail();
   if (image.backFaceDistance !== undefined && (!Number.isInteger(image.backFaceDistance) || image.backFaceDistance < 50 || image.backFaceDistance > 300)) fail();
-  if (image.outlines !== undefined && (!image.outlines || typeof image.outlines !== 'object' || Array.isArray(image.outlines) || Object.entries(image.outlines).some(([id, value]) => !ids.includes(id) || !color(value)))) fail();
+  if (image.outlines !== undefined && (!image.outlines || typeof image.outlines !== 'object' || Array.isArray(image.outlines) || Object.entries(image.outlines).some(([id, value]) => !ids.includes(id) || !validOutline(value)))) fail();
   if (image.markingMode !== undefined && typeof image.markingMode !== 'boolean') fail();
   if (image.showMarkings !== undefined && typeof image.showMarkings !== 'boolean') fail();
   if (image.stickerNames !== undefined && (!image.stickerNames || typeof image.stickerNames !== 'object' || Array.isArray(image.stickerNames) || Object.entries(image.stickerNames).some(([id, name]) => !ids.includes(id) || typeof name !== 'string' || Array.from(name).length > 20))) fail();

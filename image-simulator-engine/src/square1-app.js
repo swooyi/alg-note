@@ -264,7 +264,7 @@ for (const face of Object.keys(colors)) {
   button.onclick = () => {
     if (customBrush?.color !== null) colors[face] = customBrush?.color || '#ffffff';
     if (customBrush?.mark !== undefined) {
-      if (customBrush.mark || customBrush.outline) faceMarks[face] = { outline: customBrush.outline, mark: customBrush.mark, size: customBrush.size };
+      if (customBrush.mark || customBrush.outline) faceMarks[face] = { outline: customBrush.outline, outlineWidth: customBrush.outlineWidth, mark: customBrush.mark, size: customBrush.size };
       else delete faceMarks[face];
     }
     syncFaceColors();

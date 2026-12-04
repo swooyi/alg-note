@@ -15,9 +15,23 @@ async function copyGeneratorPng(makePng, notify) {
 function markingSize(value) {
   return Number.isFinite(value) ? Math.max(50, Math.min(200, value)) : 100;
 }
+function outlineWidth(value) {
+  return Number.isFinite(value) ? Math.max(100, Math.min(200, value)) : 100;
+}
+function outlineColor(value) {
+  return typeof value === "string" ? value : value?.color;
+}
+function outlineScale(value) {
+  return outlineWidth(value?.width) / 100;
+}
+function validOutline(value) {
+  return typeof value === "string" ? /^#[0-9a-f]{6}$/i.test(value)
+    : Boolean(value && /^#[0-9a-f]{6}$/i.test(value.color) && Number.isFinite(value.width) && value.width >= 25 && value.width <= 300
+      && (value.group === undefined || (typeof value.group === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(value.group))));
+}
 function stampMark(texts, sizes, outlines, id, brush) {
   if (brush.mark === undefined) return;
-  if (brush.outline) outlines[id] = brush.outline;
+  if (brush.outline) outlines[id] = { color: brush.outline, width: outlineWidth(brush.outlineWidth) };
   else delete outlines[id];
   if (brush.mark) texts[id] = brush.mark;
   else delete texts[id];
@@ -97,7 +111,7 @@ if (!document.body.classList.contains("case-player")) {
         ? JSON.parse(localStorage.getItem(legacyKey) || "[]")?.[index]
         : JSON.parse(value);
       return brush && (brush.color === null || /^#[0-9a-f]{6}$/i.test(brush.color)) && typeof brush.mark === "string" && brush.mark.length <= 20
-        ? { color: brush.color, mark: brush.mark, size: markingSize(brush.size), outline: /^#[0-9a-f]{6}$/i.test(brush.outline) ? brush.outline : null } : null;
+        ? { color: brush.color, mark: brush.mark, size: markingSize(brush.size), outline: /^#[0-9a-f]{6}$/i.test(brush.outline) ? brush.outline : null, outlineWidth: outlineWidth(brush.outlineWidth) } : null;
     }
 
     function refresh() {
@@ -109,7 +123,7 @@ if (!document.body.classList.contains("case-player")) {
           if (!brush) active = -1;
         }
         button.style.backgroundColor = brush?.color || "";
-        button.style.boxShadow = brush?.outline ? `inset 0 0 0 3px ${brush.outline}` : "";
+        button.style.boxShadow = brush?.outline ? `inset 0 0 0 ${3 * outlineWidth(brush.outlineWidth) / 100}px ${brush.outline}` : "";
         button.textContent = brush ? brush.mark : "+";
         button.title = "커스텀 " + (index + 1) + (brush ? " 선택 " + [brush.color ?? "마킹만", brush.mark].join(" ").trim() : " 등록");
         button.setAttribute("aria-label", button.title);
@@ -136,11 +150,11 @@ if (!document.body.classList.contains("case-player")) {
       const url = new URL("./custom-palette.html", location.href);
       url.search = new URLSearchParams(faces).toString();
       url.searchParams.set("slot", index < 0 ? active : index);
-      popup = window.open(url, "_blank", "popup,width=420,height=420");
+      popup = window.open(url, "_blank", "popup,width=420,height=520");
       if (!popup) window.alert("커스텀 팔레트를 열려면 팝업을 허용해 주세요.");
     }
     manage.onclick = openCustomEditor;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12; i++) {
       const button = document.createElement("button");
       button.type = "button";
       button.onclick = () => {
@@ -160,7 +174,7 @@ if (!document.body.classList.contains("case-player")) {
       const data = event.data;
       try {
         if (data?.type === "get-palette-slots") return sendSlots(data.index);
-        if (data?.type !== "save-palette-slot" || !Number.isInteger(data.index) || data.index < 0 || data.index >= 6) return;
+        if (data?.type !== "save-palette-slot" || !Number.isInteger(data.index) || data.index < 0 || data.index >= 12) return;
         const brush = data.brush;
         if (brush?.outline != null && !/^#[0-9a-f]{6}$/i.test(brush.outline)) return;
         if (brush !== null && (!brush || (brush.color !== null && !/^#[0-9a-f]{6}$/i.test(brush.color)) || typeof brush.mark !== "string" || brush.mark.length > 20)) return;

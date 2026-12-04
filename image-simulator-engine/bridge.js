@@ -30,64 +30,114 @@
   }
 
   const panel = document.createElement("section");
-  panel.className = "alg-note-bridge";
+  panel.className = "bridge-toolbar";
   panel.setAttribute("aria-label", "ALG note 케이스 연동");
   const title = document.createElement("h2");
-  title.textContent = `${context.puzzle} · ${context.name} · ${context.group || ""}`;
+  title.textContent = [context.puzzle, context.name, context.group].filter(Boolean).join(" / ");
   const picker = window.AlgNoteCasePicker;
   const entry = picker?.datasets.find(({ dataset }) =>
     window.AlgNoteStorage.datasetKey(dataset) === context.dataset);
   const caseIndex = entry?.dataset.cases.findIndex((item) => item.id === context.caseId) ?? -1;
-  const navigation = document.createElement("div");
-  navigation.className = "bridge-row bridge-case-navigation";
-  if (entry && caseIndex >= 0) {
-    const previous = button("← 이전 케이스", () => picker.openCase(entry, entry.dataset.cases[caseIndex - 1]));
-    previous.disabled = caseIndex === 0;
-    const choose = button("다른 케이스 선택", () => picker.showPicker(entry.bundleKey));
-    const next = button("다음 케이스 →", () => picker.openCase(entry, entry.dataset.cases[caseIndex + 1]));
-    next.disabled = caseIndex === entry.dataset.cases.length - 1;
-    navigation.append(previous, choose, next);
-  }
   const backLink = document.createElement("a");
   backLink.href = "../app/";
-  backLink.textContent = "ALG note 열기";
-  const description = document.createElement("p");
-  description.textContent = "setup이나 ALG를 눌러 생성기와 시뮬레이터에 불러오세요. 일부 ALG의 특수 표기는 생성기에서 해석되지 않을 수 있습니다. 아래 이미지 반영은 이 케이스의 그림만 바꿉니다.";
-  const caseNote = document.createElement("p");
-  if (context.caseNote) caseNote.textContent = `메모: ${context.caseNote}`;
-  const inputRow = document.createElement("div");
-  inputRow.className = "bridge-row";
-  const setupButton = button("setup 불러오기", () => loadNotation(context.scramble, "setup"));
-  inputRow.append(setupButton);
-  const setupText = document.createElement("code");
-  setupText.textContent = context.scramble || "(setup 없음)";
-  inputRow.append(setupText);
+  backLink.className = "home-link";
+  backLink.textContent = "ALG note";
+  const rows = [
+    { label: "Setup", value: context.scramble || "", mode: "setup" },
+    ...(context.algorithms || []).map((value, index) => ({ label: `ALG ${index + 1}`, value, mode: "alg" })),
+  ];
+  let listWindow;
+  let activeRow;
+  const drafts = new Map();
+  const notationInput = document.getElementById("notation");
+  const openList = button("ALG 목록 열기", showList);
+  openList.className = "button-primary";
 
-  const list = document.createElement("ol");
-  for (const [index, algorithm] of (context.algorithms || []).entries()) {
-    const item = document.createElement("li");
-    item.append(button(`ALG ${index + 1} 불러오기`, () => loadNotation(algorithm, "alg")));
-    const text = document.createElement("code");
-    text.textContent = ` ${algorithm}`;
-    item.append(text);
-    const note = context.notes?.[algorithm];
-    if (note) {
-      const noteNode = document.createElement("span");
-      noteNode.className = "bridge-note";
-      noteNode.textContent = `메모: ${note}`;
-      item.append(noteNode);
+  function showList() {
+    if (listWindow && !listWindow.closed) { listWindow.focus(); return; }
+    listWindow = window.open("", "_blank", "popup,width=600,height=680,resizable=yes,scrollbars=yes");
+    if (!listWindow) {
+      status.textContent = "브라우저에서 팝업을 허용한 뒤 ALG 목록을 다시 열어 주세요.";
+      return;
     }
-    list.append(item);
+    const doc = listWindow.document;
+    doc.documentElement.lang = "ko";
+    doc.title = `${context.name} | ALG 목록`;
+    for (const sheet of ["src/generator-ui.css", "bridge.css"]) {
+      const link = doc.createElement("link");
+      link.rel = "stylesheet";
+      link.href = new URL(sheet, location.href).href;
+      doc.head.append(link);
+    }
+    doc.body.className = "generator-ui bridge-list-window";
+    const heading = doc.createElement("h1");
+    heading.textContent = title.textContent;
+    doc.body.append(heading);
+    if (entry && caseIndex >= 0) {
+      const nav = doc.createElement("nav");
+      const previous = button("← 이전 케이스", () => picker.openCase(entry, entry.dataset.cases[caseIndex - 1]));
+      previous.disabled = caseIndex === 0;
+      const showPicker = picker.createPicker(doc);
+      const choose = button("다른 케이스 선택", () => showPicker(entry.bundleKey));
+      const next = button("다음 케이스 →", () => picker.openCase(entry, entry.dataset.cases[caseIndex + 1]));
+      next.disabled = caseIndex === entry.dataset.cases.length - 1;
+      nav.append(previous, choose, next);
+      doc.body.append(nav);
+    }
+    if (context.caseNote) {
+      const note = doc.createElement("p");
+      note.textContent = context.caseNote;
+      doc.body.append(note);
+    }
+    for (const row of rows) {
+      const item = button("", () => {
+        loadNotation(drafts.get(row) ?? row.value, row.mode);
+        selectRow(row);
+      });
+      item.className = "bridge-alg-row";
+      item.dataset.label = row.label;
+      item.setAttribute("aria-pressed", String(row === activeRow));
+      const label = doc.createElement("strong");
+      label.textContent = row.label;
+      const moves = doc.createElement("code");
+      moves.textContent = drafts.get(row) ?? (row.value || "(없음)");
+      item.append(label, moves);
+      const memo = row.mode === "alg" && context.notes?.[row.value];
+      if (memo) {
+        const note = doc.createElement("small");
+        note.textContent = memo;
+        item.append(note);
+      }
+      doc.body.append(item);
+    }
   }
+  function selectRow(row) {
+    activeRow = row;
+    openList.textContent = row ? `ALG 목록 열기 · ${row.label}` : "ALG 목록 열기";
+    if (!listWindow || listWindow.closed) return;
+    for (const item of listWindow.document.querySelectorAll(".bridge-alg-row")) {
+      item.setAttribute("aria-pressed", String(item.dataset.label === row?.label));
+    }
+  }
+  notationInput.addEventListener("input", () => {
+    if (!activeRow) return;
+    drafts.set(activeRow, notationInput.value);
+    if (listWindow && !listWindow.closed) {
+      const moves = listWindow.document.querySelector('[aria-pressed="true"] code');
+      if (moves) moves.textContent = notationInput.value;
+    }
+  });
+  document.getElementById("input-mode").addEventListener("change", () => selectRow(null));
+  window.addEventListener("pagehide", () => listWindow?.close());
 
   const actions = document.createElement("div");
-  actions.className = "bridge-row";
+  actions.className = "bridge-image-actions";
   const views = context.puzzle === "FTO" ? ["cif", "eif"] : context.puzzle === "3x3" ? ["3d", "ll"] : ["current"];
   for (const view of views) {
     actions.append(button(`${view === "current" ? "현재 보기" : view.toUpperCase()} 이미지 반영`, () => savePreview(view)));
   }
   const upload = document.createElement("label");
-  upload.className = "bridge-file";
+  upload.className = "file-button bridge-file";
   upload.textContent = "별도 이미지 지정";
   const file = document.createElement("input");
   file.type = "file";
@@ -99,8 +149,8 @@
   const status = document.createElement("p");
   status.className = "bridge-status";
   status.setAttribute("role", "status");
-  panel.append(backLink, title, navigation, description, caseNote, inputRow, list, actions, status);
-  document.body.prepend(panel);
+  panel.append(backLink, title, openList, actions, status);
+  document.querySelector("main > header").append(panel);
 
   function button(label, action) {
     const element = document.createElement("button");
@@ -214,6 +264,7 @@
           status.textContent = "케이스에 저장된 색 배치와 이미지 설정을 불러왔습니다.";
         } else {
           loadNotation(context.scramble, "setup");
+          selectRow(rows[0]);
         }
       } catch (error) {
         status.textContent = `이미지 설정 불러오기 실패: ${error.message}`;

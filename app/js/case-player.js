@@ -58,7 +58,7 @@ window.AlgNoteCasePlayer = (() => {
       frame.addEventListener("load", () => {
         createdFrame.contentWindow.postMessage({ type: "alg-note-player-check-ready" }, messageOrigin);
       });
-      frame.src = new URL(`../image-simulator-engine/case-player-${engine}.html?v=15`, location.href).href;
+      frame.src = new URL(`../image-simulator-engine/case-player-${engine}.html?v=17`, location.href).href;
       frames.set(engine, frame);
       dialog.append(frame);
     }
@@ -83,6 +83,11 @@ window.AlgNoteCasePlayer = (() => {
     if (event.data?.type === "alg-note-player-preference") {
       const { key, value } = event.data;
       if ((key === "speed" || key === "zoom") && Number.isFinite(value)) playbackPreferences[key] = value;
+      return;
+    }
+    if (event.data?.type === "alg-note-player-size") {
+      const height = event.data.height;
+      if (Number.isFinite(height) && height > 0) entry[1].style.height = height + "px";
       return;
     }
     if (event.source !== frame?.contentWindow) return;

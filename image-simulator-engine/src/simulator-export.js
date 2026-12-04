@@ -149,7 +149,10 @@ async function simulatorMovie(html, count, speed, format, status) {
     const samples = Math.max(2, Math.round(speed / (mp4 ? 40 : 60)));
     for (let index = 0; index < count; index++) {
       status.textContent = (index + 1) + ' / ' + count + ' 단계 저장 중';
-      button('next').click(); advance(0);
+      if (surface.closest('.fto-stage')) {
+        if (index === 0) button('play').click();
+      } else button('next').click();
+      advance(0);
       for (let sample = 1; sample <= samples; sample++) {
         advance(speed / samples + 0.001);
         await capture(speed / samples);
@@ -173,14 +176,14 @@ function initSimulatorExport(stepCount) {
   const surface = simulatorSurface(document);
   const panel = surface.closest('section');
   const controls = panel.querySelector('.sim-playback-controls');
-  surface.after(controls);
+  if (!surface.closest('.fto-stage')) surface.after(controls);
   const speed = panel.querySelector('input[id$="sim-speed"]');
   const saved = document.getElementById('saved-simulator');
   if (saved) {
     window.addEventListener('load', () => {
       const data = JSON.parse(saved.textContent);
       window.AlgNoteImageEngine.restore(data.snapshot);
-      speed.value = data.speed;
+      if (!surface.closest('.fto-stage')) speed.value = data.speed;
       document.body.append(panel);
       for (const child of document.body.children) if (child !== panel) child.style.display = 'none';
       panel.querySelector('.sim-paint-toggle')?.setAttribute('hidden','');

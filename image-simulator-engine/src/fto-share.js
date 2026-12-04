@@ -43,7 +43,7 @@ function validateSettingsShare(data) {
   if (!['showBackFaces', 'showLabels', 'showStickerText'].every(k => typeof image[k] === 'boolean')) fail();
   if (image.showFaceSymbols !== undefined && typeof image.showFaceSymbols !== 'boolean') fail();
   if (image.backFaceDistance !== undefined && (!Number.isInteger(image.backFaceDistance) || image.backFaceDistance < 50 || image.backFaceDistance > 300)) fail();
-  if (image.outlines !== undefined && (!image.outlines || typeof image.outlines !== 'object' || Array.isArray(image.outlines) || Object.entries(image.outlines).some(([id, value]) => !ids.includes(id) || !color(value)))) fail();
+  if (image.outlines !== undefined && (!image.outlines || typeof image.outlines !== 'object' || Array.isArray(image.outlines) || Object.entries(image.outlines).some(([id, value]) => !ids.includes(id) || !validOutline(value)))) fail();
   if (image.markingMode !== undefined && typeof image.markingMode !== 'boolean') fail();
   if (image.faceSymbolSize !== undefined && (!Number.isInteger(image.faceSymbolSize) || image.faceSymbolSize < 50 || image.faceSymbolSize > 200)) fail();
   if (![...FACE_ORDER, 'Blank'].includes(image.selectedPaletteName) || !color(data.selectedColor)) fail();
@@ -78,6 +78,7 @@ function restoreSettingsShare(data) {
     if (el.type === 'checkbox') el.checked = data.controls[id];
     else el.value = data.controls[id];
   }
+  if (standaloneFto) syncFtoSpeedMenu();
   simEl('sim-speed-range').value = simEl('sim-speed').value;
   state.viewModes = { ...data.viewModes };
   for (const scope of ['single', 'batch']) setViewMode(scope, state.viewModes[scope]);

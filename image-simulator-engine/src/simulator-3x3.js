@@ -67,8 +67,8 @@ function cubeDraw() {
       cubeContext.fillStyle = face.sticker ? state.base[cubeSources[face.sticker]] : '#20242b';
       const outline = state.showMarkings && state.outlines[cubeSources[face.sticker]];
       cubeContext.fill(path);
-      cubeContext.strokeStyle = outline || '#20242b';
-      cubeContext.lineWidth = outline ? scale*.09 : Math.min(2,scale*.06);
+      cubeContext.strokeStyle = outlineColor(outline) || '#20242b';
+      cubeContext.lineWidth = outline ? scale*.09 * outlineScale(outline) : Math.min(2,scale*.06);
       cubeContext.stroke(path);
       const marking = state.showMarkings !== false && (state.stickerNames || {})[cubeSources[face.sticker]];
       if ((state.labels || marking) && face.sticker) {
@@ -121,7 +121,7 @@ function cubeTurn(token, finish) {
   if (cubeAnimation || !valid) return;
   const animation = { token, axis: token.move === '.' ? [0,0,1] : cubeTurnAxis(token.move), angle: 0 };
   cubeAnimation = animation;
-  const start = performance.now(), duration = cubeDuration();
+  const start = performance.now(), duration = !cubePlaying && document.body.classList.contains('case-player') ? 600 : cubeDuration();
   const tick = now => {
     if (cubeAnimation !== animation) return;
     const t = Math.min(1,(now-start)/duration);

@@ -19,8 +19,9 @@ const sqCapPoints = points => {
 
 function sqMarkedPolygon(points, fill, attributes, brush) {
   const outline = /^#[0-9a-f]{6}$/i.test(brush?.outline) ? brush.outline : null;
+  const width = Number.isFinite(brush?.outlineWidth) ? Math.max(100, Math.min(200, brush.outlineWidth)) / 100 : 1;
   const shape = sqPolygon(points, fill, attributes) + (outline
-    ? sqPolygon(sqInset(points, .96), "none", `stroke="${outline}" stroke-width="3" stroke-linejoin="round" pointer-events="none"`)
+    ? sqPolygon(sqInset(points, .96), "none", `stroke="${outline}" stroke-width="${3 * width}" stroke-linejoin="round" pointer-events="none"`)
     : "");
   if (!brush?.mark) return shape;
   const [x,y] = [0,1].map(axis => points.reduce((sum,p) => sum+p[axis],0)/points.length);

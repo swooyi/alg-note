@@ -210,24 +210,37 @@
   <section id="simulator-workspace" class="sim-panel" role="tabpanel" aria-labelledby="fto-tab-simulator" hidden aria-label="FTO 3D 시뮬레이터">
     <h2>FTO 3D · 퍼즐 동작 시뮬레이터</h2>
     
-    <div class="sim-toolbar sim-playback-controls" role="group" aria-label="시뮬레이터 재생">
-      <button id="sim-start" type="button" aria-label="처음" title="처음"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M5 7h4v34H5zM10 24 27 7v34zm17 0L44 7v34z" /></svg></button>
-      <button id="sim-prev" type="button" aria-label="이전 수" title="이전 수"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M20 5 4 21l16 15v-9c14-2 22 6 22 17 5-15-2-29-22-30z" /></svg></button>
-      <button id="sim-play" type="button" aria-label="자동 재생" title="자동 재생"><svg viewBox="0 0 48 48" class="play-icon" aria-hidden="true"><path fill="currentColor" d="M9 5v38l34-19z" /></svg><svg viewBox="0 0 48 48" class="pause-icon" aria-hidden="true"><path fill="currentColor" d="M9 6h11v36H9zm19 0h11v36H28z" /></svg></button>
-      <button id="sim-next" type="button" aria-label="다음 수" title="다음 수"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="m28 5 16 16-16 15v-9C14 25 6 33 6 44 1 29 8 15 28 14z" /></svg></button>
-      <button id="sim-end" type="button" aria-label="마지막" title="마지막"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M39 7h4v34h-4zM38 24 21 7v34zm-17 0L4 7v34z" /></svg></button>
-      <span id="sim-progress" role="status" aria-live="polite"></span>
+    <div class="fto-sim-layout">
+      <div class="fto-stage">
+        <canvas id="sim-canvas" aria-label="회전 가능한 FTO 3D 퍼즐">3D 퍼즐 표시에는 Canvas를 지원하는 브라우저가 필요합니다.</canvas>
+        <button type="button" class="fto-speed-button" popovertarget="fto-speed-menu">배속 ▾</button>
+        <fieldset id="fto-speed-menu" popover>
+          <legend>자동재생</legend>
+          <label><input type="radio" name="fto-speed" value="200" /> 200 ms</label>
+          <label><input type="radio" name="fto-speed" value="400" checked /> 400 ms</label>
+          <label><input type="radio" name="fto-speed" value="600" /> 600 ms</label>
+          <label><input type="radio" name="fto-speed" value="800" /> 800 ms</label>
+        </fieldset>
+      </div>
+      <div class="sim-toolbar sim-playback-controls" role="group" aria-label="시뮬레이터 재생">
+        <button id="sim-start" type="button" aria-label="처음" title="처음"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M5 7h4v34H5zM10 24 27 7v34zm17 0L44 7v34z" /></svg></button>
+        <button id="sim-prev" type="button" aria-label="이전 수" title="이전 수"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M20 5 4 21l16 15v-9c14-2 22 6 22 17 5-15-2-29-22-30z" /></svg></button>
+        <button id="sim-play" type="button" aria-label="자동 재생" title="자동 재생"><svg viewBox="0 0 48 48" class="play-icon" aria-hidden="true"><path fill="currentColor" d="M9 5v38l34-19z" /></svg><svg viewBox="0 0 48 48" class="pause-icon" aria-hidden="true"><path fill="currentColor" d="M9 6h11v36H9zm19 0h11v36H28z" /></svg></button>
+        <button id="sim-next" type="button" aria-label="다음 수" title="다음 수"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="m28 5 16 16-16 15v-9C14 25 6 33 6 44 1 29 8 15 28 14z" /></svg></button>
+        <button id="sim-end" type="button" aria-label="마지막" title="마지막"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M39 7h4v34h-4zM38 24 21 7v34zm-17 0L4 7v34z" /></svg></button>
+        <span id="sim-progress" role="status" aria-live="polite"></span>
+      </div>
+      <details class="fto-sim-settings">
+        <summary>설정 및 시점 조작</summary>
+        <div class="sim-toolbar">
+          <label>회전 / 점 하나 시간(ms) <input id="sim-speed" type="number" min="50" max="1000" step="10" value="600" /></label>
+          <input id="sim-speed-range" type="range" min="50" max="1000" step="10" value="600" aria-label="회전 및 점 하나 대기시간 조절" />
+          <button id="sim-camera" type="button">3D 시점 초기화</button>
+          <label class="sim-paint-toggle"><input id="sim-paint" type="checkbox" checked /> 클릭으로 스티커 칠하기</label>
+        </div>
+        <div id="sim-viewpoints" class="sim-toolbar" aria-label="CIF 시점 변환"></div>
+      </details>
     </div>
-    <div class="sim-toolbar">
-      <label>회전 / 점 하나 시간(ms) <input id="sim-speed" type="number" min="50" max="1000" step="10" value="600" /></label>
-      <input id="sim-speed-range" type="range" min="50" max="1000" step="10" value="600" aria-label="회전 및 점 하나 대기시간 조절" />
-      <button id="sim-camera" type="button">3D 시점 초기화</button>
-      <label class="sim-paint-toggle"><input id="sim-paint" type="checkbox" checked /> 클릭으로 스티커 칠하기</label>
-    </div>
-    
-    
-    <div id="sim-viewpoints" class="sim-toolbar" aria-label="CIF 시점 변환"></div>
-    <canvas id="sim-canvas" aria-label="회전 가능한 FTO 3D 퍼즐">3D 퍼즐 표시에는 Canvas를 지원하는 브라우저가 필요합니다.</canvas>
     <details><summary>면 회전 · 일반 / wide / slice</summary><div id="sim-moves"></div></details>
   </section>
         </div>
