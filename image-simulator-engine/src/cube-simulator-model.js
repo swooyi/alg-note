@@ -1,7 +1,7 @@
 import { FRAMES, cubeGeometry } from './cube-engine.js';
 
 export function cubeTurnAxis(move) {
-  return FRAMES[({ x: 'R', y: 'U', z: 'F', M: 'L', E: 'D', S: 'F' })[move] || move.replace(/^\d+/, '')[0]][0];
+  return FRAMES[({ x: 'R', y: 'U', z: 'F', M: 'L', E: 'D', S: 'F' })[move] || move.replace(/^\d+/, '')[0].toUpperCase()][0];
 }
 
 export function cubeLayerMoves(position, move, size = 3) {
@@ -9,7 +9,7 @@ export function cubeLayerMoves(position, move, size = 3) {
   if (/^[xyz]$/.test(move)) return true;
   const depth = position.reduce((sum, value, i) => sum + value * cubeTurnAxis(move)[i], 0);
   const half = (size - 1) / 2;
-  return /^[MES]$/.test(move) ? depth === 0 : move.endsWith('w') ? depth > half - (parseInt(move, 10) || 2) : depth === half;
+  return /^[MES]$/.test(move) ? depth === 0 : move.endsWith('w') ? depth > half - (parseInt(move, 10) || 2) : depth === half - (/^[udfbrl]$/.test(move) ? 1 : /^3[UDFBRL]$/.test(move) ? 2 : 0);
 }
 
 const cubePieceCache = new Map();

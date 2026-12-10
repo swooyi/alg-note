@@ -23,6 +23,30 @@ const simEl = id => document.getElementById(id);
 let simPlan = null, simValid = false, simFrame = ftoIdentityFrame();
 let simNotationPlan = null, simHighlightSignature = '';
 let simCaseSources = null;
+let simCaseMarkingSteps = [];
+const simMarkOrientation = mountMarkingOrientation(() => simDraw());
+const simMarkFrames = createMarkingFrameTracker(STICKERS, sticker => {
+  const normal = sticker.normal.map(value => value / Math.sqrt(3));
+  const screenRight = [Math.SQRT1_2, -Math.SQRT1_2, 0];
+  const tangent = screenRight.map((value, i) => value - normal[i] * solidDot(screenRight, normal));
+  const right = tangent.map(value => value / Math.hypot(...tangent));
+  return [right, solidCross(right, normal)];
+}, rotateFtoPoint);
+function simMarkingFrames() {
+  const plan = simPlan || simNotationPlan;
+  if (!plan) return null;
+  const inverse = step => ({ ...step, physical: step.physical && invertTokens([step.physical])[0] });
+  const steps = simPlan
+    ? [...(simCaseSources ? simCaseMarkingSteps : els.mode.value === 'alg' ? [...plan.steps].reverse().map(inverse) : []), ...plan.steps.slice(0, simIndex)]
+    : compileFtoSimulation(simStateTokens(simIndex).map(formatToken).join(' ')).steps;
+  const key = JSON.stringify(steps.map(step => [step.physical, step.vertexAxis]));
+  return simMarkFrames(key, steps.filter(step => step.physical).map(step => ({
+    apply: values => applyFtoSimulationStep(values, step),
+    axis: step.vertexAxis || FACE_NORMALS[step.physical.move.replace(/[wso]$/, '')] || [0,0,1],
+    angle: simTokenAngle(step.physical),
+    moves: position => step.physical.move !== '.' && (step.physical.move === 'T' || step.physical.move.endsWith('o') || ftoPieceMoves(position, step.physical.move, FACE_NORMALS)),
+  })));
+}
 const simReady = () => simPlan ? simValid : state.valid;
 const simLength = () => simPlan ? simPlan.steps.length : state.lastTokens.length;
 function simRestoreState() {
@@ -87,6 +111,7 @@ function simRoundedPath(points, radius) {
   return path;
 }
 function simDraw({showSelection = true} = {}) {
+  simMarkOrientation.disabled = !els.showStickerText.checked;
   simHighlightNotation(false);
   const width = simCanvas.clientWidth, height = simCanvas.clientHeight, ratio = window.devicePixelRatio || 1;
   if (simCanvas.width !== Math.round(width*ratio) || simCanvas.height !== Math.round(height*ratio)) {
@@ -100,6 +125,7 @@ function simDraw({showSelection = true} = {}) {
   const scale = Math.min(width,height)/(23 + (showBack ? rearOffset * 2 : 0))*simZoom*(standaloneFto ? 1.25 : 1);
   const project = (p, normal, rear) => [width/2 + (p[0] + (rear ? normal[0]*rearOffset : 0))*scale, height/2 - (p[1] + (rear ? normal[1]*rearOffset : 0))*scale];
   const polygons = [];
+  const markingFrames = simMarkOrientation.value === 'surface' ? simMarkingFrames() : null;
   for (const piece of simPieces) {
     const moving = simAnimation && !simAnimation.frameTurn && simAnimation.token.move !== '.' && (simAnimation.whole || ftoPieceMoves(piece.center, simAnimation.token.move, FACE_NORMALS));
     const transform = p => simCamera(moving ? rotateFtoPoint(p, simAnimation.axis, simAnimation.angle) : p);
@@ -109,7 +135,7 @@ function simDraw({showSelection = true} = {}) {
       if (normal[2] <= 1e-7 && !(showBack && rear && face.sticker)) continue;
       const points = face.points.map(p => transform(p.map((v, i) => piece.center[i] + (v-piece.center[i])*0.985)));
       const keys = face.points.map(transform);
-      polygons.push({ face, rear, normal, depth: solidMean(points)[2], points: points.map(p => project(p, normal, rear)), keys, boundaryPoints: keys.map(p => project(p, normal, rear)) });
+      polygons.push({ face, rear, normal, transform, depth: solidMean(points)[2], points: points.map(p => project(p, normal, rear)), keys, boundaryPoints: keys.map(p => project(p, normal, rear)) });
     }
   }
   polygons.sort((a, b) => Number(b.rear) - Number(a.rear) || a.depth - b.depth);
@@ -119,7 +145,7 @@ function simDraw({showSelection = true} = {}) {
   for (const rearPass of [true, false]) {
     const visible = polygons.filter(polygon => polygon.rear === rearPass);
     const boundaries = outlineBoundaryEdges(visible.map(polygon => ({ keys: polygon.keys, points: polygon.boundaryPoints, outline: els.showStickerText.checked && state.outlines[simSources[polygon.face.sticker]] })));
-    for (const [index, {face, points}] of visible.entries()) {
+    for (const [index, {face, points, transform}] of visible.entries()) {
       const path = simRoundedPath(points, scale*0.16);
       const source = simSources[face.sticker];
       simContext.fillStyle = face.sticker ? state.baseColors[source] : '#20242b';
@@ -145,9 +171,14 @@ function simDraw({showSelection = true} = {}) {
       const marking = els.showStickerText.checked && state.stickerTexts[source];
       if (idLabel || marking) {
         const center = solidMean(points).slice(0, 2);
+        if (marking && markingFrames?.[face.sticker]) {
+          drawSurfaceMarking(simContext, path, center, markingFrames[face.sticker].map(transform), marking,
+            scale * .65 * markingSize(state.markSizes?.[source]) * Number(els.markScale.value) / 10000, scale * 2.2);
+        }
         simContext.textAlign = 'center'; simContext.textBaseline = 'middle';
         for (const [label, offset, factor = 1] of [[idLabel, marking ? -7 : 0], [marking, idLabel ? 7 : 0, markingSize(state.markSizes?.[source]) * Number(els.markScale.value) / 10000]]) {
           if (!label) continue;
+          if (label === marking && markingFrames?.[face.sticker]) continue;
           simContext.font = `bold ${(idLabel && marking ? 11 : 13) * factor}px Arial, "Segoe UI Emoji", sans-serif`;
           simContext.lineWidth = 3; simContext.strokeStyle = '#ffffff'; simContext.strokeText(label, center[0], center[1] + offset, scale * 2.2);
           simContext.fillStyle = '#111827'; simContext.fillText(label, center[0], center[1] + offset, scale * 2.2);
@@ -193,12 +224,9 @@ function simDuration(id, fallback, min, max) {
 function simTurnDuration() {
   return !simPlaying ? 600 : simDuration('sim-speed', 600, 50, 1000);
 }
+let ftoSpeedMenu;
 function syncFtoSpeedMenu() {
-  const options = [...document.querySelectorAll('[name="fto-speed"]')];
-  const speed = Number(simEl('sim-speed').value);
-  const nearest = options.reduce((a, b) => Math.abs(a.value - speed) <= Math.abs(b.value - speed) ? a : b);
-  nearest.checked = true;
-  simEl('sim-speed').value = nearest.value;
+  ftoSpeedMenu?.setValue(simEl('sim-speed').value);
 }
 function simTokenAngle(token) {
   if (token.move === '.') return 0;
@@ -231,19 +259,63 @@ function simPlanTurn(step, inverse, finish, notationIndex = null) {
   requestAnimationFrame(tick);
 }
 
+const simTriggerMoves = document.createElement('div');
+simTriggerMoves.id = 'sim-trigger-moves';
+simTriggerMoves.setAttribute('aria-label', '트리거 실제 회전');
+els.notation.closest('.notation-editor').append(simTriggerMoves);
+const simTriggerTooltip = document.createElement('div');
+simTriggerTooltip.id = 'sim-trigger-tooltip';
+simTriggerTooltip.setAttribute('role', 'tooltip');
+simTriggerTooltip.hidden = true;
+els.notation.closest('.notation-editor').append(simTriggerTooltip);
+const simIsTrigger = step => step && /^[SHI]/.test(els.notation.value.slice(step.start, step.end));
+function simHideTriggerTooltip() { simTriggerTooltip.hidden = true; }
+els.notation.addEventListener('pointermove', event => {
+  const span = [...simEl('notation-highlights').querySelectorAll('[data-trigger]')].find(span =>
+    [...span.getClientRects()].some(rect => event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom));
+  if (!span) { simHideTriggerTooltip(); return; }
+  simTriggerTooltip.textContent = span.dataset.trigger;
+  simTriggerTooltip.hidden = false;
+  const rect = simTriggerTooltip.getBoundingClientRect();
+  simTriggerTooltip.style.left = `${Math.max(8, Math.min(event.clientX, innerWidth - rect.width - 8))}px`;
+  simTriggerTooltip.style.top = `${Math.max(8, Math.min(event.clientY + 20, innerHeight - rect.height - 8))}px`;
+});
+els.notation.addEventListener('pointerleave', simHideTriggerTooltip);
+els.notation.addEventListener('input', simHideTriggerTooltip);
+document.addEventListener('scroll', simHideTriggerTooltip, true);
+document.addEventListener('keydown', simHideTriggerTooltip);
+window.addEventListener('blur', simHideTriggerTooltip);
 function simHighlightNotation(force = true) {
   const index = simAnimation ? simAnimation.notationIndex : simIndex - 1;
   const active = simReady() && !simEl('simulator-workspace').hidden && index !== null ? simNotationPlan?.steps[index] : null;
-  const signature = JSON.stringify([els.notation.value, active?.start, active?.end, !!simNotationPlan]);
+  const signature = JSON.stringify([els.notation.value, active ? index : null, !!simNotationPlan, simEl('simulator-workspace').hidden]);
   if (!force && signature === simHighlightSignature) return;
   simHighlightSignature = signature;
+  simHideTriggerTooltip();
+  simTriggerMoves.replaceChildren();
+  simTriggerMoves.hidden = simEl('simulator-workspace').hidden;
+  if (simIsTrigger(active)) {
+    const first = index - active.expansionIndex;
+    simNotationPlan.steps.slice(first, first + active.expansionLength).forEach((step, offset) => {
+      const move = document.createElement('span');
+      move.textContent = step.text;
+      if (offset === active.expansionIndex) {
+        move.className = 'notation-current';
+        move.setAttribute('aria-current', 'step');
+      }
+      simTriggerMoves.append(move);
+    });
+  }
   const backdrop = simEl('notation-highlights');
   backdrop.style.width = `${els.notation.clientWidth + 2}px`;
+  backdrop.style.height = `${els.notation.clientHeight + 2}px`;
+  backdrop.style.boxSizing = 'border-box';
   backdrop.replaceChildren();
   const ranges = simNotationPlan?.ranges || [{start:0, end:els.notation.value.length, mode:'CIF'}];
   for (const range of ranges) {
     const span = document.createElement('span');
     span.textContent = els.notation.value.slice(range.start,range.end);
+    if (simIsTrigger(range)) span.dataset.trigger = parseNotation(span.textContent, true).map(formatToken).join(' ');
     span.className = [range.mode === 'EIF' ? 'notation-eif' : '', active && range.start === active.start && range.end === active.end ? 'notation-current' : ''].filter(Boolean).join(' ');
     backdrop.append(span);
   }
@@ -300,25 +372,8 @@ simEl('sim-play').onclick = () => {
 simEl('sim-camera').onclick = () => {
   simResetCamera({yaw:0, pitch:0, zoom:1, basis:[[1,0,0],[0,1,0],[0,0,1]]});
 };
-{
-  const id = 'sim-speed';
-  const range = simEl(id + '-range'), input = simEl(id);
-  range.oninput = () => { input.value = range.value; };
-  input.onchange = () => {
-    input.value = String(simDuration(id, 600, 50, 1000));
-    range.value = input.value;
-  };
-}
 if (standaloneFto) {
-  const menu = simEl('fto-speed-menu');
-  const trigger = document.querySelector('.fto-speed-button');
-  simEl('sim-speed').value = '400';
-  menu.addEventListener('click', event => {
-    if (event.target.name !== 'fto-speed') return;
-    simEl('sim-speed').value = event.target.value;
-    menu.hidePopover();
-    trigger.focus();
-  });
+  ftoSpeedMenu = mountSimulatorSpeed(document.querySelector('.fto-stage'), simEl('sim-speed'));
   const desktop = matchMedia('(min-width: 760px)');
   const settings = document.querySelector('.fto-sim-settings');
   const arrange = () => { settings.open = desktop.matches; };

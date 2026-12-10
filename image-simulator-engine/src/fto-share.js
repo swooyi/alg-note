@@ -13,7 +13,7 @@ function captureSettingsShare({forPlaybackExport = false} = {}) {
       return [id, el.type === 'checkbox' ? el.checked : el.value];
     })),
     tab: ftoTabNames.find(name => simEl(`fto-tab-${name}`).getAttribute('aria-selected') === 'true'),
-    simulator: { faceSymbolSize: simEl('sim-face-symbol-size').valueAsNumber, index: simIndex, yaw: simYaw, pitch: simPitch, zoom: simZoom, basis: simViewBasis.map(v => [...v]) },
+    simulator: { markOrientation: simMarkOrientation.value, faceSymbolSize: simEl('sim-face-symbol-size').valueAsNumber, index: simIndex, yaw: simYaw, pitch: simPitch, zoom: simZoom, basis: simViewBasis.map(v => [...v]) },
     resolved: { displayedSources: state.displayedSources, simulatorSources: simSources }
   };
 }
@@ -60,6 +60,7 @@ function validateSettingsShare(data) {
   if (!Number.isFinite(speed) || speed < 50 || speed > 1000) fail();
   if (!ftoTabNames.includes(data.tab) || !['single', 'batch'].every(k => ['both', 'cif', 'eif'].includes(data.viewModes?.[k]))) fail();
   if (!sim || !Number.isInteger(sim.index) || sim.index < 0 || ![sim.yaw, sim.pitch, sim.zoom].every(Number.isFinite) || sim.zoom < 0.5 || sim.zoom > 2) fail();
+  if (sim.markOrientation !== undefined && !['front', 'surface'].includes(sim.markOrientation)) fail();
   if (sim.faceSymbolSize !== undefined && (!Number.isInteger(sim.faceSymbolSize) || sim.faceSymbolSize < 50 || sim.faceSymbolSize > 200)) fail();
   if (!Array.isArray(sim.basis) || sim.basis.length !== 3 || !sim.basis.every(v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) <= 1.001))) fail();
   let count = 0;
@@ -90,21 +91,22 @@ function restoreSettingsShare(data) {
   simViewBasis = sim.basis.map(v => [...v]);
   simIndex = sim.index;
   simRestoreState();
+  simMarkOrientation.value = data.simulator.markOrientation || 'front';
   setSimulatorFaceSymbolSize(data.simulator.faceSymbolSize ?? data.image.faceSymbolSize ?? 100);
   selectFtoTab(data.tab);
   simDraw();
 }
 function initSettingsShare() {
-  const status = simEl('share-status'), fallback = simEl('share-fallback');
-  const report = error => { status.textContent = `공유 실패: ${error.message}`; };
+  const fallback = simEl('share-fallback');
+  const report = error => { showGeneratorFeedback(`공유 실패: ${error.message}`); };
   const copy = async text => {
     fallback.hidden = true;
     try {
       await navigator.clipboard.writeText(text);
-      status.textContent = '복사했습니다.';
+      showGeneratorFeedback('복사했습니다.');
     } catch {
       fallback.value = text; fallback.hidden = false; fallback.focus(); fallback.select();
-      status.textContent = '아래 내용을 선택해 복사하세요 (Ctrl+C).';
+      showGeneratorFeedback('아래 내용을 선택해 복사하세요 (Ctrl+C).');
     }
   };
   simEl('share-link').onclick = async () => {
@@ -112,7 +114,6 @@ function initSettingsShare() {
       const url = new URL(location.href);
       url.hash = 'share=' + encodeSettingsShare(captureSettingsShare());
       await copy(url.href);
-      if (location.protocol === 'file:') status.textContent += ' 다른 기기에서는 JSON 저장·불러오기를 사용하세요.';
     } catch (error) { report(error); }
   };
   simEl('share-json').onclick = async () => {
@@ -126,7 +127,7 @@ function initSettingsShare() {
       const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
       link.href = url; link.download = `FTO_설정공유_${stamp}.json`; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      status.textContent = '설정 파일을 저장했습니다.';
+      showGeneratorFeedback('설정 파일을 저장했습니다.');
     } catch (error) { report(error); }
   };
   simEl('share-import').onclick = () => simEl('share-file').click();
@@ -136,7 +137,7 @@ function initSettingsShare() {
     try {
       if (file.size > 2000000) throw new Error('설정 파일은 2MB까지 불러올 수 있습니다.');
       restoreSettingsShare(JSON.parse(await file.text()));
-      status.textContent = '공유 설정을 불러왔습니다. 시뮬레이터는 정지 상태입니다.';
+      showGeneratorFeedback('공유 설정을 불러왔습니다. 시뮬레이터는 정지 상태입니다.');
     } catch (error) { report(error); }
     finally { event.target.value = ''; }
   };
@@ -144,7 +145,7 @@ function initSettingsShare() {
     if (!location.hash.startsWith('#share=')) return;
     try {
       restoreSettingsShare(decodeSettingsShare(location.hash.slice(7)));
-      status.textContent = '링크의 설정을 불러왔습니다. 시뮬레이터는 정지 상태입니다.';
+      showGeneratorFeedback('링크의 설정을 불러왔습니다. 시뮬레이터는 정지 상태입니다.');
     } catch (error) { report(error); }
   };
   window.addEventListener('hashchange', restoreLink);

@@ -15,7 +15,6 @@ let history = [JSON.stringify(state)];
 let historyIndex = 0;
 let historyGroupTimer = null;
 let activePresetName = "";
-let feedbackTimer = null;
 let directory = null;
 let batchItems = null;
 let saving = false;
@@ -26,10 +25,7 @@ let displayedSources = {};
 
 function status(message) {
   $("cube-status").textContent = message;
-  clearTimeout(feedbackTimer);
-  $("save-toast").textContent = message;
-  $("save-toast").hidden = false;
-  feedbackTimer = setTimeout(() => { $("save-toast").hidden = true; }, 3500);
+  showGeneratorFeedback(message);
 }
 function button(label, action) {
   const el = document.createElement("button");

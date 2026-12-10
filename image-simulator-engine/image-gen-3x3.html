@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="ko">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>NxNxN Image Generator</title><link rel="stylesheet" href="./src/cube-3x3.css" /><link rel="stylesheet" href="./src/generator-ui.css" />
-<link rel="stylesheet" href="./src/simulator-fto.css" /><link rel="stylesheet" href="./src/simulator-controls.css" /><link rel="stylesheet" href="./bridge.css" /></head>
+<link rel="stylesheet" href="./src/simulator-fto.css" /><link rel="stylesheet" href="./src/simulator-controls.css" /><link rel="stylesheet" href="./bridge.css" /><link rel="stylesheet" href="./src/speed-menu.css" />
+</head>
 <body class="generator-ui"><aside id="preset-panel" class="preset-drawer" popover="auto" aria-label="프리셋">
 <div class="preset-drawer-header"><h2>프리셋</h2><button type="button" popovertarget="preset-panel" popovertargetaction="hide" aria-label="프리셋 닫기">닫기</button></div>
 <div class="panel-body">
@@ -23,7 +24,6 @@
 <strong>설정 공유</strong>
 <div class="share-buttons"><button id="share-link" type="button">링크 복사</button><button id="share-json" type="button">AI용 정보 복사</button><button id="share-download" type="button">JSON 저장</button><button id="share-import" type="button">설정 불러오기</button></div>
 <input id="share-file" type="file" accept=".json,application/json" hidden />
-<span id="share-status" role="status" aria-live="polite">현재 크기의 이미지·시뮬레이터 설정을 공유합니다.</span>
 <textarea id="share-fallback" aria-label="복사할 공유 정보" readonly hidden></textarea>
 </section>
 <div id="notation-viewpoints" role="group" aria-label="시점 기호 입력"></div>

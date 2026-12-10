@@ -4173,7 +4173,7 @@ function handleCaseAction(event) {
   if (playAlgorithm) {
     const item = effectiveCases().find(item => item.id === playAlgorithm.closest(".case-card")?.dataset.caseId);
     const index = Number(playAlgorithm.dataset.algorithmIndex);
-    if (item && item.algorithms[index]) window.AlgNoteCasePlayer.open(item, item.algorithms[index], index, playAlgorithm, ["1l3t", "tcp"].includes(state.dataset.algset) ? "cif" : undefined, state.dataset.puzzle);
+    if (item && item.algorithms[index]) window.AlgNoteCasePlayer.open(item, item.algorithms[index], index, playAlgorithm, ["1l3t", "tcp", "lbt"].includes(state.dataset.algset) ? "cif" : undefined, state.dataset.puzzle);
     return;
   }
   if (event.target.closest(".close-detail-button")) {

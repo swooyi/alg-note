@@ -13603,6 +13603,7 @@
       "name": "Qs0",
       "group": "q-even",
       "algorithms": [
+        "U S Rs S' Rs'",
         "[U] {L,F} R U R' U' Rw R' U R U' Rw'"
       ],
       "scramble": "L' U' R B' BR' R BR R' B U R' L",
@@ -14197,7 +14198,8 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "25",
@@ -33347,10 +33349,8 @@
       "name": "Jl0",
       "group": "j-odd",
       "algorithms": [
-        "[U,D] {R,Br}\nR' U R / D' / R U' R' / D+ ABF\n(축회전은 LDt2 -- 깔끔한3선, L 내려간형)",
-        "[U] {R,BR} L R' U R D' R U' R' D L'",
-        "{L,F} U R' U' R BR' U Rw'",
-        "R U' R' U Rw U'"
+        "U H' / Rs S' Rs'",
+        "[U] {R,BR} L R' U R D' R U' R' D L'"
       ],
       "scramble": "R' B' R' BR' B L' B' BR B L' R' L' U'",
       "scrambles": [
@@ -33940,7 +33940,8 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "58",
@@ -42306,9 +42307,10 @@
       "name": "Lr0",
       "group": "l-odd",
       "algorithms": [
-        "U' D' {L,U} R U' R' / D / R' U R / D' B (왼손 중지로)",
+        "{Uo'} U' S' / Rs H' Rs'",
+        "U' D' {L,U} R U' R' / D / R' U R / D' B",
         "{R,BR} Rw' R U R' U' Rw BR Rw' U R U' R' Rw",
-        "R B'  /BR' R' BR B /R' U R / B' R B R'  (S나 Z 섞여있음)\n{Br,U} R L'  /U' R' U L / Blw' U R H'"
+        "{Br,U} R L'  /U' R' U L / Blw' U R H'"
       ],
       "scramble": "R B' R' B R' U' R B' BR' R BR B R'",
       "scrambles": [
@@ -42903,7 +42905,8 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "73",
@@ -45910,8 +45913,9 @@
       "name": "Ws0",
       "group": "w-even",
       "algorithms": [
-        "[U'] S U' / Hl {Uo} U S\n[U] S' U H U' {Uo'} S'",
-        "[U] {U,F} S' U H U' {U,BL} S'"
+        "[U'] S U' {Uo} H' U S",
+        "[U] {U,F} S' U H U' {U,BL} S'",
+        "[U] S' U H U' {Uo'} S'"
       ],
       "scramble": "L' B L B' U B' R B R' U' R' L R L' U'",
       "scrambles": [
@@ -46493,7 +46497,8 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "79",
@@ -57724,8 +57729,7 @@
       "name": "Bs-",
       "group": "b-even",
       "algorithms": [
-        "U' H / U' H / U' S",
-        "U' S {Uo'} U' S' U' S'",
+        "U' S U' {Uo'}  S' U' S'",
         "[U'] {U,BL} H' U' S' U' S'"
       ],
       "scramble": "B' R BR' R' B U R BR' R' B U' B' U'",
@@ -58312,13 +58316,15 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "99",
       "name": "Bc0",
       "group": "b-even",
       "algorithms": [
+        "U' S' U / R BR R' L / R BR' R' L'",
         "{Uo} U' S' / U' S' / U' S'",
         "[U'] {U,BR} S' U' S' U' S'"
       ],
@@ -58901,7 +58907,8 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "100",
@@ -59511,6 +59518,7 @@
       "name": "Bc-",
       "group": "b-even",
       "algorithms": [
+        "{Uo'} U' H' U' / Rs' H' Rs",
         "{Uo'} U S (U H) U S'",
         "[U] {U,BL} S U H U S'"
       ],
@@ -60093,7 +60101,8 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "102",
@@ -60692,8 +60701,8 @@
       "name": "Ba+",
       "group": "b-even",
       "algorithms": [
+        "U S' U / Rs S' Rs'",
         "U' S (U' H') U' S'",
-        "[U] S' U Rw R' L R' L' R' Rw2",
         "[U'] {U,F} H U' S U' H'",
         "[U'] {U,F} S U' H' U' S'"
       ],
@@ -61273,7 +61282,8 @@
             }
           }
         }
-      }
+      },
+      "algorithmNotes": {}
     },
     {
       "id": "104",
@@ -61281,6 +61291,7 @@
       "group": "b-even",
       "algorithms": [
         "[U'] {Uo} L R BR R' L' R / BR R'2 L / R2 BR R' L'",
+        "[U'] {R, BR} U R /D/ R'  U' R/ D/ R U R' /D/ R' U'",
         "[U] Br' R' U' / L R L' R' / U R Br",
         "[U] {BR,U} U' BLw' U' L R L' R' U BLw U"
       ],
@@ -72042,7 +72053,7 @@
       "name": "Za-",
       "group": "z-even",
       "algorithms": [
-        "U'{Uo'} S' / Tl0 캔슬",
+        "U' {Uo} R B' (BR' R' BR) B (R' U R)",
         "[U'] {BR,U} D / R' U R U'/ R D' R' U / R' U' R",
         "[U'] {B,BL} (R' U' R U) R' (Rw U' R' U) (Rw U R' U') Rw"
       ],

@@ -31,6 +31,7 @@ function initCubeCasePlayer() {
     return input;
   }
   const markings = toggle('player-markings', '스티커 마킹', 'showMarkings');
+  const syncMarkingSettings = mountPlayerMarkingSettings(markings, value => { state.markScale = value; cubeDraw(); });
   const symbols = toggle('player-symbols', '회전면 기호', 'faceSymbols');
   const backFaces = $('show-back-faces'), backDistance = $('back-face-distance');
   options.append(backFaces.closest('.sim-display-option'));
@@ -76,13 +77,14 @@ function initCubeCasePlayer() {
     cubeCameraMotion.cancel();
     loaded = false; cubePlaying = false; cubeAnimation = null;
     const playbackPreferences = data.playbackPreferences;
-    if (playbackPreferences?.speed != null) speedInput.value = speed.value = String(playbackPreferences.speed);
+    if (playbackPreferences?.speed != null) savePlaybackPreference('speed', speed.setValue(playbackPreferences.speed));
     formula.textContent = data.algorithm || '';
     setupText.textContent = data.scramble || '(setup 없음)';
     try {
       const image = data.imageState?.settings?.image || defaults;
       Object.assign(state, { outlines: {} }, JSON.parse(JSON.stringify(image)), { notation: data.algorithm, mode: 'setup', markingMode: false });
       cubeCaseSources = applyTokens(identityState(state.size), parseNotation(data.scramble || '', state.size), state.size);
+      cubeCaseMarkingTokens = parseNotation(data.scramble || '', state.size);
       cubeSteps = parseNotation(data.algorithm, state.size);
       // Replace separators with spaces to retain offsets in the displayed notation.
       const text = data.algorithm.replace(/[’′]/g, "'").replace(/[()/]/g, ' ');
@@ -99,6 +101,7 @@ function initCubeCasePlayer() {
       preferences.faceSymbols ??= Boolean(image.faceSymbols);
       markings.disabled = !Object.keys(state.outlines).length && !Object.values(state.stickerNames || {}).some(value => String(value).trim());
       markings.checked = !markings.disabled && preferences.showMarkings;
+      syncMarkingSettings();
       state.showMarkings = markings.checked;
       symbols.checked = state.faceSymbols = preferences.faceSymbols;
       preferences.showBackFaces ??= image.showBackFaces !== false;

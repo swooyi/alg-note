@@ -90,6 +90,9 @@
 }
 .bridge-toolbar h2 { margin: 0 4px; font-size: 13px; overflow-wrap: anywhere; }
 .bridge-image-actions { margin-left: auto; }
+.bridge-toolbar .bridge-image-actions :is(button, .bridge-file) { background: #fff3bf; border-color: #d7b44a; color: #624b0c; }
+.bridge-toolbar .bridge-image-actions :is(button, .bridge-file):hover { background: #ffe79a; }
+.bridge-toolbar .bridge-image-actions :is(button, .bridge-file):active { background: #ffdc73; border-color: #b38a22; }
 .bridge-toolbar .bridge-file { position: relative; }
 .bridge-toolbar .bridge-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .bridge-toolbar .bridge-file:focus-within { outline: 2px solid var(--ui-green); }

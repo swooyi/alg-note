@@ -89,7 +89,7 @@ function drawBatchCards() {
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.textContent = '복사';
-    copy.onclick = () => copyGeneratorPng(() => square1Png(screenSvg(item.state)), message => { $('batch-status').textContent = message; });
+    copy.onclick = () => copyGeneratorPng(() => square1Png(screenSvg(item.state)), message => { $('batch-status').textContent = message; showGeneratorFeedback(message); });
     const header = document.createElement('div');
     header.className = 'panel-heading';
     header.append(heading, copy);
@@ -160,7 +160,7 @@ function step(direction) {
   if (animation || simIndex+direction < 0 || simIndex+direction > limit()) return;
   const moveIndex = direction > 0 ? simIndex : simIndex-1, original = moves[moveIndex];
   const move = direction > 0 ? original : original.type === 'slash' ? { type: 'slash', direction: -1 } : { type: 'turn', top: -original.top, bottom: -original.bottom };
-  animation = { move, moveIndex, target: simIndex+direction, elapsed: 0, last: null, progress: 0, duration: duration(), paused: false };
+  animation = { move, moveIndex, target: simIndex+direction, elapsed: 0, last: null, progress: 0, duration: playing ? duration() : 600, paused: false };
   renderSim(); frame = requestAnimationFrame(tick);
 }
 function filename(raw, extension) {
@@ -210,7 +210,7 @@ function parseBatches() {
 }
 function renderBatches() {
   try { batches = parseBatches(); $('batch-status').textContent = `${batches.length}개 이미지 준비 완료`; }
-  catch (error) { batches = []; $('batch-status').textContent = error.message; }
+  catch (error) { batches = []; $('batch-status').textContent = error.message; showGeneratorFeedback(error.message); }
   drawBatchCards();
 }
 function invalidateBatches() { batches = []; drawBatchCards(); $('batch-status').textContent = ''; }
@@ -225,8 +225,8 @@ async function saveImages(format, batch = false) {
   const items = batch ? [...batches] : [{ state: selectedState(), name: $('filename').value }];
   try {
     for (const item of items) await save(item.state, item.name, format);
-    $(batch ? 'batch-status' : 'save-status').textContent = `${items.length}개 ${format.toUpperCase()} 저장 요청 완료`;
-  } catch (error) { $(batch ? 'batch-status' : 'save-status').textContent = error.message; }
+    $(batch ? 'batch-status' : 'save-status').textContent = `${items.length}개 ${format.toUpperCase()} 저장 요청 완료`; showGeneratorFeedback(`${items.length}개 ${format.toUpperCase()} 저장 요청 완료`);
+  } catch (error) { $(batch ? 'batch-status' : 'save-status').textContent = error.message; showGeneratorFeedback(error.message); }
   finally {
     saving = false; saveButtons.forEach(id => $(id).disabled = false);
     $('copy-png').disabled = $('save-svg').disabled = $('save-png').disabled = !valid;
@@ -319,7 +319,7 @@ $('notation').oninput = renderInput;
 $('input-mode').onchange = () => { renderInput(); invalidateBatches(); };
 $('clear-notation').onclick = () => { $('notation').value = ''; renderInput(); $('notation').focus(); };
 $('save-svg').onclick = () => saveImages('svg');
-$('copy-png').onclick = () => copyGeneratorPng(() => square1Png(screenSvg(selectedState())), message => { $('save-status').textContent = message; });
+$('copy-png').onclick = () => copyGeneratorPng(() => square1Png(screenSvg(selectedState())), message => { $('save-status').textContent = message; showGeneratorFeedback(message); });
 $('save-png').onclick = () => saveImages('png');
 $('preview-batch').onclick = renderBatches;
 $('batch-json').oninput = invalidateBatches;
@@ -330,7 +330,9 @@ $('sim-prev').onclick = () => { playing = false; step(-1); };
 $('sim-next').onclick = () => { playing = false; step(1); };
 $('sim-end').onclick = () => seek(limit());
 $('sim-seek').oninput = () => seek(Number($('sim-seek').value));
-$('sim-speed').onchange = () => { $('sim-speed').value = String(duration()); };
+const speedStage = document.createElement('div');
+$('sim-view').before(speedStage); speedStage.append($('sim-view'));
+mountSimulatorSpeed(speedStage, $('sim-speed'));
 $('sim-play').onclick = () => {
   if (animation && !animation.paused || playing) { pausePlayback(); return; }
   playing = true;

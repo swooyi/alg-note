@@ -2,7 +2,30 @@
 (function runEngine(exportShell) {
 'use strict';
 const sharedPalette = { 흰색: "#ffffff", 노랑: "#fff100", 빨강: "#ff0d00", 주황: "#ff981c", 파랑: "#1265ff", 초록: "#67e000", 회색: "#898888", 보라: "#643d94", 다크블랙: "#424242" };
-async function copyGeneratorPng(makePng, notify) {
+let generatorFeedbackTimer;
+let generatorFeedbackHideTimer;
+function showGeneratorFeedback(message) {
+  let popup = document.getElementById('generator-feedback');
+  if (!popup) {
+    popup = document.createElement('div');
+    popup.id = 'generator-feedback';
+    popup.setAttribute('role', 'status');
+    popup.setAttribute('aria-live', 'polite');
+    document.body.append(popup);
+  }
+  clearTimeout(generatorFeedbackTimer);
+  clearTimeout(generatorFeedbackHideTimer);
+  popup.textContent = message;
+  popup.hidden = false;
+  void popup.offsetWidth;
+  popup.classList.add('visible');
+  generatorFeedbackTimer = setTimeout(() => {
+    popup.classList.remove('visible');
+    generatorFeedbackHideTimer = setTimeout(() => { popup.hidden = true; }, 200);
+  }, 2200);
+}
+window.showGeneratorFeedback = showGeneratorFeedback;
+async function copyGeneratorPng(makePng, notify = showGeneratorFeedback) {
   if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
     notify("이 환경에서는 이미지 복사를 지원하지 않습니다. PNG 저장을 이용하세요.");
     return;
@@ -224,9 +247,74 @@ function initSimulatorDisplayOptions(prefix, redraw) {
     for (const panel of options.querySelectorAll(":popover-open")) panel.hidePopover();
     imageSize.closest("label").hidden = tab === "simulator";
     simSize.closest("label").hidden = tab !== "simulator";
+    byId("mark-orientation-option").hidden = tab !== "simulator";
     if (tab === "simulator") toolbar.after(options);
     else byId(prefix ? tab + "-view" : tab + "-view-mode").append(options);
   };
+}
+
+function mountSimulatorSpeed(stage, input, save = () => {}) {
+  const values = [200, 400, 600, 800];
+  const trigger = document.createElement('button');
+  trigger.type = 'button'; trigger.className = 'sim-speed-button';
+  trigger.textContent = '배속 ▾';
+  trigger.setAttribute('aria-haspopup', 'menu');
+  trigger.setAttribute('aria-expanded', 'false');
+  const menu = document.createElement('div');
+  menu.id = input.id + '-menu'; menu.className = 'sim-speed-menu'; menu.popover = 'auto';
+  menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', '자동재생 회전 시간');
+  trigger.setAttribute('aria-controls', menu.id);
+  trigger.popoverTargetElement = menu;
+  const buttons = values.map(ms => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.setAttribute('role', 'menuitemradio');
+    button.textContent = ms + ' ms'; button.tabIndex = -1;
+    button.onclick = () => {
+      setValue(ms); save('speed', ms); menu.hidePopover(); trigger.focus();
+    };
+    menu.append(button); return button;
+  });
+  function setValue(value) {
+    const number = Number(value);
+    const nearest = Number.isFinite(number) ? values.reduce((a, b) => Math.abs(a-number) <= Math.abs(b-number) ? a : b) : 400;
+    input.value = String(nearest);
+    buttons.forEach((button, index) => button.setAttribute('aria-checked', String(values[index] === nearest)));
+    return nearest;
+  }
+  function position() {
+    const rect = trigger.getBoundingClientRect();
+    const width = menu.offsetWidth, height = menu.offsetHeight;
+    menu.style.left = Math.max(4, Math.min(innerWidth-width-4, rect.right-width)) + 'px';
+    menu.style.top = Math.max(4, Math.min(innerHeight-height-4, rect.bottom+4)) + 'px';
+  }
+  menu.addEventListener('toggle', () => {
+    const open = menu.matches(':popover-open');
+    trigger.setAttribute('aria-expanded', String(open));
+    if (open) { position(); buttons[values.indexOf(Number(input.value))].focus(); }
+  });
+  trigger.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault(); menu.showPopover();
+    }
+  });
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault(); event.stopPropagation(); menu.hidePopover(); trigger.focus(); return;
+    }
+    const index = buttons.indexOf(document.activeElement);
+    const next = {ArrowDown:(index+1)%4, ArrowUp:(index+3)%4, Home:0, End:3}[event.key];
+    if (next != null) { event.preventDefault(); event.stopPropagation(); buttons[next].focus(); }
+    if (event.key === 'Tab') menu.hidePopover();
+  });
+  window.addEventListener('resize', () => { if (menu.matches(':popover-open')) position(); });
+  document.addEventListener('scroll', () => { if (menu.matches(':popover-open')) position(); }, true);
+  input.closest('label').hidden = true;
+  const range = document.getElementById(input.id + '-range');
+  if (range) range.hidden = true;
+  input.onchange = () => setValue(input.value);
+  stage.classList.add('sim-speed-stage'); stage.append(trigger, menu);
+  setValue(400);
+  return {setValue};
 }
 
 // Camera-only animation; puzzle state and algorithm playback are independent.
@@ -660,7 +748,7 @@ function drawBatchCards() {
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.textContent = '복사';
-    copy.onclick = () => copyGeneratorPng(() => square1Png(screenSvg(item.state)), message => { $('batch-status').textContent = message; });
+    copy.onclick = () => copyGeneratorPng(() => square1Png(screenSvg(item.state)), message => { $('batch-status').textContent = message; showGeneratorFeedback(message); });
     const header = document.createElement('div');
     header.className = 'panel-heading';
     header.append(heading, copy);
@@ -731,7 +819,7 @@ function step(direction) {
   if (animation || simIndex+direction < 0 || simIndex+direction > limit()) return;
   const moveIndex = direction > 0 ? simIndex : simIndex-1, original = moves[moveIndex];
   const move = direction > 0 ? original : original.type === 'slash' ? { type: 'slash', direction: -1 } : { type: 'turn', top: -original.top, bottom: -original.bottom };
-  animation = { move, moveIndex, target: simIndex+direction, elapsed: 0, last: null, progress: 0, duration: duration(), paused: false };
+  animation = { move, moveIndex, target: simIndex+direction, elapsed: 0, last: null, progress: 0, duration: playing ? duration() : 600, paused: false };
   renderSim(); frame = requestAnimationFrame(tick);
 }
 function filename(raw, extension) {
@@ -781,7 +869,7 @@ function parseBatches() {
 }
 function renderBatches() {
   try { batches = parseBatches(); $('batch-status').textContent = `${batches.length}개 이미지 준비 완료`; }
-  catch (error) { batches = []; $('batch-status').textContent = error.message; }
+  catch (error) { batches = []; $('batch-status').textContent = error.message; showGeneratorFeedback(error.message); }
   drawBatchCards();
 }
 function invalidateBatches() { batches = []; drawBatchCards(); $('batch-status').textContent = ''; }
@@ -796,8 +884,8 @@ async function saveImages(format, batch = false) {
   const items = batch ? [...batches] : [{ state: selectedState(), name: $('filename').value }];
   try {
     for (const item of items) await save(item.state, item.name, format);
-    $(batch ? 'batch-status' : 'save-status').textContent = `${items.length}개 ${format.toUpperCase()} 저장 요청 완료`;
-  } catch (error) { $(batch ? 'batch-status' : 'save-status').textContent = error.message; }
+    $(batch ? 'batch-status' : 'save-status').textContent = `${items.length}개 ${format.toUpperCase()} 저장 요청 완료`; showGeneratorFeedback(`${items.length}개 ${format.toUpperCase()} 저장 요청 완료`);
+  } catch (error) { $(batch ? 'batch-status' : 'save-status').textContent = error.message; showGeneratorFeedback(error.message); }
   finally {
     saving = false; saveButtons.forEach(id => $(id).disabled = false);
     $('copy-png').disabled = $('save-svg').disabled = $('save-png').disabled = !valid;
@@ -890,7 +978,7 @@ $('notation').oninput = renderInput;
 $('input-mode').onchange = () => { renderInput(); invalidateBatches(); };
 $('clear-notation').onclick = () => { $('notation').value = ''; renderInput(); $('notation').focus(); };
 $('save-svg').onclick = () => saveImages('svg');
-$('copy-png').onclick = () => copyGeneratorPng(() => square1Png(screenSvg(selectedState())), message => { $('save-status').textContent = message; });
+$('copy-png').onclick = () => copyGeneratorPng(() => square1Png(screenSvg(selectedState())), message => { $('save-status').textContent = message; showGeneratorFeedback(message); });
 $('save-png').onclick = () => saveImages('png');
 $('preview-batch').onclick = renderBatches;
 $('batch-json').oninput = invalidateBatches;
@@ -901,7 +989,9 @@ $('sim-prev').onclick = () => { playing = false; step(-1); };
 $('sim-next').onclick = () => { playing = false; step(1); };
 $('sim-end').onclick = () => seek(limit());
 $('sim-seek').oninput = () => seek(Number($('sim-seek').value));
-$('sim-speed').onchange = () => { $('sim-speed').value = String(duration()); };
+const speedStage = document.createElement('div');
+$('sim-view').before(speedStage); speedStage.append($('sim-view'));
+mountSimulatorSpeed(speedStage, $('sim-speed'));
 $('sim-play').onclick = () => {
   if (animation && !animation.paused || playing) { pausePlayback(); return; }
   playing = true;
@@ -1089,14 +1179,15 @@ function initSimulatorExport(stepCount) {
   const surface = simulatorSurface(document);
   const panel = surface.closest('section');
   const controls = panel.querySelector('.sim-playback-controls');
-  if (!surface.closest('.fto-stage')) surface.after(controls);
+  if (!surface.closest('.fto-stage')) (surface.closest('.sim-speed-stage') || surface).after(controls);
   const speed = panel.querySelector('input[id$="sim-speed"]');
   const saved = document.getElementById('saved-simulator');
   if (saved) {
     window.addEventListener('load', () => {
       const data = JSON.parse(saved.textContent);
       window.AlgNoteImageEngine.restore(data.snapshot);
-      if (!surface.closest('.fto-stage')) speed.value = data.speed;
+      speed.value = data.speed;
+      speed.dispatchEvent(new Event('change'));
       document.body.append(panel);
       for (const child of document.body.children) if (child !== panel) child.style.display = 'none';
       panel.querySelector('.sim-paint-toggle')?.setAttribute('hidden','');
@@ -1144,7 +1235,7 @@ function initSimulatorExport(stepCount) {
           status.textContent = format.toUpperCase() + ' 파일을 저장했습니다.';
         }
       } catch (error) { status.textContent = error.message; }
-      finally { busy = false; }
+      finally { busy = false; showGeneratorFeedback(status.textContent); status.textContent = ""; }
     };
   }
   document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
@@ -1152,4 +1243,4 @@ function initSimulatorExport(stepCount) {
 }
 
 initSimulatorExport(() => valid && limit());
-})("<!doctype html>\n<html lang=\"ko\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Square-1 이미지 · 시뮬레이터</title>\n  <style>:root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#202924;background:#f3f5f2}\r\n*{box-sizing:border-box}\r\nbody{margin:0}\r\nbutton,input,select,textarea{font:inherit}\r\nbutton,select,input,textarea{border:1px solid #aeb8b1;border-radius:6px;padding:8px 10px;background:#fff;color:inherit}\r\nbutton{cursor:pointer;background:#edf3f9;color:#25496b;font-size:12px;font-weight:650;min-height:34px}\r\nbutton:hover:not(:disabled){background:#dceaf7}\r\nbutton:disabled{opacity:.45;cursor:default}\r\nbutton:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #315f4b;outline-offset:2px}\r\nbutton.primary,button[aria-selected=\"true\"]{background:#253d68;color:#fff;border-color:#253d68}\r\nbutton.primary:hover:not(:disabled){background:#304e81}\r\n[hidden]{display:none!important}\r\n.app{width:min(1480px,100%);margin:auto;padding:20px;display:grid;gap:14px}\r\n.app-header,.input-panel,.panel{border:1px solid #dce2dd;border-radius:12px;background:#fff}\r\n.app-header{display:flex;align-items:center;gap:16px;padding:14px 16px}\r\n.app-header a{padding:7px 10px;border:1px solid #c8cec9;border-radius:6px;color:#315f4b;text-decoration:none;font-size:12px;font-weight:700}\r\n.app-header h1{margin:0;font-size:20px}\r\n.input-panel{display:grid;grid-template-columns:220px minmax(0,1fr) auto;align-items:end;gap:10px;padding:14px}\r\n.input-panel label,.settings label{display:grid;gap:6px;font-size:12px;font-weight:700}\r\n.notation-label{min-width:0}\r\n.input-panel textarea{width:100%;min-height:75px;resize:vertical;line-height:1.5}\r\n.input-hint,.error,#batch-status{margin:0;font-size:12px;line-height:1.6;overflow-wrap:anywhere}\r\n.input-hint{color:#5a6860}\r\n.error{grid-column:1/-1;color:#b42318}\r\n.input-panel>.input-hint{grid-column:1/-1}\r\n.tabs{display:flex;gap:8px;flex-wrap:wrap}\r\n.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;align-items:start}\r\n.settings,.workspaces{display:grid;gap:14px;min-width:0}\r\n.panel{padding:16px;min-width:0}\r\n.panel h2{margin:0 0 12px;font-size:17px}\r\n.panel-heading{display:flex;align-items:center;gap:8px}\r\n.panel-heading h2{flex:1}\r\n.color-grid{display:grid;grid-template-columns:repeat(3,minmax(0, 1fr));gap:4px;margin-bottom:12px}\r\n.color-grid label{display:flex;align-items:center;justify-content:space-between;gap:8px}\r\n.color-grid input{width:52px;height:34px;padding:3px}\r\n.settings .panel{display:grid;gap:9px}\r\n.settings .panel h2{margin:0}\r\n.help p{margin:0;font-size:12px;line-height:1.6}\r\n.puzzle-view{min-height:220px;display:grid;place-items:center;overflow:auto;background:#fbfcf9;border-radius:8px}\r\n.puzzle-view svg{display:block;width:min(100%,800px);height:auto}\r\n.puzzle-view svg{max-height:620px}\r\n.interactive{touch-action:none;cursor:grab;user-select:none}\r\n.interactive:active{cursor:grabbing}\r\nbutton[aria-pressed=\"true\"],.move-list button.current{background:#253d68;color:#fff;border-color:#253d68}\r\n.view-controls{margin:0}\r\n#sim-seek{width:100%;padding:0}\r\n.move-list{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}\r\n.move-list .invalid-move{border-color:#b42318;color:#b42318;opacity:1}\r\n.button-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}\r\n.speed-label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}\r\n.speed-label input{width:90px}\r\n.workspaces textarea{width:100%;line-height:1.5}\r\n.workspaces code{font-family:ui-monospace,Consolas,monospace}\r\n#batch-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;margin-top:12px}\r\n#batch-list article{border:1px solid #dce2dd;border-radius:8px;overflow:hidden}\r\n#batch-list article h3{padding:8px;margin:0;font-size:13px}\r\n#batch-list svg{display:block;width:100%;height:auto}\r\n@media(max-width:800px){.layout{grid-template-columns:1fr}\r\n.input-panel{grid-template-columns:1fr}\r\n.input-panel>*{grid-column:1}\r\n.app{padding:12px}\r\n.app-header{flex-wrap:wrap}\r\n}\r\n\r\n\r\n#generator-input-panel[hidden], #generator-navigation[hidden] { display: none; }\r\n\r\n#sq-palette,.custom-palette-row { display:grid; gap:4px; grid-template-columns:repeat(6,minmax(0, 1fr)); }\r\n.custom-palette-row { grid-template-columns:repeat(6,minmax(0, 1fr)); }\r\n#sq-palette button,.custom-palette-row button { min-width:0; min-height:26px; padding:2px; overflow:hidden; }\r\n#sq-palette [aria-pressed=true],.custom-palette-row [aria-pressed=true] { outline:2px solid #223b62; }\r\n.custom-palette-heading { display:flex; align-items:center; justify-content:space-between; margin:8px 0; }\r\n\r\n.palette-toolbar { margin-bottom:4px; }\r\n.panel:has(#sq-palette) button { min-height:26px; padding:2px 6px; }\r\n</style>\n  <style>.sim-playback-controls button {\n  display: inline-grid;\n  place-items: center;\n  width: 44px;\n  min-width: 44px;\n  height: 40px;\n  padding: 6px;\n}\n.sim-playback-controls button svg { display: block; width: 26px; height: 26px; }\n.sim-playback-controls button .pause-icon,\n.sim-playback-controls button[data-playing=\"true\"] .play-icon { display: none; }\n.sim-playback-controls button[data-playing=\"true\"] .pause-icon { display: block; }\n.sim-playback-controls:has(.sim-export) { display: flex; flex-wrap: wrap; align-items: center; }\n:is(.app,.cube-app):has(.sim-panel:not([hidden]) .sim-export) { grid-template-columns: minmax(0, 1fr); }\n.sim-export { position: relative; margin-inline-start: auto; }\n.sim-playback-controls .sim-export summary { cursor: pointer; padding: 8px; list-style: none; }\n.sim-export[open] > div { position: absolute; right: 0; z-index: 5; width: max-content; padding: 5px; background: white; border: 1px solid #c8c8c0; border-radius: 6px; box-shadow: 0 4px 12px #0002; }\n.sim-playback-controls .sim-export button { display: block; width: 100%; height: auto; text-align: left; }\n.sim-export-status:empty { display: none; }\r\n</style>\n  \n</head>\n<body>\n<main class=\"app\">\n  <header class=\"app-header\">\n    <a href=\"./index.html\">← 생성기 선택</a>\n    <h1>Square-1 · 이미지 &amp; 시뮬레이터</h1>\n  </header>\n  <section class=\"input-panel\" aria-label=\"공통 회전 입력\">\n    <label>입력 모드<select id=\"input-mode\"><option value=\"setup\">Setup · 그대로 회전</option><option value=\"alg\">Alg · 역회전으로 케이스 생성</option></select></label>\n    <label class=\"notation-label\">회전기호<textarea id=\"notation\" rows=\"3\" spellcheck=\"false\" placeholder=\"예: -10/61/3-2 또는 (-1,0) / (6,1) / (3,-2)\"></textarea></label>\n    <button id=\"clear-notation\" type=\"button\">입력 지우기</button>\n    <p id=\"normalized\" class=\"input-hint\" aria-live=\"polite\"></p>\n    <p id=\"notation-error\" class=\"error\" role=\"alert\" hidden></p>\n  </section>\n  <nav class=\"tabs\" role=\"tablist\" aria-label=\"Square-1 작업 선택\">\n    <button id=\"tab-single\" type=\"button\" role=\"tab\" aria-selected=\"true\" aria-controls=\"single-panel\">한 개 생성</button>\n    <button id=\"tab-batch\" type=\"button\" role=\"tab\" aria-selected=\"false\" aria-controls=\"batch-panel\" tabindex=\"-1\">여러 개 생성</button>\n    <button id=\"tab-simulator\" type=\"button\" role=\"tab\" aria-selected=\"false\" aria-controls=\"simulator-panel\" tabindex=\"-1\">시뮬레이터</button>\n  </nav>\n  <div id=\"view-controls\" class=\"button-row view-controls\" role=\"group\" aria-label=\"이미지 보기 방식\">\n    <button type=\"button\" data-view=\"3d\" aria-pressed=\"true\">3D</button>\n    <button type=\"button\" data-view=\"vertical\" aria-pressed=\"false\">평면 세로</button>\n    <button type=\"button\" data-view=\"horizontal\" aria-pressed=\"false\">평면 가로</button>\n    <button id=\"preview-camera-reset\" type=\"button\">3D 시점 초기화</button>\n  </div>\n  <div class=\"layout\">\n    <aside class=\"settings\">\n      <section class=\"panel\"><h2>커스텀 설정</h2><div class=\"palette-toolbar\"><button type=\"button\" class=\"palette-toggle\" aria-controls=\"palette-options\" aria-expanded=\"true\">팔레트</button></div>\n<div id=\"palette-options\"><div id=\"sq-palette\"></div></div><h3>면 전체 칠하기</h3><div class=\"color-grid\" id=\"color-grid\"></div><button id=\"reset-colors\" type=\"button\">기본 색상 복원</button></section>\n      <section class=\"panel\"><h2>저장 설정</h2><label>파일명<input id=\"filename\" type=\"text\" value=\"square1\" maxlength=\"80\" /></label><p class=\"input-hint\">SVG·PNG는 브라우저 다운로드 폴더에 저장됩니다.</p></section>\n      <section class=\"panel help\"><h2>입력 안내</h2><p>괄호와 쉼표를 생략할 수 있습니다. 각 좌표는 한 자리 숫자(-5~6)이며 <code>-10/61/3-2</code>는 <code>(-1,0) / (6,1) / (3,-2)</code>입니다.</p><p><code>/</code>는 조각 경계가 맞을 때만 실행됩니다.</p></section>\n    </aside>\n    <div class=\"workspaces\">\n      <section id=\"single-panel\" class=\"panel\" role=\"tabpanel\" aria-labelledby=\"tab-single\">\n        <div class=\"panel-heading\"><h2>이미지 미리보기</h2><button id=\"save-svg\" type=\"button\">SVG</button><button id=\"save-png\" type=\"button\" class=\"primary\">PNG</button><button id=\"copy-png\" type=\"button\">복사</button></div>\n        <div id=\"single-view\" class=\"puzzle-view\"></div>\n        <p id=\"save-status\" class=\"input-hint\" role=\"status\" aria-live=\"polite\"></p>\n      </section>\n      <section id=\"batch-panel\" class=\"panel\" role=\"tabpanel\" aria-labelledby=\"tab-batch\" hidden>\n        <h2>여러 이미지 생성</h2>\n        <p class=\"input-hint\">JSON 배열: <code>[{\"filename\":\"case-01\",\"scramble\":\"(1,0)/(-1,0)\"}]</code></p>\n        <textarea id=\"batch-json\" rows=\"8\" spellcheck=\"false\" aria-label=\"여러 이미지 JSON\"></textarea>\n        <div class=\"button-row\"><button id=\"preview-batch\" type=\"button\">미리보기</button><button id=\"save-batch-svg\" type=\"button\">모두 SVG 저장</button><button id=\"save-batch-png\" type=\"button\" class=\"primary\">모두 PNG 저장</button></div>\n        <p id=\"batch-status\" role=\"status\" aria-live=\"polite\"></p><div id=\"batch-list\"></div>\n      </section>\n      <section id=\"simulator-panel\" class=\"panel\" role=\"tabpanel\" aria-labelledby=\"tab-simulator\" hidden>\n        <h2>Square-1 3D 시뮬레이터</h2>\n        <div class=\"button-row sim-playback-controls\" role=\"group\" aria-label=\"시뮬레이터 재생\">\n          <button id=\"sim-start\" type=\"button\" aria-label=\"처음\" title=\"처음\"><svg viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M5 7h4v34H5zM10 24 27 7v34zm17 0L44 7v34z\" /></svg></button>\n          <button id=\"sim-prev\" type=\"button\" aria-label=\"이전 수\" title=\"이전 수\"><svg viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M20 5 4 21l16 15v-9c14-2 22 6 22 17 5-15-2-29-22-30z\" /></svg></button>\n          <button id=\"sim-play\" type=\"button\" aria-label=\"자동 재생\" title=\"자동 재생\"><svg viewBox=\"0 0 48 48\" class=\"play-icon\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M9 5v38l34-19z\" /></svg><svg viewBox=\"0 0 48 48\" class=\"pause-icon\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M9 6h11v36H9zm19 0h11v36H28z\" /></svg></button>\n          <button id=\"sim-next\" type=\"button\" aria-label=\"다음 수\" title=\"다음 수\"><svg viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"m28 5 16 16-16 15v-9C14 25 6 33 6 44 1 29 8 15 28 14z\" /></svg></button>\n          <button id=\"sim-end\" type=\"button\" aria-label=\"마지막\" title=\"마지막\"><svg viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M39 7h4v34h-4zM38 24 21 7v34zm-17 0L4 7v34z\" /></svg></button><span id=\"sim-progress\" role=\"status\" aria-live=\"polite\"></span></div>\n        <div class=\"button-row\"><label class=\"speed-label\">회전 시간(ms)<input id=\"sim-speed\" type=\"number\" min=\"100\" max=\"3000\" step=\"100\" value=\"600\" /></label><button id=\"sim-camera-reset\" type=\"button\">3D 시점 초기화</button></div>\n        <input id=\"sim-seek\" type=\"range\" min=\"0\" max=\"0\" value=\"0\" step=\"1\" aria-label=\"재생 단계 선택\" />\n        <div id=\"sim-moves\" class=\"move-list\" aria-label=\"공식 단계\"></div>\n        <div id=\"sim-view\" class=\"puzzle-view\"></div>\n        <p class=\"input-hint\">드래그하여 시점을 회전하고 휠로 확대·축소할 수 있습니다.</p>\n      </section>\n    </div>\n  </div>\n</main>\n\n\n\n\n\n\n\n</body>\n</html>\n");
+})("<!doctype html>\r\n<html lang=\"ko\">\r\n<head>\r\n  <meta charset=\"utf-8\" />\r\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\r\n  <title>Square-1 이미지 · 시뮬레이터</title>\r\n  <style>:root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#202924;background:#f3f5f2}\r\n*{box-sizing:border-box}\r\nbody{margin:0}\r\nbutton,input,select,textarea{font:inherit}\r\nbutton,select,input,textarea{border:1px solid #aeb8b1;border-radius:6px;padding:8px 10px;background:#fff;color:inherit}\r\nbutton{cursor:pointer;background:#edf3f9;color:#25496b;font-size:12px;font-weight:650;min-height:34px}\r\nbutton:hover:not(:disabled){background:#dceaf7}\r\nbutton:disabled{opacity:.45;cursor:default}\r\nbutton:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #315f4b;outline-offset:2px}\r\nbutton.primary,button[aria-selected=\"true\"]{background:#253d68;color:#fff;border-color:#253d68}\r\nbutton.primary:hover:not(:disabled){background:#304e81}\r\n[hidden]{display:none!important}\r\n.app{width:min(1480px,100%);margin:auto;padding:20px;display:grid;gap:14px}\r\n.app-header,.input-panel,.panel{border:1px solid #dce2dd;border-radius:12px;background:#fff}\r\n.app-header{display:flex;align-items:center;gap:16px;padding:14px 16px}\r\n.app-header a{padding:7px 10px;border:1px solid #c8cec9;border-radius:6px;color:#315f4b;text-decoration:none;font-size:12px;font-weight:700}\r\n.app-header h1{margin:0;font-size:20px}\r\n.input-panel{display:grid;grid-template-columns:220px minmax(0,1fr) auto;align-items:end;gap:10px;padding:14px}\r\n.input-panel label,.settings label{display:grid;gap:6px;font-size:12px;font-weight:700}\r\n.notation-label{min-width:0}\r\n.input-panel textarea{width:100%;min-height:75px;resize:vertical;line-height:1.5}\r\n.input-hint,.error,#batch-status{margin:0;font-size:12px;line-height:1.6;overflow-wrap:anywhere}\r\n.input-hint{color:#5a6860}\r\n.error{grid-column:1/-1;color:#b42318}\r\n.input-panel>.input-hint{grid-column:1/-1}\r\n.tabs{display:flex;gap:8px;flex-wrap:wrap}\r\n.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;align-items:start}\r\n.settings,.workspaces{display:grid;gap:14px;min-width:0}\r\n.panel{padding:16px;min-width:0}\r\n.panel h2{margin:0 0 12px;font-size:17px}\r\n.panel-heading{display:flex;align-items:center;gap:8px}\r\n.panel-heading h2{flex:1}\r\n.color-grid{display:grid;grid-template-columns:repeat(3,minmax(0, 1fr));gap:4px;margin-bottom:12px}\r\n.color-grid label{display:flex;align-items:center;justify-content:space-between;gap:8px}\r\n.color-grid input{width:52px;height:34px;padding:3px}\r\n.settings .panel{display:grid;gap:9px}\r\n.settings .panel h2{margin:0}\r\n.help p{margin:0;font-size:12px;line-height:1.6}\r\n.puzzle-view{min-height:220px;display:grid;place-items:center;overflow:auto;background:#fbfcf9;border-radius:8px}\r\n.puzzle-view svg{display:block;width:min(100%,800px);height:auto}\r\n.puzzle-view svg{max-height:620px}\r\n.interactive{touch-action:none;cursor:grab;user-select:none}\r\n.interactive:active{cursor:grabbing}\r\nbutton[aria-pressed=\"true\"],.move-list button.current{background:#253d68;color:#fff;border-color:#253d68}\r\n.view-controls{margin:0}\r\n#sim-seek{width:100%;padding:0}\r\n.move-list{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}\r\n.move-list .invalid-move{border-color:#b42318;color:#b42318;opacity:1}\r\n.button-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}\r\n.speed-label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}\r\n.speed-label input{width:90px}\r\n.workspaces textarea{width:100%;line-height:1.5}\r\n.workspaces code{font-family:ui-monospace,Consolas,monospace}\r\n#batch-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;margin-top:12px}\r\n#batch-list article{border:1px solid #dce2dd;border-radius:8px;overflow:hidden}\r\n#batch-list article h3{padding:8px;margin:0;font-size:13px}\r\n#batch-list svg{display:block;width:100%;height:auto}\r\n@media(max-width:800px){.layout{grid-template-columns:1fr}\r\n.input-panel{grid-template-columns:1fr}\r\n.input-panel>*{grid-column:1}\r\n.app{padding:12px}\r\n.app-header{flex-wrap:wrap}\r\n}\r\n\r\n\r\n#generator-input-panel[hidden], #generator-navigation[hidden] { display: none; }\r\n\r\n#sq-palette,.custom-palette-row { display:grid; gap:4px; grid-template-columns:repeat(6,minmax(0, 1fr)); }\r\n.custom-palette-row { grid-template-columns:repeat(6,minmax(0, 1fr)); }\r\n#sq-palette button,.custom-palette-row button { min-width:0; min-height:26px; padding:2px; overflow:hidden; }\r\n#sq-palette [aria-pressed=true],.custom-palette-row [aria-pressed=true] { outline:2px solid #223b62; }\r\n.custom-palette-heading { display:flex; align-items:center; justify-content:space-between; margin:8px 0; }\r\n\r\n.palette-toolbar { margin-bottom:4px; }\r\n.panel:has(#sq-palette) button { min-height:26px; padding:2px 6px; }\r\n</style>\r\n  <style>.sim-playback-controls button {\n  display: inline-grid;\n  place-items: center;\n  width: 44px;\n  min-width: 44px;\n  height: 40px;\n  padding: 6px;\n}\n.sim-playback-controls button svg { display: block; width: 26px; height: 26px; }\n.sim-playback-controls button .pause-icon,\n.sim-playback-controls button[data-playing=\"true\"] .play-icon { display: none; }\n.sim-playback-controls button[data-playing=\"true\"] .pause-icon { display: block; }\n.sim-playback-controls:has(.sim-export) { display: flex; flex-wrap: wrap; align-items: center; }\n:is(.app,.cube-app):has(.sim-panel:not([hidden]) .sim-export) { grid-template-columns: minmax(0, 1fr); }\n.sim-export { position: relative; margin-inline-start: auto; }\n.sim-playback-controls .sim-export summary { cursor: pointer; padding: 8px; list-style: none; }\n.sim-export[open] > div { position: absolute; right: 0; z-index: 5; width: max-content; padding: 5px; background: white; border: 1px solid #c8c8c0; border-radius: 6px; box-shadow: 0 4px 12px #0002; }\n.sim-playback-controls .sim-export button { display: block; width: 100%; height: auto; text-align: left; }\n.sim-export-status:empty { display: none; }\r\n#mark-orientation-option { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; font-size: 12px; }\n#mark-orientation-option[hidden] { display: none; }\n#mark-orientation { padding: 5px; max-width: 100%; font: inherit; }\n\n#generator-feedback { position: fixed; z-index: 10000; top: 50%; left: 50%; transform: translate(-50%, -50%); width: max-content; max-width: min(360px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px 18px; border: 1px solid #d7b44a; border-radius: 10px; background: #fff8dc; color: #624b0c; box-shadow: 0 6px 24px #30260026; font: 14px/1.5 system-ui, sans-serif; text-align: center; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }\r\n#generator-feedback[hidden] { display: none; }\r\n#generator-feedback { opacity: 0; transition: opacity 200ms ease; }\n#generator-feedback.visible { opacity: 1; }\n</style>\r\n  \r\n  <style>.sim-speed-stage { position: relative; min-width: 0; }\r\n.sim-speed-stage > .sim-speed-button { position: absolute; top: 8px; right: 8px; width: auto; padding: 7px 10px; border: 1px solid #b5c7dc; border-radius: 6px; background: white; color: #18283c; font-size: 13px; cursor: pointer; }\r\n.sim-speed-stage > .sim-speed-menu { position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: 128px; max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); overflow: auto; padding: 5px; border: 1px solid #b5c7dc; border-radius: 8px; background: white; color: #18283c; }\r\n.sim-speed-menu > button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 6px; border: 0; border-radius: 4px; background: white; color: inherit; font-size: 13px; cursor: pointer; }\r\n.sim-speed-menu > button::before { content: ''; box-sizing: border-box; width: 14px; height: 14px; border: 1px solid #526780; border-radius: 50%; }\r\n.sim-speed-menu > [aria-checked=true]::before { background: #2475bd; box-shadow: inset 0 0 0 3px white; }\r\n.sim-speed-menu > button:focus-visible, .sim-speed-button:focus-visible { outline: 2px solid #2475bd; outline-offset: -2px; }\r\n.sim-speed-menu > button:hover { background: #edf3fa; }\r\n.sim-speed-stage [hidden] { display: none; }\r\n.sim-toolbar label[hidden]:has(input[id$=\"sim-speed\"]), .speed-label[hidden], input[id$=\"sim-speed-range\"][hidden] { display: none !important; }\r\n</style>\r\n</head>\r\n<body>\r\n<main class=\"app\">\r\n  <header class=\"app-header\">\r\n    <a href=\"./index.html\">← 생성기 선택</a>\r\n    <h1>Square-1 · 이미지 &amp; 시뮬레이터</h1>\r\n  </header>\r\n  <section class=\"input-panel\" aria-label=\"공통 회전 입력\">\r\n    <label>입력 모드<select id=\"input-mode\"><option value=\"setup\">Setup · 그대로 회전</option><option value=\"alg\">Alg · 역회전으로 케이스 생성</option></select></label>\r\n    <label class=\"notation-label\">회전기호<textarea id=\"notation\" rows=\"3\" spellcheck=\"false\" placeholder=\"예: -10/61/3-2 또는 (-1,0) / (6,1) / (3,-2)\"></textarea></label>\r\n    <button id=\"clear-notation\" type=\"button\">입력 지우기</button>\r\n    <p id=\"normalized\" class=\"input-hint\" aria-live=\"polite\"></p>\r\n    <p id=\"notation-error\" class=\"error\" role=\"alert\" hidden></p>\r\n  </section>\r\n  <nav class=\"tabs\" role=\"tablist\" aria-label=\"Square-1 작업 선택\">\r\n    <button id=\"tab-single\" type=\"button\" role=\"tab\" aria-selected=\"true\" aria-controls=\"single-panel\">한 개 생성</button>\r\n    <button id=\"tab-batch\" type=\"button\" role=\"tab\" aria-selected=\"false\" aria-controls=\"batch-panel\" tabindex=\"-1\">여러 개 생성</button>\r\n    <button id=\"tab-simulator\" type=\"button\" role=\"tab\" aria-selected=\"false\" aria-controls=\"simulator-panel\" tabindex=\"-1\">시뮬레이터</button>\r\n  </nav>\r\n  <div id=\"view-controls\" class=\"button-row view-controls\" role=\"group\" aria-label=\"이미지 보기 방식\">\r\n    <button type=\"button\" data-view=\"3d\" aria-pressed=\"true\">3D</button>\r\n    <button type=\"button\" data-view=\"vertical\" aria-pressed=\"false\">평면 세로</button>\r\n    <button type=\"button\" data-view=\"horizontal\" aria-pressed=\"false\">평면 가로</button>\r\n    <button id=\"preview-camera-reset\" type=\"button\">3D 시점 초기화</button>\r\n  </div>\r\n  <div class=\"layout\">\r\n    <aside class=\"settings\">\r\n      <section class=\"panel\"><h2>커스텀 설정</h2><div class=\"palette-toolbar\"><button type=\"button\" class=\"palette-toggle\" aria-controls=\"palette-options\" aria-expanded=\"true\">팔레트</button></div>\r\n<div id=\"palette-options\"><div id=\"sq-palette\"></div></div><h3>면 전체 칠하기</h3><div class=\"color-grid\" id=\"color-grid\"></div><button id=\"reset-colors\" type=\"button\">기본 색상 복원</button></section>\r\n      <section class=\"panel\"><h2>저장 설정</h2><label>파일명<input id=\"filename\" type=\"text\" value=\"square1\" maxlength=\"80\" /></label><p class=\"input-hint\">SVG·PNG는 브라우저 다운로드 폴더에 저장됩니다.</p></section>\r\n      <section class=\"panel help\"><h2>입력 안내</h2><p>괄호와 쉼표를 생략할 수 있습니다. 각 좌표는 한 자리 숫자(-5~6)이며 <code>-10/61/3-2</code>는 <code>(-1,0) / (6,1) / (3,-2)</code>입니다.</p><p><code>/</code>는 조각 경계가 맞을 때만 실행됩니다.</p></section>\r\n    </aside>\r\n    <div class=\"workspaces\">\r\n      <section id=\"single-panel\" class=\"panel\" role=\"tabpanel\" aria-labelledby=\"tab-single\">\r\n        <div class=\"panel-heading\"><h2>이미지 미리보기</h2><button id=\"save-svg\" type=\"button\">SVG</button><button id=\"save-png\" type=\"button\" class=\"primary\">PNG</button><button id=\"copy-png\" type=\"button\">복사</button></div>\r\n        <div id=\"single-view\" class=\"puzzle-view\"></div>\r\n        <p id=\"save-status\" class=\"input-hint\" role=\"status\" aria-live=\"polite\"></p>\r\n      </section>\r\n      <section id=\"batch-panel\" class=\"panel\" role=\"tabpanel\" aria-labelledby=\"tab-batch\" hidden>\r\n        <h2>여러 이미지 생성</h2>\r\n        <p class=\"input-hint\">JSON 배열: <code>[{\"filename\":\"case-01\",\"scramble\":\"(1,0)/(-1,0)\"}]</code></p>\r\n        <textarea id=\"batch-json\" rows=\"8\" spellcheck=\"false\" aria-label=\"여러 이미지 JSON\"></textarea>\r\n        <div class=\"button-row\"><button id=\"preview-batch\" type=\"button\">미리보기</button><button id=\"save-batch-svg\" type=\"button\">모두 SVG 저장</button><button id=\"save-batch-png\" type=\"button\" class=\"primary\">모두 PNG 저장</button></div>\r\n        <p id=\"batch-status\" role=\"status\" aria-live=\"polite\"></p><div id=\"batch-list\"></div>\r\n      </section>\r\n      <section id=\"simulator-panel\" class=\"panel\" role=\"tabpanel\" aria-labelledby=\"tab-simulator\" hidden>\r\n        <h2>Square-1 3D 시뮬레이터</h2>\r\n        <div class=\"button-row sim-playback-controls\" role=\"group\" aria-label=\"시뮬레이터 재생\">\r\n          <button id=\"sim-start\" type=\"button\" aria-label=\"처음\" title=\"처음\"><svg viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M5 7h4v34H5zM10 24 27 7v34zm17 0L44 7v34z\" /></svg></button>\r\n          <button id=\"sim-prev\" type=\"button\" aria-label=\"이전 수\" title=\"이전 수\"><svg viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M20 5 4 21l16 15v-9c14-2 22 6 22 17 5-15-2-29-22-30z\" /></svg></button>\r\n          <button id=\"sim-play\" type=\"button\" aria-label=\"자동 재생\" title=\"자동 재생\"><svg viewBox=\"0 0 48 48\" class=\"play-icon\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M9 5v38l34-19z\" /></svg><svg viewBox=\"0 0 48 48\" class=\"pause-icon\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M9 6h11v36H9zm19 0h11v36H28z\" /></svg></button>\r\n          <button id=\"sim-next\" type=\"button\" aria-label=\"다음 수\" title=\"다음 수\"><svg viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"m28 5 16 16-16 15v-9C14 25 6 33 6 44 1 29 8 15 28 14z\" /></svg></button>\r\n          <button id=\"sim-end\" type=\"button\" aria-label=\"마지막\" title=\"마지막\"><svg viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M39 7h4v34h-4zM38 24 21 7v34zm-17 0L4 7v34z\" /></svg></button><span id=\"sim-progress\" role=\"status\" aria-live=\"polite\"></span></div>\r\n        <div class=\"button-row\"><label class=\"speed-label\">회전 시간(ms)<input id=\"sim-speed\" type=\"number\" min=\"100\" max=\"3000\" step=\"100\" value=\"600\" /></label><button id=\"sim-camera-reset\" type=\"button\">3D 시점 초기화</button></div>\r\n        <input id=\"sim-seek\" type=\"range\" min=\"0\" max=\"0\" value=\"0\" step=\"1\" aria-label=\"재생 단계 선택\" />\r\n        <div id=\"sim-moves\" class=\"move-list\" aria-label=\"공식 단계\"></div>\r\n        <div id=\"sim-view\" class=\"puzzle-view\"></div>\r\n        <p class=\"input-hint\">드래그하여 시점을 회전하고 휠로 확대·축소할 수 있습니다.</p>\r\n      </section>\r\n    </div>\r\n  </div>\r\n</main>\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n</body>\r\n</html>\r\n");

@@ -72,7 +72,11 @@ export function compileFtoSimulation(input, initialFrame = ftoIdentityFrame()) {
       } else {
         const right = part(separator + 1, close);
         if ([...left.steps, ...right.steps].some(step => !step.physical)) throw new Error('대괄호 안의 면 시점변환은 아직 지원하지 않습니다.');
-        const inverse = plan => [...plan.steps].reverse().map(step => ({ ...step, physical: invertTokens([step.physical])[0] }));
+        const inverse = plan => [...plan.steps].reverse().map(step => ({ ...step,
+          physical: invertTokens([step.physical])[0],
+          text: invertTokens(parseNotation(step.text, true)).map(formatToken).join(' '),
+          expansionIndex: step.expansionLength - 1 - step.expansionIndex,
+        }));
         steps.push(...left.steps, ...right.steps, ...inverse(left));
         if (input[separator] === ',') steps.push(...inverse(right));
         ranges.push({start:position,end:position+1,mode:frame.mode}, ...left.ranges,
@@ -92,13 +96,15 @@ export function compileFtoSimulation(input, initialFrame = ftoIdentityFrame()) {
       steps.push({ text, start, end: position, before: frame, after, physical: null });
       frame = after;
     } else if (!/^(?:\s|[()[\],/])/.test(text)) {
-      for (const token of parseNotation(text, true)) {
+      const tokens = parseNotation(text, true);
+      for (const [expansionIndex, token] of tokens.entries()) {
         const face = token.move.replace(/[wso]$/, '');
         let physical = token;
         if (face in frame.faces) physical = { ...token, move: frame.faces[face] + token.move.slice(face.length) };
         if (token.move === 'T' && frame.mode === 'EIF') throw new Error('EIF에서는 T 대신 {면,면} 시점변환을 입력해 주세요.');
         const axis = token.move === 'T' ? ftoTransform(eifTranspose(frame.matrix), [0,0,1]) : null;
-        steps.push({ text: formatToken(token), start, end: position, before: frame, after: frame, physical, vertexAxis: axis });
+        steps.push({ text: formatToken(token), start, end: position, before: frame, after: frame, physical, vertexAxis: axis,
+          expansionIndex, expansionLength: tokens.length });
       }
     }
     ranges.push({ start, end: position, mode: frame.mode });

@@ -13,7 +13,7 @@ function captureCubeSettingsShare({forPlaybackExport = false} = {}) {
       return [id, el.type === 'checkbox' ? el.checked : el.value];
     })),
     tab: cubeTabs.find(name => $('cube-tab-' + name).getAttribute('aria-selected') === 'true'),
-    simulator: { faceSymbolSize: $('sim-face-symbol-size').valueAsNumber, index: cubeIndex, yaw: cubeYaw, pitch: cubePitch, zoom: cubeZoom, basis: cubeBasis.map(row => [...row]) }
+    simulator: { markOrientation: cubeMarkOrientation.value, faceSymbolSize: $('sim-face-symbol-size').valueAsNumber, index: cubeIndex, yaw: cubeYaw, pitch: cubePitch, zoom: cubeZoom, basis: cubeBasis.map(row => [...row]) }
   };
 }
 
@@ -62,6 +62,7 @@ function validateCubeSettingsShare(data) {
   if (!Number.isFinite(speed) || speed < 50 || speed > 1000) fail();
   if (!cubeTabs.includes(data.tab)) fail();
   if (!sim || !Number.isInteger(sim.index) || sim.index < 0 || ![sim.yaw, sim.pitch, sim.zoom].every(Number.isFinite) || sim.zoom < .5 || sim.zoom > 2) fail();
+  if (sim.markOrientation !== undefined && !['front', 'surface'].includes(sim.markOrientation)) fail();
   if (sim.faceSymbolSize !== undefined && (!Number.isInteger(sim.faceSymbolSize) || sim.faceSymbolSize < 50 || sim.faceSymbolSize > 200)) fail();
   if (!Array.isArray(sim.basis) || sim.basis.length !== 3 || !sim.basis.every(row => Array.isArray(row) && row.length === 3 && row.every(value => Number.isFinite(value) && Math.abs(value) <= 1.001))) fail();
   let count = 0;
@@ -81,7 +82,7 @@ function restoreCubeSettingsShare(data) {
     if (el.type === 'checkbox') el.checked = data.controls[id];
     else el.value = data.controls[id];
   }
-  $('cube-sim-speed-range').value = $('cube-sim-speed').value;
+  cubeSpeedMenu?.setValue($('cube-sim-speed').value);
   selectedPaletteName = data.selectedPaletteName;
   cubeSignature = '';
   change(() => {
@@ -93,22 +94,23 @@ function restoreCubeSettingsShare(data) {
   cubeBasis = data.simulator.basis.map(row => [...row]);
   cubeIndex = data.simulator.index;
   cubeSources = cubeStateAt(cubeIndex);
+  cubeMarkOrientation.value = data.simulator.markOrientation || 'front';
   setSimulatorFaceSymbolSize(data.simulator.faceSymbolSize ?? data.image.faceSymbolSize ?? 100);
   selectCubeTab(data.tab);
   cubeDraw();
 }
 
 function initCubeSettingsShare() {
-  const message = $('share-status'), fallback = $('share-fallback');
-  const report = error => { message.textContent = `공유 실패: ${error.message}`; };
+  const fallback = $('share-fallback');
+  const report = error => { showGeneratorFeedback(`공유 실패: ${error.message}`); };
   const copy = async value => {
     fallback.hidden = true;
     try {
       await navigator.clipboard.writeText(value);
-      message.textContent = '복사했습니다.';
+      showGeneratorFeedback('복사했습니다.');
     } catch {
       fallback.value = value; fallback.hidden = false; fallback.focus(); fallback.select();
-      message.textContent = '아래 내용을 선택해 복사하세요 (Ctrl+C).';
+      showGeneratorFeedback('아래 내용을 선택해 복사하세요 (Ctrl+C).');
     }
   };
   $('share-link').onclick = async () => {
@@ -116,7 +118,6 @@ function initCubeSettingsShare() {
       const url = new URL(location.href);
       url.hash = 'share=' + encodeCubeSettingsShare(captureCubeSettingsShare());
       await copy(url.href);
-      if (location.protocol === 'file:') message.textContent += ' 다른 기기에서는 JSON 저장·불러오기를 사용하세요.';
     } catch (error) { report(error); }
   };
   $('share-json').onclick = async () => {
@@ -130,7 +131,7 @@ function initCubeSettingsShare() {
       const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
       link.href = url; link.download = `큐브_${state.size}x${state.size}_설정공유_${stamp}.json`; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      message.textContent = '설정 파일을 저장했습니다.';
+      showGeneratorFeedback('설정 파일을 저장했습니다.');
     } catch (error) { report(error); }
   };
   $('share-import').onclick = () => $('share-file').click();
@@ -140,7 +141,7 @@ function initCubeSettingsShare() {
     try {
       if (file.size > 2000000) throw new Error('설정 파일은 2MB까지 불러올 수 있습니다.');
       restoreCubeSettingsShare(JSON.parse(await file.text()));
-      message.textContent = '공유 설정을 불러왔습니다. 시뮬레이터는 정지 상태입니다.';
+      showGeneratorFeedback('공유 설정을 불러왔습니다. 시뮬레이터는 정지 상태입니다.');
     } catch (error) { report(error); }
     finally { event.target.value = ''; }
   };
@@ -148,7 +149,7 @@ function initCubeSettingsShare() {
     if (!location.hash.startsWith('#share=')) return;
     try {
       restoreCubeSettingsShare(decodeCubeSettingsShare(location.hash.slice(7)));
-      message.textContent = '링크의 설정을 불러왔습니다. 시뮬레이터는 정지 상태입니다.';
+      showGeneratorFeedback('링크의 설정을 불러왔습니다. 시뮬레이터는 정지 상태입니다.');
     } catch (error) { report(error); }
   };
   window.addEventListener('hashchange', restoreLink);

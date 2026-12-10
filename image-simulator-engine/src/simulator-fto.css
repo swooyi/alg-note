@@ -7,6 +7,11 @@
 .notation-eif { background: #ccecff; border-radius: 2px; }
 .notation-current { position: relative; z-index: 1; background: #ffe59a; border-radius: 2px; box-shadow: 0 0 0 1px #c67b00; }
 .notation-eif.notation-current { background: #ccecff; box-shadow: 0 0 0 2px #c67b00; }
+#sim-trigger-moves { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 28px; padding: 2px 10px; box-sizing: border-box; color: #526780; font: 12px/1.6 Consolas, monospace; }
+#sim-trigger-moves[hidden], #sim-trigger-tooltip[hidden] { display: none; }
+#sim-trigger-moves span { padding: 0 3px; border-radius: 3px; }
+#sim-trigger-moves .notation-current { color: #18283c; }
+#sim-trigger-tooltip { position: fixed; z-index: 10000; pointer-events: none; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 6px 10px; border: 1px solid #c8d4e3; border-radius: 6px; background: #fff; color: #18283c; box-shadow: 0 3px 12px #18283c26; font: 12px/1.6 Consolas, monospace; overflow-wrap: anywhere; }
 #sim-canvas { display: block; width: 100%; height: clamp(240px, 40vh, 400px); background: radial-gradient(ellipse, #f9fafc, #e5eaf2); border-radius: 10px; touch-action: none; cursor: grab; }
 #cube-sim-canvas { display: block; width: 100%; height: clamp(220px, 36vh, 380px); background: radial-gradient(ellipse, #f9fafc, #e5eaf2); border-radius: 10px; touch-action: none; cursor: grab; }
 .sim-panel:has(.sim-paint-toggle input:checked) :is(#sim-canvas, #cube-sim-canvas):not(.dragging) {
@@ -52,9 +57,6 @@
 .fto-sim-layout { display: grid; gap: 10px 16px; grid-template-columns: minmax(0, 1fr); }
 .fto-stage { position: relative; min-width: 0; }
 .fto-stage #sim-canvas { height: clamp(260px, 50vh, 445px); }
-.fto-speed-button { anchor-name: --fto-speed; position: absolute; top: 8px; right: 8px; }
-#fto-speed-menu { position: fixed; position-anchor: --fto-speed; inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block; margin: 0; min-width: 105px; padding: 8px; border: 1px solid #bac8d4; border-radius: 8px; background: white; }
-#fto-speed-menu label { display: flex; align-items: center; gap: 6px; padding: 5px; cursor: pointer; }
 .fto-sim-settings { min-width: 0; }
 .fto-sim-settings summary { cursor: pointer; }
 .fto-sim-settings .sim-toolbar.sim-speed-row { display: flex; }

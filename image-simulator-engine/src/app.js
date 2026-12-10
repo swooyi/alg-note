@@ -40,9 +40,7 @@ const state = {
   batchSaving: false,
   batchStopRequested: false,
   saving: false,
-  saveDirectoryHandle: null,
-  saveFeedbackTimer: null,
-  saveFeedbackHideTimer: null
+  saveDirectoryHandle: null
 };
 
 const history = {
@@ -86,7 +84,6 @@ const els = {
   saveDirectoryName: document.querySelector("#save-directory-name"),
   selectBatchSaveDirectory: document.querySelector("#select-save-directory"),
   batchSaveDirectoryName: document.querySelector("#save-directory-name"),
-  saveToast: document.querySelector("#save-toast"),
   singleWorkspace: document.querySelector("#single-workspace"),
   viewModeControls: {
     single: document.querySelector("#single-view-mode"),
@@ -1467,15 +1464,7 @@ async function saveNamedBlob(blob, filename, feedback = true) {
 }
 
 function showSaveFeedback(title, filename) {
-  if (state.saveFeedbackTimer) clearTimeout(state.saveFeedbackTimer);
-  if (state.saveFeedbackHideTimer) clearTimeout(state.saveFeedbackHideTimer);
-  els.saveToast.textContent = `${title}\n${filename}`;
-  els.saveToast.hidden = false;
-  requestAnimationFrame(() => els.saveToast.classList.add("visible"));
-  state.saveFeedbackTimer = setTimeout(() => {
-    els.saveToast.classList.remove("visible");
-    state.saveFeedbackHideTimer = setTimeout(() => { els.saveToast.hidden = true; }, 180);
-  }, 2200);
+  showGeneratorFeedback([title, filename].filter(Boolean).join("\n"));
 }
 
 async function createUniqueFileHandle(directory, filename) {

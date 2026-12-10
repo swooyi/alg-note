@@ -35,6 +35,7 @@ function initFtoCasePlayer() {
     return checkbox;
   }
   const markings = toggle('player-markings', '스티커 마킹', els.showStickerText, 'markings');
+  const syncMarkingSettings = mountPlayerMarkingSettings(markings, () => simDraw());
   const symbols = toggle('player-symbols', '회전면 기호', els.showFaceSymbols, 'symbols');
   const backFaces = simEl('show-back-faces'), backDistance = simEl('back-face-distance');
   options.append(backFaces.closest('.sim-display-option'));
@@ -87,11 +88,12 @@ function initFtoCasePlayer() {
     simCaseSources = null;
     setupText.textContent = data.scramble || '(setup 없음)';
     const playbackPreferences = data.playbackPreferences;
-    if (playbackPreferences?.speed != null) speedInput.value = speed.value = String(playbackPreferences.speed);
+    if (playbackPreferences?.speed != null) savePlaybackPreference('speed', speed.setValue(playbackPreferences.speed));
     for (const button of playback.querySelectorAll('button')) button.disabled = true;
     try {
       // The saved setup is the starting position, independently of the chosen ALG.
       const setupPlan = compileFtoSimulation(data.scramble);
+      simCaseMarkingSteps = setupPlan.steps;
       const image = (data.imageState?.settings || defaults).image;
       state.baseColors = { ...image.baseColors };
       state.colors = cloneColors(image.colors);
@@ -132,6 +134,7 @@ function initFtoCasePlayer() {
       simEl('sim-paint').checked = false;
       markings.disabled = !Object.keys(state.outlines).length && !Object.values(state.stickerTexts).some(value => String(value).trim());
       markings.checked = !markings.disabled && els.showStickerText.checked;
+      syncMarkingSettings();
       els.showStickerText.checked = markings.checked;
       symbols.checked = els.showFaceSymbols.checked;
       simEl('notation-error').hidden = true;

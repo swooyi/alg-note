@@ -176,14 +176,15 @@ function initSimulatorExport(stepCount) {
   const surface = simulatorSurface(document);
   const panel = surface.closest('section');
   const controls = panel.querySelector('.sim-playback-controls');
-  if (!surface.closest('.fto-stage')) surface.after(controls);
+  if (!surface.closest('.fto-stage')) (surface.closest('.sim-speed-stage') || surface).after(controls);
   const speed = panel.querySelector('input[id$="sim-speed"]');
   const saved = document.getElementById('saved-simulator');
   if (saved) {
     window.addEventListener('load', () => {
       const data = JSON.parse(saved.textContent);
       window.AlgNoteImageEngine.restore(data.snapshot);
-      if (!surface.closest('.fto-stage')) speed.value = data.speed;
+      speed.value = data.speed;
+      speed.dispatchEvent(new Event('change'));
       document.body.append(panel);
       for (const child of document.body.children) if (child !== panel) child.style.display = 'none';
       panel.querySelector('.sim-paint-toggle')?.setAttribute('hidden','');
@@ -231,7 +232,7 @@ function initSimulatorExport(stepCount) {
           status.textContent = format.toUpperCase() + ' 파일을 저장했습니다.';
         }
       } catch (error) { status.textContent = error.message; }
-      finally { busy = false; }
+      finally { busy = false; showGeneratorFeedback(status.textContent); status.textContent = ""; }
     };
   }
   document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });

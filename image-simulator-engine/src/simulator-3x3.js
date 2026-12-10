@@ -17,6 +17,21 @@ let cubeSteps = [], cubeIndex = 0, cubeSignature = '', cubeAnimation = null, cub
 let cubeSources = identityState(), cubeYaw = -Math.PI / 4, cubePitch = Math.PI / 6, cubeZoom = 1, cubePointer = null;
 let cubeHits = [];
 let cubeBasis = [[1,0,0], [0,1,0], [0,0,1]];
+let cubeCaseMarkingTokens = [];
+const cubeMarkOrientation = mountMarkingOrientation(() => cubeDraw());
+let cubeMarkTracker, cubeMarkSize;
+function cubeMarkingFrames() {
+  if (cubeMarkSize !== state.size) {
+    cubeMarkSize = state.size;
+    cubeMarkTracker = createMarkingFrameTracker(cubeGeometry(state.size), sticker => FRAMES[sticker.id[0]].slice(1), rotateCubePoint);
+  }
+  const tokens = [...(cubeCaseSources ? cubeCaseMarkingTokens : state.mode === 'alg' ? invertTokens(cubeSteps) : []), ...cubeSteps.slice(0, cubeIndex)];
+  return cubeMarkTracker(JSON.stringify(tokens), tokens.map(token => ({
+    apply: values => applyTokens(values, [token], state.size),
+    axis: token.move === '.' ? [0,0,1] : cubeTurnAxis(token.move), angle: cubeTurnAngle(token),
+    moves: position => cubeLayerMoves(position, token.move, state.size),
+  })));
+}
 function cubeStateAt(index) {
   return applyTokens(cubeCaseSources || (state.mode === 'alg' ? applyTokens(identityState(state.size), invertTokens(cubeSteps), state.size) : identityState(state.size)), cubeSteps.slice(0,index), state.size);
 }
@@ -36,6 +51,7 @@ function cubeCamera(p) {
   return rotateCubePoint(rotateCubePoint(oriented,[0,1,0],cubeYaw),[1,0,0],cubePitch);
 }
 function cubeDraw() {
+  cubeMarkOrientation.disabled = state.showMarkings === false;
   const width = cubeCanvas.clientWidth, height = cubeCanvas.clientHeight, ratio = window.devicePixelRatio || 1;
   if (cubeCanvas.width !== Math.round(width*ratio) || cubeCanvas.height !== Math.round(height*ratio)) {
     cubeCanvas.width = Math.round(width*ratio); cubeCanvas.height = Math.round(height*ratio);
@@ -45,6 +61,7 @@ function cubeDraw() {
   const backDistance = (state.backFaceDistance ?? 100) / 100;
   const rearOffset = state.size * (1 + backDistance) * 0.175;
   const scale = Math.min(width,height)/(state.size*1.94 + (showBack ? rearOffset * 2 : 0))*cubeZoom, polygons = [];
+  const markingFrames = cubeMarkOrientation.value === 'surface' ? cubeMarkingFrames() : null;
   const project = (p, normal, rear) => [width/2 + (p[0] + (rear ? normal[0]*rearOffset : 0))*scale, height/2 - (p[1] + (rear ? normal[1]*rearOffset : 0))*scale];
   for (const piece of createCubePieces(state.size)) {
     const moving = cubeAnimation && cubeLayerMoves(piece.center,cubeAnimation.token.move,state.size);
@@ -54,14 +71,14 @@ function cubeDraw() {
       const rear = normal[2] < -1e-7;
       if (normal[2] <= 1e-7 && !(showBack && rear && face.sticker)) continue;
       const points = face.points.map(transform);
-      polygons.push({ face, rear, depth: points.reduce((sum,p) => sum+p[2],0)/4, points: points.map(p => project(p, normal, rear)) });
+      polygons.push({ face, rear, transform, depth: points.reduce((sum,p) => sum+p[2],0)/4, points: points.map(p => project(p, normal, rear)) });
     }
   }
   polygons.sort((a, b) => Number(b.rear) - Number(a.rear) || a.depth - b.depth);
   cubeHits = [];
   // Rear stickers and badges are covered by the front geometry.
   for (const rearPass of [true, false]) {
-    for (const {face,points} of polygons.filter(polygon => polygon.rear === rearPass)) {
+    for (const {face,points,transform} of polygons.filter(polygon => polygon.rear === rearPass)) {
       const path = new Path2D(roundedPath(points,Math.min(3,scale*.08)));
       cubeHits.push({path, source: face.sticker && cubeSources[face.sticker]});
       cubeContext.fillStyle = face.sticker ? state.base[cubeSources[face.sticker]] : '#20242b';
@@ -73,9 +90,14 @@ function cubeDraw() {
       const marking = state.showMarkings !== false && (state.stickerNames || {})[cubeSources[face.sticker]];
       if ((state.labels || marking) && face.sticker) {
         const center = points.reduce((sum,p) => [sum[0]+p[0]/4,sum[1]+p[1]/4],[0,0]);
+        if (marking && markingFrames?.[face.sticker]) {
+          drawSurfaceMarking(cubeContext, path, center, markingFrames[face.sticker].map(transform), marking,
+            scale * .24 * markingSize(state.markSizes?.[cubeSources[face.sticker]]) * markingSize(state.markScale) / 10000, scale * .8);
+        }
         cubeContext.textAlign = 'center'; cubeContext.textBaseline = 'middle';
         for (const [label, offset, factor = 1] of [[state.labels && face.sticker, marking ? -6 : 0], [marking, state.labels ? 6 : 0, markingSize(state.markSizes?.[cubeSources[face.sticker]]) * markingSize(state.markScale) / 10000]]) {
           if (!label) continue;
+          if (label === marking && markingFrames?.[face.sticker]) continue;
           cubeContext.font = `bold ${(state.labels && marking ? 10 : 12) * factor}px Arial, "Segoe UI Emoji", sans-serif`;
           cubeContext.lineWidth = 3; cubeContext.strokeStyle = '#fff'; cubeContext.strokeText(label,center[0],center[1]+offset,scale*.8);
           cubeContext.fillStyle = '#111'; cubeContext.fillText(label,center[0],center[1]+offset,scale*.8);
@@ -121,7 +143,7 @@ function cubeTurn(token, finish) {
   if (cubeAnimation || !valid) return;
   const animation = { token, axis: token.move === '.' ? [0,0,1] : cubeTurnAxis(token.move), angle: 0 };
   cubeAnimation = animation;
-  const start = performance.now(), duration = !cubePlaying && document.body.classList.contains('case-player') ? 600 : cubeDuration();
+  const start = performance.now(), duration = !cubePlaying ? 600 : cubeDuration();
   const tick = now => {
     if (cubeAnimation !== animation) return;
     const t = Math.min(1,(now-start)/duration);
@@ -153,8 +175,12 @@ $('cube-sim-play').onclick = () => {
   if (cubeIndex === cubeSteps.length && !cubeAnimation) cubeSeek(0);
   cubePlaying = true; if (!cubeAnimation) cubeNext(); cubeDraw();
 };
-$('cube-sim-speed-range').oninput = () => { $('cube-sim-speed').value = $('cube-sim-speed-range').value; };
-$('cube-sim-speed').onchange = () => { $('cube-sim-speed').value = String(cubeDuration()); $('cube-sim-speed-range').value = $('cube-sim-speed').value; };
+let cubeSpeedMenu;
+if (!document.body.classList.contains('case-player')) {
+  const stage = document.createElement('div');
+  cubeCanvas.before(stage); stage.append(cubeCanvas);
+  cubeSpeedMenu = mountSimulatorSpeed(stage, $('cube-sim-speed'));
+}
 $('cube-sim-camera').onclick = () => {
   cubeResetCamera({yaw:-Math.PI/4, pitch:Math.PI/6, zoom:1, basis:[[1,0,0],[0,1,0],[0,0,1]]});
 };

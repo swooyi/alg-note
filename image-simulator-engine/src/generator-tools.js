@@ -1,5 +1,28 @@
 const sharedPalette = { 흰색: "#ffffff", 노랑: "#fff100", 빨강: "#ff0d00", 주황: "#ff981c", 파랑: "#1265ff", 초록: "#67e000", 회색: "#898888", 보라: "#643d94", 다크블랙: "#424242" };
-async function copyGeneratorPng(makePng, notify) {
+let generatorFeedbackTimer;
+let generatorFeedbackHideTimer;
+function showGeneratorFeedback(message) {
+  let popup = document.getElementById('generator-feedback');
+  if (!popup) {
+    popup = document.createElement('div');
+    popup.id = 'generator-feedback';
+    popup.setAttribute('role', 'status');
+    popup.setAttribute('aria-live', 'polite');
+    document.body.append(popup);
+  }
+  clearTimeout(generatorFeedbackTimer);
+  clearTimeout(generatorFeedbackHideTimer);
+  popup.textContent = message;
+  popup.hidden = false;
+  void popup.offsetWidth;
+  popup.classList.add('visible');
+  generatorFeedbackTimer = setTimeout(() => {
+    popup.classList.remove('visible');
+    generatorFeedbackHideTimer = setTimeout(() => { popup.hidden = true; }, 200);
+  }, 2200);
+}
+window.showGeneratorFeedback = showGeneratorFeedback;
+async function copyGeneratorPng(makePng, notify = showGeneratorFeedback) {
   if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
     notify("이 환경에서는 이미지 복사를 지원하지 않습니다. PNG 저장을 이용하세요.");
     return;
@@ -221,7 +244,72 @@ function initSimulatorDisplayOptions(prefix, redraw) {
     for (const panel of options.querySelectorAll(":popover-open")) panel.hidePopover();
     imageSize.closest("label").hidden = tab === "simulator";
     simSize.closest("label").hidden = tab !== "simulator";
+    byId("mark-orientation-option").hidden = tab !== "simulator";
     if (tab === "simulator") toolbar.after(options);
     else byId(prefix ? tab + "-view" : tab + "-view-mode").append(options);
   };
+}
+
+function mountSimulatorSpeed(stage, input, save = () => {}) {
+  const values = [200, 400, 600, 800];
+  const trigger = document.createElement('button');
+  trigger.type = 'button'; trigger.className = 'sim-speed-button';
+  trigger.textContent = '배속 ▾';
+  trigger.setAttribute('aria-haspopup', 'menu');
+  trigger.setAttribute('aria-expanded', 'false');
+  const menu = document.createElement('div');
+  menu.id = input.id + '-menu'; menu.className = 'sim-speed-menu'; menu.popover = 'auto';
+  menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', '자동재생 회전 시간');
+  trigger.setAttribute('aria-controls', menu.id);
+  trigger.popoverTargetElement = menu;
+  const buttons = values.map(ms => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.setAttribute('role', 'menuitemradio');
+    button.textContent = ms + ' ms'; button.tabIndex = -1;
+    button.onclick = () => {
+      setValue(ms); save('speed', ms); menu.hidePopover(); trigger.focus();
+    };
+    menu.append(button); return button;
+  });
+  function setValue(value) {
+    const number = Number(value);
+    const nearest = Number.isFinite(number) ? values.reduce((a, b) => Math.abs(a-number) <= Math.abs(b-number) ? a : b) : 400;
+    input.value = String(nearest);
+    buttons.forEach((button, index) => button.setAttribute('aria-checked', String(values[index] === nearest)));
+    return nearest;
+  }
+  function position() {
+    const rect = trigger.getBoundingClientRect();
+    const width = menu.offsetWidth, height = menu.offsetHeight;
+    menu.style.left = Math.max(4, Math.min(innerWidth-width-4, rect.right-width)) + 'px';
+    menu.style.top = Math.max(4, Math.min(innerHeight-height-4, rect.bottom+4)) + 'px';
+  }
+  menu.addEventListener('toggle', () => {
+    const open = menu.matches(':popover-open');
+    trigger.setAttribute('aria-expanded', String(open));
+    if (open) { position(); buttons[values.indexOf(Number(input.value))].focus(); }
+  });
+  trigger.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault(); menu.showPopover();
+    }
+  });
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault(); event.stopPropagation(); menu.hidePopover(); trigger.focus(); return;
+    }
+    const index = buttons.indexOf(document.activeElement);
+    const next = {ArrowDown:(index+1)%4, ArrowUp:(index+3)%4, Home:0, End:3}[event.key];
+    if (next != null) { event.preventDefault(); event.stopPropagation(); buttons[next].focus(); }
+    if (event.key === 'Tab') menu.hidePopover();
+  });
+  window.addEventListener('resize', () => { if (menu.matches(':popover-open')) position(); });
+  document.addEventListener('scroll', () => { if (menu.matches(':popover-open')) position(); }, true);
+  input.closest('label').hidden = true;
+  const range = document.getElementById(input.id + '-range');
+  if (range) range.hidden = true;
+  input.onchange = () => setValue(input.value);
+  stage.classList.add('sim-speed-stage'); stage.append(trigger, menu);
+  setValue(400);
+  return {setValue};
 }

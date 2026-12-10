@@ -1,0 +1,16 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const context = { window: {} };
+vm.createContext(context);
+vm.runInContext(fs.readFileSync('app/js/move-count.js', 'utf8'), context);
+const count = context.window.AlgNoteMoveCount;
+for (const algorithm of ['M', "M'", 'M2', 'E', 'S2']) assert.equal(count(algorithm, '3x3'), 2, algorithm);
+for (const algorithm of ['Us', "Fs'", 'Rs2', "Ls2'"]) assert.equal(count(algorithm, 'FTO'), 2, algorithm);
+assert.equal(count("R R2 Rw r x y' . M2", '3x3'), 6);
+assert.equal(count("R R2 Rw T {Uo} {B,U} . Rs2", 'FTO'), 5);
+assert.equal(count('[Rs,U]', 'FTO'), 6);
+assert.equal(count('S H I', 'FTO'), 12);
+assert.equal(count('(1,0) / (0,-3) /', 'SQ1'), 4);
+assert.equal(count('BAD!', 'FTO'), null);
+console.log('PASS: slices count as 2; outer/wide moves, expansions and excluded rotations retain their counts');

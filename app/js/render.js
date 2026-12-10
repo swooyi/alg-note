@@ -336,6 +336,7 @@ function makeCaseCard(template, item, state) {
   const isDetail = Boolean(state.renderingDetail) || state.viewMode === "full";
   const isCsp = state.dataset?.puzzle === "SQ1" && state.dataset?.algset === "csp";
   const recognitions = typeof item.tags === "object" && !Array.isArray(item.tags) ? recognitionList(item.tags.recognition) : [];
+  const showRecognitionBadges = !(state.dataset?.puzzle === "FTO" && state.dataset?.algset === "lbt");
 
   node.dataset.caseId = item.id;
   node.classList.toggle("is-editing", isEditing);
@@ -346,7 +347,7 @@ function makeCaseCard(template, item, state) {
   node.classList.toggle("is-compact", isCompact);
   node.classList.toggle("is-obl-case", state.dataset?.algset === "obl" && state.dataset?.puzzle === "SQ1");
   node.classList.toggle("images-hidden", !state.imagesVisible || isList);
-  node.classList.toggle("has-recognition-badges", !isEditing && (isDetail || isCompact || isList) && recognitions.length > 0);
+  node.classList.toggle("has-recognition-badges", showRecognitionBadges && !isEditing && (isDetail || isCompact || isList) && recognitions.length > 0);
   const caseName = displayCaseName(item, state);
   const titleLabel = isDetail ? `[${detailGroupLabel(item, state)}] ${caseName}` : caseName;
   renderCaseTitle(node.querySelector(".case-name"), titleLabel, {
@@ -385,10 +386,21 @@ function makeCaseCard(template, item, state) {
         li.replaceChildren(play, algorithmText);
       }
       const note = state.algorithmNotes?.get(item.id)?.[text(algorithm)];
+      if (state.renderingDetail) {
+        const count = window.AlgNoteMoveCount(text(algorithm), state.dataset?.puzzle);
+        if (count !== null) {
+          li.classList.add("algorithm-counted");
+          const badge = document.createElement("span");
+          badge.className = "algorithm-move-count";
+          badge.textContent = `${count}수`;
+          badge.setAttribute("aria-label", `총 회전수 ${count}수`);
+          li.append(badge);
+        }
+      }
       if (isDetail && note) li.append(makeAlgorithmNote(text(algorithm), note));
       algorithmList.append(li);
     }
-    if ((isDetail || isCompact || isList) && recognitions.length) cardTop.after(makeRecognitionBadges(recognitions, isCsp));
+    if (showRecognitionBadges && (isDetail || isCompact || isList) && recognitions.length) cardTop.after(makeRecognitionBadges(recognitions, isCsp));
   }
 
   for (const button of node.querySelectorAll(".bookmark-button")) {
@@ -406,7 +418,7 @@ function makeCaseCard(template, item, state) {
   node.querySelector(".edit-button").title = isEditing ? ui("closeEdit") : ui("edit");
 
   if (isCsp && item.csp) {
-    renderCspCard(node, item, { isEditing, isCompact, isList });
+    renderCspCard(node, item, { isEditing, isCompact, isList, renderingDetail: state.renderingDetail });
     if (isDetail && !isEditing) {
       for (const [index, section] of [...node.querySelectorAll(".csp-parity")].entries()) {
         const algorithm = item.algorithms[index] || "";
@@ -437,7 +449,7 @@ function makeCaseCard(template, item, state) {
 }
 
 
-function renderCspCard(node, item, { isEditing, isCompact, isList }) {
+function renderCspCard(node, item, { isEditing, isCompact, isList, renderingDetail }) {
   node.classList.add("is-csp-case");
   const info = item.csp;
   node.querySelector(".case-meta").textContent = "";
@@ -470,6 +482,15 @@ function renderCspCard(node, item, { isEditing, isCompact, isList }) {
       content.setAttribute("aria-label", `${parity} ${ui("editAlgorithm")}`);
     } else {
       content.textContent = item.algorithms[index] || "—";
+      const count = renderingDetail && window.AlgNoteMoveCount(item.algorithms[index] || "", "SQ1");
+      if (typeof count === "number" && item.algorithms[index]) {
+        content.classList.add("algorithm-counted");
+        const badge = document.createElement("span");
+        badge.className = "algorithm-move-count";
+        badge.textContent = `${count}수`;
+        badge.setAttribute("aria-label", `총 회전수 ${count}수`);
+        content.append(badge);
+      }
     }
     section.append(heading, content);
     algorithms.append(section);

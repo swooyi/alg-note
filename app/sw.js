@@ -1,4 +1,4 @@
-const CACHE_NAME = "alg-note-v188";
+const CACHE_NAME = "alg-note-v209";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -15,6 +15,7 @@ const APP_SHELL = [
   "./js/normalize.js",
   "./js/oll-pll-slide.js",
   "./js/render.js",
+  "./js/move-count.js",
   "./js/image-store.js",
   "./js/case-player.js",
   "./js/app.js",

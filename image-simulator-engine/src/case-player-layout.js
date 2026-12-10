@@ -5,19 +5,8 @@ function mountCasePlayer(message, canvas, playback, notation, options, zoom, vie
   puzzle.className = 'player-puzzle';
   const stage = document.createElement('div');
   stage.className = 'player-stage';
-  const speedLabel = document.createElement('label');
-  speedLabel.className = 'player-speed';
-  speedLabel.textContent = '배속 ▾';
-  const speed = document.createElement('select');
-  speed.setAttribute('aria-label', '자동재생 배속');
-  for (const ms of [200, 400, 600, 800]) speed.add(new Option(ms + ' ms', ms));
-  speed.value = speedInput.value = '400';
-  speed.onchange = () => {
-    speedInput.value = speed.value;
-    saveSpeed('speed', Number(speed.value));
-  };
-  speedLabel.append(speed);
-  stage.append(canvas, speedLabel);
+  stage.append(canvas);
+  const speed = mountSimulatorSpeed(stage, speedInput, saveSpeed);
   puzzle.append(stage, playback);
 
   const info = document.createElement('div');

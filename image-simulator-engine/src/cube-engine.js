@@ -50,15 +50,16 @@ export function parseNotation(text, size = 3) {
     const space = rest.match(/^\s+/);
     if (space) { offset += space[0].length; continue; }
     if (rest[0] === '.') { tokens.push({ move: '.', turns: 0 }); offset++; continue; }
-    const match = rest.match(/^([1-9]\d*[UDFBRL]w|[UDFBRL]w|[UDFBRLudfbrlMESxyz])('2|2'|2|'|3)?/);
+    const match = rest.match(/^([1-9]\d*[UDFBRL]w|3[UDFBRL]|[UDFBRL]w|[UDFBRLudfbrlMESxyz])('2|2'|2|'|3)?/);
     if (!match || /'/.test(rest[match[0].length] || " ") || (/\d/.test(rest[match[0].length] || " ") && !/^[1-9]\d*[UDFBRL]w/.test(rest.slice(match[0].length)))) {
       throw new Error(`${offset + 1}번째 문자 부근의 회전기호를 확인하세요: ${rest.slice(0, 12)}`);
     }
     let move = match[1];
     if (/^[udfbrl]$/.test(move)) {
-      if (size !== 3) throw new Error('소문자 회전은 3×3×3에서만 사용할 수 있습니다.');
-      move = `${move.toUpperCase()}w`;
+      if (size === 2) throw new Error('소문자 회전은 3×3×3 이상에서만 사용할 수 있습니다.');
+      if (size === 3) move = `${move.toUpperCase()}w`;
     }
+    if (/^3[UDFBRL]$/.test(move) && size < 6) throw new Error('세 번째 단일 층 회전은 6×6×6과 7×7×7에서만 사용할 수 있습니다.');
     if (/^[MES]$/.test(move) && size % 2 === 0) throw new Error('M/E/S는 홀수 큐브에서만 사용할 수 있습니다.');
     if (move.endsWith('w')) {
       const layers = parseInt(move, 10) || 2;
@@ -89,7 +90,7 @@ export function applyTokens(input, tokens, size = 3) {
       continue;
     }
     const locations = new Map(stickers.map(s => [key(s.position, s.normal), s.id]));
-    const reference = ({ x: "R", y: "U", z: "F", M: "L", E: "D", S: "F" })[move] || move.replace(/^\d+/, '')[0];
+    const reference = ({ x: "R", y: "U", z: "F", M: "L", E: "D", S: "F" })[move] || move.replace(/^\d+/, '')[0].toUpperCase();
     const axis = FRAMES[reference][0];
     const whole = /^[xyz]$/.test(move);
     const slice = /^[MES]$/.test(move);
@@ -104,7 +105,7 @@ export function applyTokens(input, tokens, size = 3) {
     const next = { ...result }, permutation = [];
     for (const sticker of stickers) {
       const layer = dot(sticker.position, axis);
-      const moving = whole || (slice ? layer === 0 : move.endsWith("w") ? layer > half - (parseInt(move, 10) || 2) : layer === half);
+      const moving = whole || (slice ? layer === 0 : move.endsWith("w") ? layer > half - (parseInt(move, 10) || 2) : layer === half - (/^[udfbrl]$/.test(move) ? 1 : /^3[UDFBRL]$/.test(move) ? 2 : 0));
       const destination = moving ? locations.get(key(rotate(sticker.position), rotate(sticker.normal))) : sticker.id;
       permutation.push([sticker.id, destination]);
       next[destination] = result[sticker.id];

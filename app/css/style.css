@@ -3691,6 +3691,9 @@ main {
 .algorithm-list:has(.algorithm-playable) { padding-left: 0; }
 .algorithm-list li.algorithm-playable { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; column-gap: 7px; list-style: none; }
 .algorithm-playable .algorithm-note { grid-column: 2; }
+.algorithm-list li.algorithm-counted, .csp-alg-text.algorithm-counted { position: relative; padding-right: 52px; min-height: 24px; }
+.algorithm-move-count { position: absolute; right: 0; top: 2px; padding: 2px 6px; border: 1px solid var(--border-color, #ccd6e5); border-radius: 6px; color: var(--muted-color, #526780); font: 12px/1.5 system-ui, sans-serif; white-space: nowrap; }
+.case-card.is-detail-card .algorithm-list > li + li > .algorithm-move-count { top: 12px; }
 .algorithm-list .play-case-algorithm {
   width: 24px; min-width: 0; height: 24px; min-height: 0; padding: 0;
   border: 1px solid var(--border-color, #ccd6e5); border-radius: 7px;

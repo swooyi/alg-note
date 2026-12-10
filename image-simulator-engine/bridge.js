@@ -38,10 +38,6 @@
   const entry = picker?.datasets.find(({ dataset }) =>
     window.AlgNoteStorage.datasetKey(dataset) === context.dataset);
   const caseIndex = entry?.dataset.cases.findIndex((item) => item.id === context.caseId) ?? -1;
-  const backLink = document.createElement("a");
-  backLink.href = "../app/";
-  backLink.className = "home-link";
-  backLink.textContent = "ALG note";
   const rows = [
     { label: "Setup", value: context.scramble || "", mode: "setup" },
     ...(context.algorithms || []).map((value, index) => ({ label: `ALG ${index + 1}`, value, mode: "alg" })),
@@ -57,7 +53,7 @@
     if (listWindow && !listWindow.closed) { listWindow.focus(); return; }
     listWindow = window.open("", "_blank", "popup,width=600,height=680,resizable=yes,scrollbars=yes");
     if (!listWindow) {
-      status.textContent = "브라우저에서 팝업을 허용한 뒤 ALG 목록을 다시 열어 주세요.";
+      window.showGeneratorFeedback("브라우저에서 팝업을 허용한 뒤 ALG 목록을 다시 열어 주세요.");
       return;
     }
     const doc = listWindow.document;
@@ -146,10 +142,7 @@
   upload.append(file);
   actions.append(upload);
   actions.append(button("기존 이미지로 복원", restoreImage));
-  const status = document.createElement("p");
-  status.className = "bridge-status";
-  status.setAttribute("role", "status");
-  panel.append(backLink, title, openList, actions, status);
+  panel.append(title, openList, actions);
   document.querySelector("main > header").append(panel);
 
   function button(label, action) {
@@ -167,7 +160,7 @@
     modeInput.dispatchEvent(new Event("change", { bubbles: true }));
     notation.value = value || "";
     notation.dispatchEvent(new Event("input", { bubbles: true }));
-    status.textContent = `${mode === "setup" ? "setup" : "ALG"}를 불러왔습니다.`;
+    window.showGeneratorFeedback(`${mode === "setup" ? "setup" : "ALG"}를 불러왔습니다.`);
   }
 
   function preview(view) {
@@ -181,11 +174,11 @@
     const notation = document.getElementById("notation");
     const error = document.getElementById("notation-error");
     if (notation.getAttribute("aria-invalid") === "true" || !error.hidden) {
-      status.textContent = "회전기호 오류를 먼저 수정하세요.";
+      window.showGeneratorFeedback("회전기호 오류를 먼저 수정하세요.");
       return;
     }
     const svg = preview(view);
-    if (!svg) { status.textContent = "이미지 미리보기를 찾지 못했습니다."; return; }
+    if (!svg) { window.showGeneratorFeedback("이미지 미리보기를 찾지 못했습니다."); return; }
     const copy = svg.cloneNode(true);
     copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     try {
@@ -193,14 +186,14 @@
       const settings = window.AlgNoteImageEngine.capture();
       await storeImage(svg, { view, settings });
     } catch (error) {
-      status.textContent = `이미지 저장 실패: ${error.message}`;
+      window.showGeneratorFeedback(`이미지 저장 실패: ${error.message}`);
     }
   }
 
   async function uploadImage(blob) {
     if (!blob) return;
     if (!["image/png", "image/jpeg", "image/webp", "image/svg+xml"].includes(blob.type)) {
-      status.textContent = "PNG, JPEG, WebP 또는 SVG 이미지를 선택하세요.";
+      window.showGeneratorFeedback("PNG, JPEG, WebP 또는 SVG 이미지를 선택하세요.");
       return;
     }
     const dataUrl = await new Promise((resolve, reject) => {
@@ -223,10 +216,10 @@
       await window.AlgNoteImageStore.save(context.dataset, context.caseId, svg, imageState);
       context.imageState = imageState;
       saveContext();
-      status.textContent = "이 케이스의 이미지에 반영했습니다. ALG note 화면에도 적용됩니다.";
+      window.showGeneratorFeedback("이 케이스의 이미지에 반영했습니다. ALG note 화면에도 적용됩니다.");
       notify(svg, imageState);
     } catch (error) {
-      status.textContent = `이미지 저장 실패: ${error.message}`;
+      window.showGeneratorFeedback(`이미지 저장 실패: ${error.message}`);
     }
   }
 
@@ -235,10 +228,10 @@
       await window.AlgNoteImageStore.remove(context.dataset, context.caseId);
       context.imageState = entry?.dataset.cases.find((item) => item.id === context.caseId)?.imageState;
       saveContext();
-      status.textContent = "기존 이미지로 복원했습니다.";
+      window.showGeneratorFeedback("기존 이미지로 복원했습니다.");
       notify(null);
     } catch (error) {
-      status.textContent = `복원 실패: ${error.message}`;
+      window.showGeneratorFeedback(`복원 실패: ${error.message}`);
     }
   }
 
@@ -261,13 +254,13 @@
       try {
         if (context.imageState?.settings) {
           window.AlgNoteImageEngine.restore(context.imageState.settings);
-          status.textContent = "케이스에 저장된 색 배치와 이미지 설정을 불러왔습니다.";
+          window.showGeneratorFeedback("케이스에 저장된 색 배치와 이미지 설정을 불러왔습니다.");
         } else {
           loadNotation(context.scramble, "setup");
           selectRow(rows[0]);
         }
       } catch (error) {
-        status.textContent = `이미지 설정 불러오기 실패: ${error.message}`;
+        window.showGeneratorFeedback(`이미지 설정 불러오기 실패: ${error.message}`);
       }
     }, 50);
     setTimeout(() => clearInterval(ready), 5000);

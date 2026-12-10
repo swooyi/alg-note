@@ -17,3 +17,11 @@
 .sim-export[open] > div { position: absolute; right: 0; z-index: 5; width: max-content; padding: 5px; background: white; border: 1px solid #c8c8c0; border-radius: 6px; box-shadow: 0 4px 12px #0002; }
 .sim-playback-controls .sim-export button { display: block; width: 100%; height: auto; text-align: left; }
 .sim-export-status:empty { display: none; }
+#mark-orientation-option { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; font-size: 12px; }
+#mark-orientation-option[hidden] { display: none; }
+#mark-orientation { padding: 5px; max-width: 100%; font: inherit; }
+
+#generator-feedback { position: fixed; z-index: 10000; top: 50%; left: 50%; transform: translate(-50%, -50%); width: max-content; max-width: min(360px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px 18px; border: 1px solid #d7b44a; border-radius: 10px; background: #fff8dc; color: #624b0c; box-shadow: 0 6px 24px #30260026; font: 14px/1.5 system-ui, sans-serif; text-align: center; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }
+#generator-feedback[hidden] { display: none; }
+#generator-feedback { opacity: 0; transition: opacity 200ms ease; }
+#generator-feedback.visible { opacity: 1; }
