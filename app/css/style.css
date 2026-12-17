@@ -339,6 +339,18 @@ h1 {
   font-size: 16px;
 }
 
+.custom-json button {
+  justify-content: center;
+  font-weight: 600;
+}
+
+#customStatus {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .home-settings-popover .primary-export-button {
   width: 100%;
   justify-content: center;
@@ -5090,4 +5102,13 @@ html .case-card.is-csp-case.is-list-card {
 
 .algorithm-drag-handle:active {
   cursor: grabbing;
+}
+
+.header-tool-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.header-tool-links a { padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; color: inherit; background: var(--panel); font-size: 12px; text-decoration: none; white-space: nowrap; }
+.header-title-row { flex-wrap: wrap; }
+@media (max-width: 720px) {
+  .header-tool-links { flex-basis: 100%; }
+  .header-title-row > div { min-width: 0; }
+  .header-title-row h1 { white-space: normal; overflow: visible; font-size: 18px; }
 }

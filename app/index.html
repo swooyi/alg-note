@@ -39,13 +39,24 @@
         <button id="sidebarOpenButton" class="sidebar-icon-button" type="button" aria-controls="appSidebar" aria-expanded="true" aria-label="패널 닫기" title="패널">
           <span class="panel-icon" aria-hidden="true"></span>
         </button>
-        <a class="app-title-link" href="../image-simulator-engine/index.html" target="_blank" rel="noopener" aria-label="이미지 수정 페이지 열기">
+        <span class="app-title-link" aria-hidden="true">
           <img class="app-title-icon" src="./icon-512.png" alt="">
-        </a>
+        </span>
         <div>
           <h1>swooyi's ALG note <span class="app-version">v1.17.0</span></h1>
           <p id="datasetLabel"></p>
         </div>
+        <nav class="header-tool-links" aria-label="도구">
+          <a id="simulatorLink" href="../image-simulator-engine/index.html" target="_blank" rel="noopener" hidden>시뮬레이터</a>
+          <a href="./alg-slide.html" target="_blank" rel="noopener">알고리즘 슬라이드</a>
+        </nav>
+        <script>
+          if (location.protocol === "file:") {
+            const version = document.querySelector(".app-version");
+            version.textContent = version.textContent.replace(/(?:-dev)+$/, "") + "-dev";
+            document.getElementById("simulatorLink").hidden = false;
+          }
+        </script>
       </div>
       <div class="header-actions">
         <button id="homeButton" class="home-button home-icon-button" type="button" aria-label="홈" title="홈" data-i18n-attr="aria-label:title" data-i18n="home">⌂</button>
@@ -62,7 +73,13 @@
           <div id="homeSettingsBackdrop" class="home-settings-backdrop" aria-hidden="true" hidden></div>
           <div id="homeSettingsPopover" class="home-settings-popover" hidden>
             <h2 data-i18n="settings">설정</h2>
-            <button id="exportJsonButton" class="primary-export-button" type="button" data-i18n="editJson">수정 JSON</button>
+            <button id="exportJsonButton" class="primary-export-button" type="button" data-i18n="editJson">수정된 ALG JSON</button>
+            <section class="settings-section custom-json">
+              <button id="customExport" type="button" data-i18n="customExport">커스텀 JSON 내보내기</button>
+              <button id="customImport" type="button" data-i18n="customImport">커스텀 JSON 가져오기</button>
+              <input id="customFile" type="file" accept=".json,application/json" hidden>
+              <output id="customStatus"></output>
+            </section>
             <section id="baseSettingsSection" class="settings-section base-settings-section" aria-label="기본 설정" data-i18n-attr="aria-label" data-i18n="baseSettings">
               <h3 data-i18n="baseSettings">기본 설정</h3>
               <div class="base-theme-controls">
@@ -454,6 +471,7 @@
   <script src="./js/image-store.js"></script>
   <script src="./js/case-player.js"></script>
   <script src="./js/preset-drag.js"></script>
+  <script src="./js/custom-json.js"></script>
   <script src="./js/app.js"></script>
   <script>
     if (location.protocol !== "file:" && "serviceWorker" in navigator) {

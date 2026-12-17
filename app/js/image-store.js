@@ -43,5 +43,13 @@ window.AlgNoteImageStore = (() => {
   };
   const remove = (dataset, caseId) => run("readwrite", (store) => store.delete(key(dataset, caseId)));
 
-  return { list, save, remove };
+  function replaceAll(records) {
+    return run("readwrite", (store) => {
+      let request = store.clear();
+      for (const record of records) request = store.add(record);
+      return request;
+    });
+  }
+
+  return { list, save, remove, replaceAll };
 })();

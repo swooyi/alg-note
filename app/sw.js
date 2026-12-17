@@ -1,8 +1,8 @@
-const CACHE_NAME = "alg-note-v209";
+const CACHE_NAME = "alg-note-v239";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./oll-pll-slide.html",
+  "./alg-slide.html",
   "./icon-192.png",
   "./icon-512.png",
   "./images/flag-ko.svg",
@@ -14,9 +14,13 @@ const APP_SHELL = [
   "./js/data.js",
   "./js/normalize.js",
   "./js/oll-pll-slide.js",
+  "./js/slide-page.js",
+  "./js/slide-library-window.js",
   "./js/render.js",
   "./js/move-count.js",
   "./js/image-store.js",
+  "./js/custom-json.js",
+  "./js/image-defaults.js",
   "./js/case-player.js",
   "./js/app.js",
   "./js/preset-drag.js",

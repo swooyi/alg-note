@@ -140,7 +140,13 @@ const UI_LABELS = {
     editAlgorithm: "알고리즘 편집",
     edit: "편집",
     imageSimulator: "이미지 · 시뮬레이터",
-    editJson: "수정 JSON",
+    editJson: "수정된 ALG JSON",
+    customExport: "커스텀 JSON 내보내기",
+    customImport: "커스텀 JSON 가져오기",
+    customDefault: "기본 상태 (가져온 파일 없음)",
+    customLoaded: "가져온 JSON",
+    customConfirm: "모든 세트의 수정 공식, 메모, 이미지, 선택 프리셋과 알고리즘 슬라이드를 파일 내용으로 교체합니다. 파일에 없는 항목은 삭제됩니다. 계속할까요?",
+    customError: "커스텀 JSON 처리에 실패했습니다. 파일 형식과 저장 공간을 확인해 주세요.",
     editSetup: "setup 편집",
     editsOnly: "편집분만",
     editsOnlyDescription: "브라우저에 저장된 편집 케이스만 모은 결과입니다.",
@@ -327,7 +333,13 @@ const UI_LABELS = {
     editAlgorithm: "Edit Algorithm",
     edit: "Edit",
     imageSimulator: "Image · Simulator",
-    editJson: "Edit JSON",
+    editJson: "Edited ALG JSON",
+    customExport: "Export custom JSON",
+    customImport: "Import custom JSON",
+    customDefault: "Default (no import)",
+    customLoaded: "Imported JSON",
+    customConfirm: "Replace edited algorithms, notes, images, selection presets and slides across all sets? Items missing from the file will be removed.",
+    customError: "Could not process custom JSON. Check the file format and available storage.",
     editSetup: "Edit setup",
     editsOnly: "Edits Only",
     editsOnlyDescription: "Only edited cases saved in this browser.",
@@ -514,7 +526,13 @@ const UI_LABELS = {
     editAlgorithm: "アルゴリズム編集",
     edit: "編集",
     imageSimulator: "画像 · シミュレーター",
-    editJson: "JSON編集",
+    editJson: "編集済みALG JSON",
+    customExport: "カスタムJSONを書き出す",
+    customImport: "カスタムJSONを読み込む",
+    customDefault: "初期状態（未読み込み）",
+    customLoaded: "読み込み済みJSON",
+    customConfirm: "全セットの編集済み手順、メモ、画像、選択プリセット、スライドを置き換えます。ファイルにない項目は削除されます。続けますか？",
+    customError: "カスタムJSONの処理に失敗しました。ファイル形式と空き容量を確認してください。",
     editSetup: "setup編集",
     editsOnly: "編集分のみ",
     editsOnlyDescription: "このブラウザに保存された編集ケースのみを集めた結果です。",
@@ -866,6 +884,7 @@ const state = {
   },
 };
 const imageEngineWindows = new Set();
+window.name = "alg-note-main";
 
 
 function applyAccentTheme() {
@@ -926,6 +945,7 @@ function makeLanguageIcon(language) {
 
 function applyLanguage() {
   document.documentElement.lang = state.language;
+  window.AlgNoteCustomJson.updateStatus(t);
   window.AlgNoteLocale = { language: state.language, labels: UI_LABELS[state.language] };
   elements.languageButton.replaceChildren(
     makeLanguageIcon(state.language),
@@ -991,6 +1011,9 @@ function toggleHomeSettings() {
     return;
   }
   elements.homeSettingsPopover.hidden = false;
+  const top = elements.homeSettingsPopover.getBoundingClientRect().top;
+  elements.homeSettingsPopover.style.maxHeight = `calc(100dvh - ${top + 10}px)`;
+  elements.homeSettingsPopover.scrollTop = 0;
   elements.homeSettingsBackdrop.hidden = false;
   elements.homeSettingsButton.setAttribute("aria-expanded", "true");
   closeLanguageMenu();
@@ -1402,7 +1425,7 @@ async function loadImageOverrides() {
     }
     state.imageOverrides = state.allImageOverrides.get(key === "FTO:tcp" ? "FTO:1l3t" : key) || new Map();
     if (!elements.exportPanel.hidden) updateExportPanel();
-    render();
+    if (!state.editingCaseId) render();
   } catch (error) {
     console.error("이미지 불러오기 실패", error);
   }
@@ -3231,12 +3254,12 @@ function updateExportPanel() {
 }
 
 
-function downloadExportJson() {
-  const blob = new Blob([elements.exportJsonText.value], { type: "application/json" });
+function downloadJson(content, filename) {
+  const blob = new Blob([content], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "alg-note-edited-cases.json";
+  link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();
@@ -4135,6 +4158,8 @@ elements.drillResizeHandle.addEventListener("pointerdown", (event) => {
   elements.drillResizeHandle.addEventListener("pointercancel", handleUp);
 });
 
+window.AlgNoteCustomJson.init(t, downloadJson);
+
 elements.exportJsonButton.addEventListener("click", () => {
   updateExportPanel();
 });
@@ -4144,7 +4169,7 @@ elements.copyJsonButton.addEventListener("click", async () => {
 });
 
 elements.downloadJsonButton.addEventListener("click", () => {
-  downloadExportJson();
+  downloadJson(elements.exportJsonText.value, "alg-note-edited-cases.json");
 });
 
 elements.resetJsonButton.addEventListener("click", () => {
@@ -4445,7 +4470,15 @@ document.querySelector(".app-title-link").addEventListener("click", (event) => {
   if (toolWindow) imageEngineWindows.add(toolWindow);
   else location.href = event.currentTarget.href;
 });
-window.addEventListener("focus", loadImageOverrides);
+window.addEventListener("focus", () => {
+  if (!state.editingCaseId) loadImageOverrides();
+});
+window.addEventListener("storage", event => {
+  const key = state.key === "FTO:tcp" ? "FTO:1l3t" : state.key;
+  if (!key || event.key !== `algNote.personal.${key}`) return;
+  loadPersonalState();
+  if (!state.editingCaseId) render();
+});
 window.addEventListener("message", (event) => {
   if (!imageEngineWindows.has(event.source) || event.origin !== location.origin ||
       event.data?.type !== "alg-note-image-changed") return;
@@ -4570,6 +4603,36 @@ if (datasetKeys.length) {
   elements.emptyState.hidden = true;
   showHomeView();
 }
+async function openLinkedCase() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const dataset = params.get("dataset"), caseId = params.get("case");
+  let drillIds;
+  try { drillIds = JSON.parse(params.get("drill")); } catch {}
+  if (!window.AlgNoteBundledData[dataset] || (!caseId && !Array.isArray(drillIds))) return;
+  loadBundledDataset(dataset);
+  if (caseId && !state.dataset.cases.some(item => item.id === caseId)) return;
+  state.query = "";
+  elements.searchInput.value = "";
+  state.groupFilters.clear();
+  state.recognitionFilters.clear();
+  state.bookmarkFilters.clear();
+  state.drillFilters.clear();
+  state.selectedOnly = false;
+  if (Array.isArray(drillIds)) {
+    const hash = location.hash;
+    await loadImageOverrides();
+    if (hash !== location.hash) return;
+    const ids = new Set(drillIds);
+    state.selectedCards = new Set(state.dataset.cases.filter(item => ids.has(item.id)).map(item => item.id));
+    if (!state.selectedCards.size) return;
+    state.selectedOnly = true;
+    state.drill.filters = normalizeDrillFilters();
+    startDrill({ restart: true });
+    saveCurrentViewState();
+  } else openCaseDetail(caseId);
+}
+window.addEventListener("hashchange", openLinkedCase);
+openLinkedCase();
 window.addEventListener("beforeunload", saveCurrentViewState);
 window.addEventListener("resize", () => {
   if (!state.drill.active) return;
