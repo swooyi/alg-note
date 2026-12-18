@@ -164,8 +164,9 @@ function appendFtoGroupOutlines(svg, stickers, template, sources) {
   if (!els.showStickerText.checked) return;
   const grouped = stickers.filter(sticker => state.outlines[sources[sticker.id]]?.group);
   if (!grouped.length) return;
-  const geometry = ftoOutlineGeometry(template);
-  const items = joinFtoImageCorners(grouped.map(sticker => ({ ...geometry.get(sticker.id), outline: state.outlines[sources[sticker.id]] })));
+  const items = grouped[0].points
+    ? grouped.map(({id, points}) => ({ points, keys: points, outline: state.outlines[sources[id]] }))
+    : joinFtoImageCorners(grouped.map(sticker => ({ ...ftoOutlineGeometry(template).get(sticker.id), outline: state.outlines[sources[sticker.id]] })));
   const groups = new Map();
   for (const edge of outlineBoundaryEdges(items)) {
     const group = edge.outline.group;

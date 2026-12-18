@@ -129,3 +129,10 @@
 }
 .bridge-list-window .bridge-picker-group { background: var(--ui-selected); color: var(--ui-green); }
 .bridge-list-window .bridge-picker-card { background: var(--ui-muted-surface); border-color: var(--ui-border); }
+
+.image-defaults-tools { margin: 12px 0 20px; padding: 14px 16px; border: 1px solid #d9d3e7; border-radius: 12px; background: #fffdf4; color: #272335; }
+.image-defaults-tools summary { cursor: pointer; font-weight: 700; }
+.image-defaults-tools p { margin: 10px 0; font-size: 13px; overflow-wrap: anywhere; }
+.image-defaults-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.image-defaults-actions button { padding: 8px 12px; border: 1px solid #d7cda7; border-radius: 7px; background: white; color: #514321; font: inherit; font-size: 13px; cursor: pointer; }
+.image-defaults-actions button:disabled { opacity: .5; cursor: default; }

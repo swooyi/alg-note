@@ -1384,7 +1384,7 @@ function applyCaseEdit(item) {
   const edit = state.edits.get(item.id);
   if (!edit) return item;
   const tags = { ...(typeof item.tags === "object" && !Array.isArray(item.tags) ? item.tags : {}) };
-  if (Object.prototype.hasOwnProperty.call(edit, "recognition")) {
+  if (state.dataset.algset !== "f2l" && Object.prototype.hasOwnProperty.call(edit, "recognition")) {
     const recognitions = recognitionList(edit.recognition);
     if (recognitions.length) {
       tags.recognition = recognitionValueForJson(recognitions);
@@ -3030,7 +3030,7 @@ function openCaseDetail(caseId) {
   state.selectedCaseId = caseId;
   state.editingCaseId = "";
   render();
-  if (state.dataset?.puzzle === "FTO" || (state.dataset?.puzzle === "3x3" && ["oll", "pll"].includes(state.dataset?.algset))) window.AlgNoteCasePlayer.prepare(state.dataset.puzzle);
+  if (state.dataset?.puzzle === "FTO" || (state.dataset?.puzzle === "3x3" && ["f2l", "oll", "pll"].includes(state.dataset?.algset))) window.AlgNoteCasePlayer.prepare(state.dataset.puzzle);
 }
 
 
@@ -3049,6 +3049,7 @@ function moveSelectedCase(delta) {
 
 
 function refreshRecognitionFilters() {
+  elements.recognitionFilterOptions.closest(".filter-menu").hidden = state.dataset.algset === "f2l";
   const available = new Set(effectiveCases().flatMap((item) => recognitionList(item.tags?.recognition)));
   state.recognitionFilters = new Set([...state.recognitionFilters].filter((value) => available.has(value)));
   renderRecognitionFilterOptions(elements.recognitionFilterOptions, effectiveCases(), state.recognitionFilters);
@@ -3337,7 +3338,7 @@ function saveCardEdit(card) {
 function renderDatasetOptions() {
   const bundled = window.AlgNoteBundledData || {};
   const sectionName = (algset) => algset.puzzle === "3x3"
-    ? `3x3 ${["oll", "pll"].includes(algset.id) ? "CFOP" : "ZB"}`
+    ? `3x3 ${["f2l", "oll", "pll"].includes(algset.id) ? "CFOP" : "ZB"}`
     : algset.puzzle || "FTO";
   const puzzleOrder = ["FTO", "SQ1", "3x3 CFOP", "3x3 ZB"];
   const keys = Object.keys(bundled).sort((a, b) => {

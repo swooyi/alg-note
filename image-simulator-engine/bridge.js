@@ -130,7 +130,9 @@
   actions.className = "bridge-image-actions";
   const views = context.puzzle === "FTO" ? ["cif", "eif"] : context.puzzle === "3x3" ? ["3d", "ll"] : ["current"];
   for (const view of views) {
-    actions.append(button(`${view === "current" ? "현재 보기" : view.toUpperCase()} 이미지 반영`, () => savePreview(view)));
+    const apply = button(`${view === "current" ? "현재 보기" : view.toUpperCase()} 이미지 반영`, () => savePreview(view));
+    if (view === "cif") apply.dataset.applyCif = "";
+    actions.append(apply);
   }
   const upload = document.createElement("label");
   upload.className = "file-button bridge-file";
@@ -142,6 +144,7 @@
   upload.append(file);
   actions.append(upload);
   actions.append(button("기존 이미지로 복원", restoreImage));
+  actions.append(button("기본 이미지로 반영", () => window.AlgNoteImageDefaultsUI.apply({ dataset: context.dataset, caseId: context.caseId })));
   panel.append(title, openList, actions);
   document.querySelector("main > header").append(panel);
 

@@ -94,8 +94,14 @@ function simCamera(p) {
   const cif = rotateFtoPoint(oriented, [0, 0, 1], Math.PI / 4);
   return rotateFtoPoint(rotateFtoPoint(cif, [0, 1, 0], simYaw), [1, 0, 0], simPitch);
 }
-function simRoundedPath(points, radius) {
-  const path = new Path2D();
+const ftoStickerStyle = { stroke: '#30353d', width: 1.15, radius: 0.16, inset: 0.985 };
+
+function insetFtoSticker(piece, face) {
+  return face.points.map(p => p.map((v, i) => piece.center[i] + (v-piece.center[i])*ftoStickerStyle.inset));
+}
+
+function forEachFtoCorner(points, scale, visit) {
+  const radius = scale * ftoStickerStyle.radius;
   points.forEach((point, i) => {
     const before = points[(i + points.length - 1) % points.length];
     const after = points[(i + 1) % points.length];
@@ -104,6 +110,13 @@ function simRoundedPath(points, radius) {
     const r = Math.min(radius, left*0.18, right*0.18);
     const entry = point.map((v, k) => v + (before[k]-v)*r/(left || 1));
     const exit = point.map((v, k) => v + (after[k]-v)*r/(right || 1));
+    visit(entry, point, exit, i);
+  });
+}
+
+function simRoundedPath(points, scale) {
+  const path = new Path2D();
+  forEachFtoCorner(points, scale, (entry, point, exit, i) => {
     if (i === 0) path.moveTo(...entry); else path.lineTo(...entry);
     path.quadraticCurveTo(...point, ...exit);
   });
@@ -133,7 +146,7 @@ function simDraw({showSelection = true} = {}) {
       const normal = transform(face.normal);
       const rear = normal[2] < -1e-7;
       if (normal[2] <= 1e-7 && !(showBack && rear && face.sticker)) continue;
-      const points = face.points.map(p => transform(p.map((v, i) => piece.center[i] + (v-piece.center[i])*0.985)));
+      const points = insetFtoSticker(piece, face).map(transform);
       const keys = face.points.map(transform);
       polygons.push({ face, rear, normal, transform, depth: solidMean(points)[2], points: points.map(p => project(p, normal, rear)), keys, boundaryPoints: keys.map(p => project(p, normal, rear)) });
     }
@@ -146,13 +159,13 @@ function simDraw({showSelection = true} = {}) {
     const visible = polygons.filter(polygon => polygon.rear === rearPass);
     const boundaries = outlineBoundaryEdges(visible.map(polygon => ({ keys: polygon.keys, points: polygon.boundaryPoints, outline: els.showStickerText.checked && state.outlines[simSources[polygon.face.sticker]] })));
     for (const [index, {face, points, transform}] of visible.entries()) {
-      const path = simRoundedPath(points, scale*0.16);
+      const path = simRoundedPath(points, scale);
       const source = simSources[face.sticker];
       simContext.fillStyle = face.sticker ? state.baseColors[source] : '#20242b';
       simContext.fill(path);
       const outline = els.showStickerText.checked && state.outlines[source];
-      simContext.strokeStyle = outline?.group ? '#30353d' : outlineColor(outline) || '#30353d';
-      simContext.lineWidth = outline && !outline.group ? outlineStroke * outlineScale(outline) : 1.15;
+      simContext.strokeStyle = outline?.group ? ftoStickerStyle.stroke : outlineColor(outline) || ftoStickerStyle.stroke;
+      simContext.lineWidth = outline && !outline.group ? outlineStroke * outlineScale(outline) : ftoStickerStyle.width;
       simContext.lineJoin = 'round'; simContext.lineCap = 'round'; simContext.stroke(path);
       if (outline?.group) {
         simContext.strokeStyle = outline.color;

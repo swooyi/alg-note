@@ -241,23 +241,28 @@ function insertNotationToken(token) {
 }
 
 function setViewMode(scope, mode) {
-  if (!VIEWS.includes(mode) && mode !== "both") return;
+  if (!VIEWS.includes(mode) && mode !== "both" && mode !== "l3t") return;
+  const layout = mode === "l3t" ? "cif" : mode;
   state.viewModes[scope] = mode;
   const controls = els.viewModeControls[scope];
   for (const button of controls.querySelectorAll("button[data-view-mode]")) {
     button.setAttribute("aria-pressed", String(button.dataset.viewMode === mode));
   }
   if (scope === "single") {
-    els.singleWorkspace.dataset.viewMode = mode;
+    els.singleWorkspace.dataset.viewMode = layout;
     for (const panel of els.singleWorkspace.querySelectorAll(".preview-panel[data-view]")) {
-      panel.hidden = !isViewVisible(mode, panel.dataset.view);
+      panel.hidden = !isViewVisible(layout, panel.dataset.view);
     }
+    const title = mode === "l3t" ? "L3T" : "CIF";
+    els.cif.closest(".preview-panel").querySelector("h2").textContent = title;
+    const applyButton = document.querySelector("[data-apply-cif]");
+    if (applyButton) applyButton.textContent = title + " 이미지 반영";
+    const colors = Object.fromEntries(Object.entries(state.displayedSources.cif).map(([id, source]) => [id, state.baseColors[source]]));
+    renderPreview(els.cif, "cif", colors);
     return;
   }
-  els.batchPreviewList.dataset.viewMode = mode;
-  for (const view of els.batchPreviewList.querySelectorAll(".batch-view[data-view]")) {
-    view.hidden = !isViewVisible(mode, view.dataset.view);
-  }
+  els.batchPreviewList.dataset.viewMode = layout;
+  els.batchPreviewList.replaceChildren(...state.batchPreparedItems.map(renderBatchCard));
   if (state.batchPreparedItems.length) updateBatchStatus();
 }
 
@@ -266,7 +271,7 @@ function isViewVisible(mode, view) {
 }
 
 function selectedViews(mode) {
-  return VIEWS.filter((view) => isViewVisible(mode, view));
+  return mode === "both" ? VIEWS : [mode];
 }
 
 function renderControls() {
@@ -581,8 +586,6 @@ function loadPreset(name) {
   state.selectedColor = state.selectedPaletteName === "Blank"
     ? state.defaultColors.blank
     : state.defaultColors.faces[state.selectedPaletteName];
-  els.notation.value = preset.notation;
-  els.mode.value = preset.mode;
   els.showBackFaces.checked = preset.showBackFaces !== false;
   els.backFaceDistance.value = String(preset.backFaceDistance ?? 100);
   document.querySelector("#back-face-distance-value").textContent = `${els.backFaceDistance.value}%`;
@@ -812,20 +815,122 @@ function update() {
   simulatorRefresh();
 }
 
+// At 100% the inner edges of BL and BR meet the central CIF projection.
+function l3tTemplate(showBands, distance) {
+  const p = [95,93], q = [195,93], r = [296,93], s = [397,93];
+  const a = [145,159], b = [246,159], c = [346,159];
+  const d = [95,189], e = [195,226], f = [296,226], g = [397,189];
+  const h = [145,256], i = [346,256], j = [246,293];
+  const k = [195,324], l = [296,324], m = [246,355];
+  const shapes = {
+    U0: [r,s,c], U1: [q,r,b], U2: [p,q,a], U3: [q,a,b], U4: [r,b,c],
+    U5: [b,c,f], U6: [a,b,e], U7: [b,e,f], U8: [e,f,j],
+    L0: [p,a,d], L1: [a,e,h], L2: [a,d,h], L3: [h,e,k], L5: [e,k,j],
+    R0: [s,c,g], R1: [c,g,i], R2: [c,f,i], R3: [f,l,j], R5: [i,f,l],
+    F0: [k,l,j], F1: [k,l,m]
+  };
+  const top = [25,81], inner = [75,112], outer = [25,179], tip = [75,210];
+  shapes.BL0 = [top,inner,outer];
+  shapes.BL2 = [inner,outer,tip];
+  if (showBands) {
+    // Open paths fill to the shared edge without stroking it.
+    const bend = [95,249], bottom = [246,385];
+    shapes.BL1 = [bend,[95,124],inner,tip];
+    shapes.BL4 = [tip,outer,[25,206],bend];
+    shapes.F3 = [m,k,[169,339],bottom];
+    shapes.F2 = [bottom,[322,339],l,m];
+  }
+  for (const [right,left] of [["BR0","BL0"],["BR1","BL2"],["BR2","BL1"],["BR4","BL4"]]) {
+    if (shapes[left]) shapes[right] = shapes[left].map(([x,y]) => [492-x,y]);
+  }
+  const stickers = state.template.stickers.filter(item => shapes[item.id]).map(({id,face}) => {
+    const offset = (face === "BL" ? -1 : face === "BR" ? 1 : 0) * 20 * (distance-1);
+    const points = shapes[id].map(([x,y]) => [(x+offset)*0.3,y*0.3]);
+    const xs = points.map(point => point[0]), ys = points.map(point => point[1]);
+    const mean = values => values.reduce((sum,value) => sum+value,0)/values.length;
+    return {
+      id, face, points, path: "M" + points.join(" L") + (points.length === 4 ? "" : " Z"),
+      center: { x: mean(xs), y: mean(ys) },
+      bbox: { w: Math.max(...xs)-Math.min(...xs), h: Math.max(...ys)-Math.min(...ys) }
+    };
+  });
+  return {
+    stickers, stroke: state.template.stroke,
+    // Reserve room for both side faces at 200%.
+    viewBox: { x: 0, y: 19, width: 147.6, height: 107 }
+  };
+}
+
+// Fit one rigid projection to the front and a separate translation to each rear face.
+const ftoPreviewTemplates = new WeakMap();
+function ftoPreviewTemplate(template, view) {
+  if (ftoPreviewTemplates.has(template)) return ftoPreviewTemplates.get(template);
+  const geometry = ftoOutlineGeometry(template);
+  const pitch = view === "eif" ? Math.atan(Math.sqrt(2)) : 0;
+  const project = point => {
+    const cif = rotateFtoPoint(point, [0,0,1], Math.PI/4);
+    const [x,y] = rotateFtoPoint(cif, [1,0,0], pitch);
+    return [x,-y];
+  };
+  const rear = template.backPlate.rearFaces;
+  const layer = face => rear.includes(face) ? face : "front";
+  const offsets = new Map();
+  const samples = template.stickers.map(sticker => {
+    const {keys, points} = geometry.get(sticker.id);
+    return { layer: layer(sticker.face), model: keys.map(project), points };
+  });
+  const front = samples.filter(item => item.layer === "front");
+  const span = xs => Math.max(...xs) - Math.min(...xs);
+  const scale = span(front.flatMap(item => item.points.map(p => p[0]))) /
+    span(front.flatMap(item => item.model.map(p => p[0])));
+  for (const name of ["front", ...rear]) {
+    const items = samples.filter(item => item.layer === name);
+    offsets.set(name, [0,1].map(axis => items.reduce((sum,item) =>
+      sum + item.points.reduce((total,p,i) => total + p[axis] - scale*item.model[i][axis], 0), 0) / (3*items.length)));
+  }
+  const shapes = new Map();
+  for (const piece of simPieces) {
+    for (const face of piece.faces) {
+      if (!geometry.has(face.sticker)) continue;
+      const offset = offsets.get(layer(face.face));
+      const screen = point => project(point).map((v,i) => v*scale + offset[i]);
+      const points = face.points.map(screen);
+      const commands = [];
+      forEachFtoCorner(insetFtoSticker(piece,face).map(screen), scale, (entry,corner,exit,i) => {
+        commands.push(i ? "L" : "M", entry, "Q", corner, exit);
+      });
+      shapes.set(face.sticker, {points, path: commands.join(" ") + " Z"});
+    }
+  }
+  const stickers = template.stickers.map(item => ({...item, ...shapes.get(item.id)}));
+  const points = stickers.flatMap(item => item.points);
+  const top = Math.min(...points.map(p => p[1]));
+  const bottom = Math.max(...points.map(p => p[1]));
+  // Match the simulator at 200 px puzzle width, then scale with the SVG.
+  const stickerStroke = ftoStickerStyle.width * span(points.map(p => p[0])) / 200;
+  const result = {...template, stickers, top, bottom, stickerStroke};
+  ftoPreviewTemplates.set(template, result);
+  return result;
+}
+
 function renderPreview(container, view, colors, options = {}) {
-  const template = view === "eif" ? state.eifTemplate : state.template;
   const showBackFaces = options.showBackFaces ?? els.showBackFaces.checked;
   const showLabels = options.showLabels ?? els.showLabels.checked;
   const interactive = options.interactive !== false;
   const sources = options.sources || state.displayedSources[view];
-  const { x, y, width, height } = template.viewBox;
+  const l3t = view === "cif" && (options.mode ?? state.viewModes.single) === "l3t";
+  const imageView = l3t ? "l3t" : view;
   const backScale = showBackFaces ? (options.backFaceDistance ?? Number(els.backFaceDistance.value || 100)) / 100 : 1;
-  const padding = template.stroke.width * 2 + Math.max(0, backScale - 1) * Math.max(width, height) * .25;
+  const template = l3t ? l3tTemplate(showBackFaces, backScale) : ftoPreviewTemplate(view === "eif" ? state.eifTemplate : state.template, view);
+  const { x, y, width, height } = template.viewBox;
+  const padding = template.stroke.width * 2 + (l3t ? 0 : Math.max(0, backScale - 1) * Math.max(width, height) * .25);
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", `${x - padding} ${y - padding} ${width + padding * 2} ${height + padding * 2}`);
-  svg.setAttribute("data-view", view);
+  const top = !l3t && showBackFaces ? Math.min(y, template.top) : y;
+  const bottom = !l3t && showBackFaces ? Math.max(y + height, template.bottom) : y + height;
+  svg.setAttribute("viewBox", `${x - padding} ${top - padding} ${width + padding * 2} ${bottom - top + padding * 2}`);
+  svg.setAttribute("data-view", imageView);
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `${view.toUpperCase()} FTO preview`);
+  svg.setAttribute("aria-label", `${imageView.toUpperCase()} FTO preview`);
 
   const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
   bg.setAttribute("x", x);
@@ -843,44 +948,30 @@ function renderPreview(container, view, colors, options = {}) {
     const centerY = faceStickers.reduce((sum, sticker) => sum + sticker.center.y, 0) / faceStickers.length;
     return [face, [(centerX - x - width / 2) * (backScale - 1) * .5, (centerY - y - height / 2) * (backScale - 1) * .5]];
   }));
-  const body = document.createElementNS("http://www.w3.org/2000/svg", "g");
-  body.setAttribute("aria-hidden", "true");
-  body.setAttribute("pointer-events", "none");
-  const bodyFaces = (template.backPlate?.bodyFaces || DRAW_ORDER[view] || FACE_ORDER)
-    .filter((face) => showBackFaces || !rearFaces.has(face));
-  for (const face of bodyFaces) {
-    const points = stickers
-      .filter((sticker) => sticker.face === face)
-      .flatMap((sticker) => pathPoints(sticker.path));
-    const hull = convexHull(points);
-    if (hull.length < 3) continue;
-    const surface = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
-    surface.setAttribute("points", hull.map(([pointX, pointY]) => `${pointX},${pointY}`).join(" "));
-    surface.setAttribute("fill", state.colors.line || template.stroke.color);
-    surface.setAttribute("stroke", state.colors.line || template.stroke.color);
-    surface.setAttribute("stroke-width", template.stroke.width * 0.4);
-    surface.setAttribute("stroke-linejoin", template.stroke.lineJoin);
-    if (rearFaces.has(face)) surface.setAttribute("transform", `translate(${rearShift[face].join(" ")})`);
-    body.append(surface);
+  function drawLayer(layer, visible) {
+    if (!l3t) {
+      const hull = convexHull(visible.flatMap(sticker => sticker.points));
+      const surface = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      surface.setAttribute("points", hull.join(" "));
+      surface.setAttribute("fill", state.colors.line || template.stroke.color);
+      surface.setAttribute("pointer-events", "none");
+      layer.append(surface);
+    }
+    for (const sticker of visible) {
+      appendSticker(layer, sticker, template, colors, view, { interactive, showLabels, sources });
+    }
+    appendFtoGroupOutlines(layer, visible, template, sources);
   }
-  svg.append(body);
 
   if (showBackFaces) {
     for (const face of rearFaces) {
       const layer = document.createElementNS("http://www.w3.org/2000/svg", "g");
       layer.setAttribute("transform", `translate(${rearShift[face].join(" ")})`);
-      for (const sticker of stickers.filter(item => item.face === face)) {
-        appendSticker(layer, sticker, template, colors, view, { interactive, showLabels, sources });
-      }
-      appendFtoGroupOutlines(layer, stickers.filter(item => item.face === face), template, sources);
+      drawLayer(layer, stickers.filter(item => item.face === face));
       svg.append(layer);
     }
   }
-  if (template.backPlate) svg.append(renderBackPlate(template));
-  for (const sticker of stickers.filter((item) => !rearFaces.has(item.face))) {
-    appendSticker(svg, sticker, template, colors, view, { interactive, showLabels, sources });
-  }
-  appendFtoGroupOutlines(svg, stickers.filter(item => !rearFaces.has(item.face)), template, sources);
+  drawLayer(svg, stickers.filter(item => !rearFaces.has(item.face)));
   if (options.showFaceSymbols ?? els.showFaceSymbols.checked) {
     const faceSources = applyOrientationTokens(identityState(), physicalViewpointTokens(view, state.viewpointTokens[view]));
     for (const face of FACE_ORDER) {
@@ -916,35 +1007,22 @@ function renderPreview(container, view, colors, options = {}) {
   container.replaceChildren(svg);
 }
 
-function renderBackPlate(template) {
-  const plate = document.createElementNS("http://www.w3.org/2000/svg", template.backPlate.type);
-  if (template.backPlate.type === "rect") {
-    for (const attribute of ["x", "y", "width", "height"]) {
-      plate.setAttribute(attribute, template.backPlate[attribute]);
-    }
-    plate.setAttribute("rx", "2");
-    plate.setAttribute("ry", "2");
-  } else {
-    plate.setAttribute("points", template.backPlate.points.map((point) => point.join(",")).join(" "));
-  }
-  plate.setAttribute("fill", state.colors.line || template.stroke.color);
-  plate.setAttribute("stroke", state.colors.line || template.stroke.color);
-  plate.setAttribute("stroke-width", template.stroke.width * 0.4);
-  plate.setAttribute("stroke-linejoin", template.stroke.lineJoin);
-  plate.setAttribute("pointer-events", "none");
-  plate.setAttribute("aria-hidden", "true");
-  return plate;
-}
-
 function appendSticker(svg, sticker, template, colors, view, options = {}) {
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
   path.setAttribute("class", "sticker");
   path.setAttribute("d", sticker.path);
   path.setAttribute("fill", colors[sticker.id] || state.colors.faces[sticker.face] || state.colors.blank);
-  // Narrow the template's gaps to match the simulator's close-fitting pieces.
-  path.setAttribute("transform", `translate(${sticker.center.x} ${sticker.center.y}) scale(1.035) translate(${-sticker.center.x} ${-sticker.center.y})`);
-  path.setAttribute("stroke", "#30353d");
-  path.setAttribute("stroke-width", template.stroke.width * 0.55);
+  // Back the open joint with the first half's color to prevent an antialiasing gap.
+  if (sticker.points.length === 4 && ["BL1", "BR2", "F2"].includes(sticker.id)) {
+    const joint = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    joint.setAttribute("d", `M${sticker.points[0]} L${sticker.points[3]}`);
+    joint.setAttribute("stroke", path.getAttribute("fill"));
+    joint.setAttribute("pointer-events", "none");
+    svg.append(joint);
+  }
+  const standard = Boolean(template.backPlate);
+  path.setAttribute("stroke", standard ? ftoStickerStyle.stroke : "#242831");
+  path.setAttribute("stroke-width", standard ? template.stickerStroke : 0.66);
   path.setAttribute("stroke-linejoin", template.stroke.lineJoin);
   path.setAttribute("stroke-linecap", template.stroke.lineCap);
   const outline = els.showStickerText.checked && state.outlines[options.sources[sticker.id]];
@@ -989,15 +1067,6 @@ function appendSticker(svg, sticker, template, colors, view, options = {}) {
   const marking = els.showStickerText.checked && state.stickerTexts[options.sources[sticker.id]];
   if (showId) svg.append(renderStickerLabel(sticker, sticker.id, marking ? -2.3 : 0));
   if (marking) svg.append(renderStickerLabel(sticker, marking, showId ? 2.3 : 0, markingSize(state.markSizes[options.sources[sticker.id]]) * Number(els.markScale.value) / 10000));
-}
-
-function pathPoints(path) {
-  const values = path.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi)?.map(Number) || [];
-  const points = [];
-  for (let index = 0; index + 1 < values.length; index += 2) {
-    points.push([values[index], values[index + 1]]);
-  }
-  return points;
 }
 
 function convexHull(points) {
@@ -1199,11 +1268,10 @@ function renderBatchCard(item) {
 
   const views = document.createElement("div");
   views.className = "batch-card-views";
-  for (const view of VIEWS) {
+  for (const view of selectedViews(state.viewModes.batch)) {
     const section = document.createElement("section");
     section.className = "batch-view";
     section.dataset.view = view;
-    section.hidden = !isViewVisible(state.viewModes.batch, view);
     const viewHeader = document.createElement("div");
     viewHeader.className = "batch-view-header";
     const label = document.createElement("span");
@@ -1256,11 +1324,12 @@ function requestBatchStop() {
   els.batchStatus.textContent = "현재 이미지 처리를 마친 뒤 생성을 중단합니다.";
 }
 
-function renderBatchItemPreview(container, item, view) {
+function renderBatchItemPreview(container, item, mode) {
+  const view = mode === "l3t" ? "cif" : mode;
   const colors = applyTokens(state.baseColors, item.tokens);
   const viewpointTokens = physicalViewpointTokens(view, state.viewpointTokens[view]);
   const sources = applyOrientationTokens(applyTokens(identityState(), item.tokens), viewpointTokens);
-  renderPreview(container, view, applyOrientationTokens(colors, viewpointTokens), { interactive: false, sources });
+  renderPreview(container, view, applyOrientationTokens(colors, viewpointTokens), { interactive: false, sources, mode });
 }
 
 function buildBatchSvg(item, view) {
@@ -1357,12 +1426,12 @@ function currentSvg(view) {
 
 async function downloadSvg(view) {
   const svg = currentSvg(view);
-  await saveBlob(svgToBlob(svg), view, "svg");
+  await saveBlob(svgToBlob(svg), svg.dataset.view, "svg");
 }
 
 async function downloadPng(view) {
   const svg = currentSvg(view);
-  await saveBlob(await svgToPngBlob(svg), view, "png");
+  await saveBlob(await svgToPngBlob(svg), svg.dataset.view, "png");
 }
 
 function svgToBlob(svg) {

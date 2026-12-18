@@ -364,7 +364,7 @@ function makeCaseCard(template, item, state) {
   if (isEditing) {
     setupSection.querySelector(".scramble").replaceWith(makeSetupEditor(item.scramble));
     algSection.querySelector(".algorithm-list").replaceWith(makeAlgorithmEditor(item.algorithms));
-    node.append(makeRecognitionEditor(recognitions, recognitionValues(state), isCsp));
+    if (state.dataset?.algset !== "f2l") node.append(makeRecognitionEditor(recognitions, recognitionValues(state), isCsp));
   } else {
     node.querySelector(".scramble").textContent = item.scramble || "-";
 
@@ -372,7 +372,7 @@ function makeCaseCard(template, item, state) {
     for (const [index, algorithm] of item.algorithms.entries()) {
       const li = document.createElement("li");
       li.textContent = text(algorithm);
-      if (state.renderingDetail && (state.dataset?.puzzle === "FTO" || (state.dataset?.puzzle === "3x3" && ["oll", "pll"].includes(state.dataset?.algset)))) {
+      if (state.renderingDetail && (state.dataset?.puzzle === "FTO" || (state.dataset?.puzzle === "3x3" && ["f2l", "oll", "pll"].includes(state.dataset?.algset)))) {
         li.classList.add("algorithm-playable");
         const play = document.createElement("button");
         play.type = "button";

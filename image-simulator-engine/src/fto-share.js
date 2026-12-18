@@ -58,7 +58,7 @@ function validateSettingsShare(data) {
   if (!['svg', 'png'].includes(data.controls['batch-format'])) fail();
   const speed = Number(data.controls['sim-speed']);
   if (!Number.isFinite(speed) || speed < 50 || speed > 1000) fail();
-  if (!ftoTabNames.includes(data.tab) || !['single', 'batch'].every(k => ['both', 'cif', 'eif'].includes(data.viewModes?.[k]))) fail();
+  if (!ftoTabNames.includes(data.tab) || !['single', 'batch'].every(k => ['both', 'cif', 'eif', 'l3t'].includes(data.viewModes?.[k]))) fail();
   if (!sim || !Number.isInteger(sim.index) || sim.index < 0 || ![sim.yaw, sim.pitch, sim.zoom].every(Number.isFinite) || sim.zoom < 0.5 || sim.zoom > 2) fail();
   if (sim.markOrientation !== undefined && !['front', 'surface'].includes(sim.markOrientation)) fail();
   if (sim.faceSymbolSize !== undefined && (!Number.isInteger(sim.faceSymbolSize) || sim.faceSymbolSize < 50 || sim.faceSymbolSize > 200)) fail();

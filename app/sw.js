@@ -1,4 +1,4 @@
-const CACHE_NAME = "alg-note-v239";
+const CACHE_NAME = "alg-note-v254";
 const APP_SHELL = [
   "./",
   "./index.html",

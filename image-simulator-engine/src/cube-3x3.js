@@ -441,6 +441,26 @@ function appendFaceSymbol(svg, face, center, size) {
 function readPresets() {
   const presets = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
   if (!Array.isArray(presets)) throw new Error("저장된 프리셋 형식이 올바르지 않습니다.");
+  const seedKey = `${STORAGE_KEY}.7x7-centers.v1`;
+  if (!localStorage.getItem(seedKey)) {
+    const name = "7×7 센터만";
+    if (!presets.some(preset => preset.name === name)) {
+      const base = solvedState(7);
+      for (const id of Object.keys(base)) {
+        const index = Number(id.slice(1));
+        const row = Math.floor(index / 7), col = index % 7;
+        if (row === 0 || row === 6 || col === 0 || col === 6) base[id] = BLANK_COLOR;
+      }
+      presets.push({ name, state: {
+        size: 7, base, notation: "", mode: "setup", orientations: { "3d": [], ll: [] },
+        labels: false, markingMode: false, showMarkings: true, stickerNames: {}, outlines: {}, markSizes: {},
+        faceSymbols: false, markScale: 100, faceSymbolSize: 130, showBackFaces: true, backFaceDistance: 100,
+        singleView: "both", batchView: "both", colorOrigin: null, palette: { ...DEFAULT_PALETTE }
+      } });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(presets));
+    }
+    localStorage.setItem(seedKey, "1");
+  }
   return presets;
 }
 function validatePreset(value) {
@@ -490,7 +510,7 @@ function renderPresets() {
         invalidateBatch();
         change(() => {
           state.sizeStates[state.size] = currentCubeState();
-          const { sizeStates, ...saved } = JSON.parse(JSON.stringify(preset.state));
+          const { sizeStates, notation, mode, ...saved } = JSON.parse(JSON.stringify(preset.state));
           Object.assign(state, { size: 3, showBackFaces: true, backFaceDistance: 100, markingMode: false, showMarkings: true, stickerNames: {}, outlines: {}, markSizes: {}, faceSymbols: false, markScale: 100, faceSymbolSize: 130, palette: { ...DEFAULT_PALETTE } }, saved);
         });
         syncControls();

@@ -8,7 +8,10 @@
       "name": "OLL 1",
       "group": "dot-case",
       "algorithms": [
-        "(R U2 R') (R' F R F') U2 (R' F R F')"
+        "(R U2 R') (R' F R F') U2 (R' F R F')",
+        "y R U' R2 D' r U' r' D R2 U R'",
+        "f R U R' U' R f' U' r' U' R U M'",
+        "L' U2 L2 F' L' F U2 L F' L' F"
       ],
       "scramble": "F R' F' R U'2 F R' F' R'2 U'2 R'",
       "scrambles": [
@@ -151,7 +154,10 @@
       "name": "OLL 2",
       "group": "dot-case",
       "algorithms": [
-        "F (R U R' U') F' f (R U R' U') f'"
+        "F (R U R' U') F' f (R U R' U') f'",
+        "y' R U' R2 D' r U r' D R2 U R'",
+        "F R U R' U' S R U R' U' f'",
+        "y r U r' U2 R U2 R' U2 r U' r'"
       ],
       "scramble": "f U R U' R' f' F U R U' R' F'",
       "scrambles": [
@@ -297,7 +303,10 @@
       "name": "OLL 3",
       "group": "dot-case",
       "algorithms": [
-        "f (R U R' U') f' (U') F (R U R' U') F'"
+        "f (R U R' U') f' (U') F (R U R' U') F'",
+        "y2 R' F2 R2 U2 R' F R U2 R2 F2 R",
+        "y r' R2 U R' U r U2 r' U M'",
+        "y M R U R' U r U2 r' U M'"
       ],
       "scramble": "F U R U' R' F' U f U R U' R' f'",
       "scrambles": [
@@ -443,7 +452,10 @@
       "name": "OLL 4",
       "group": "dot-case",
       "algorithms": [
-        "f (R U R' U') f' (U) F (R U R' U') F'"
+        "f (R U R' U') f' (U) F (R U R' U') F'",
+        "R' F2 R2 U2 R' F' R U2 R2 F2 R",
+        "y R' F R F' U' S R' U' R U R S'",
+        "y2 F U R U' R' F' U' F R U R' U' F'"
       ],
       "scramble": "F U R U' R' F' U' f U R U' R' f'",
       "scrambles": [
@@ -589,7 +601,10 @@
       "name": "OLL 5",
       "group": "square-shapes",
       "algorithms": [
-        "r' U2 (R U R' U) r"
+        "r' U2 (R U R' U) r",
+        "y2 l' U2 L U L' U l",
+        "y2 R' F2 r U r' F R",
+        "y2 R' F2 L F L' F R"
       ],
       "scramble": "r' U' R U' R' U'2 r",
       "scrambles": [
@@ -732,7 +747,10 @@
       "name": "OLL 6",
       "group": "square-shapes",
       "algorithms": [
-        "r U2 (R' U' R U') r'"
+        "r U2 (R' U' R U') r'",
+        "F U' R2 D R' U' R D' R2 U F'",
+        "y2 l U2 L' U' L U' l'",
+        "L F2 l' U' l F' L'"
       ],
       "scramble": "r U R' U R U'2 r'",
       "scrambles": [
@@ -875,7 +893,10 @@
       "name": "OLL 7",
       "group": "lightning-shapes",
       "algorithms": [
-        "r (U R' U R) U2 r'"
+        "r (U R' U R) U2 r'",
+        "S' R U R' U R U2 R' U S",
+        "L' U2 L U2 L F' L' F",
+        "y2 f R U R' U' f' y2 F R' F' r U R U' r'"
       ],
       "scramble": "r U'2 R' U' R U' r'",
       "scrambles": [
@@ -1018,7 +1039,10 @@
       "name": "OLL 8",
       "group": "lightning-shapes",
       "algorithms": [
-        "r' (U' R U' R') U2 r"
+        "r' (U' R U' R') U2 r",
+        "y2 l' U' L U' L' U2 l",
+        "y2 R U2 R' U2 R' F R F'",
+        "y2 R' F' r U' r' F2 R"
       ],
       "scramble": "r' U'2 R U R' U r",
       "scrambles": [
@@ -1161,7 +1185,10 @@
       "name": "OLL 9",
       "group": "fish-shapes",
       "algorithms": [
-        "(R U R' U') (R' F R) (R U R' U') F'"
+        "(R U R' U') (R' F R) (R U R' U') F'",
+        "y' R U2 R' U' S' R U' R' S",
+        "y2 L' U' L U' L F' L' F L' U2 L",
+        "y F' U' F r U' r' U r U r'"
       ],
       "scramble": "F U R U' R'2 F' R U R U' R'",
       "scrambles": [
@@ -1307,7 +1334,10 @@
       "name": "OLL 10",
       "group": "fish-shapes",
       "algorithms": [
-        "(R U R' U) (R' F R F') (R U2 R')"
+        "(R U R' U) (R' F R F') (R U2 R')",
+        "y F U F' R' F R U' R' F' R",
+        "y2 L' U' L U L F' L2 U' L U F",
+        "y M' R' U2 R U R' U R U M"
       ],
       "scramble": "R U'2 R' F R' F' R U' R U' R'",
       "scrambles": [
@@ -1450,7 +1480,10 @@
       "name": "OLL 11",
       "group": "lightning-shapes",
       "algorithms": [
-        "M (R U R' U R U2 R') U M'"
+        "M (R U R' U R U2 R') U M'",
+        "r' R2 U R' U R U2 R' U M'",
+        "y2 r U R' U R' F R F' R U2 r'",
+        "S R U R' U R U2 R' U2 S'"
       ],
       "scramble": "M U' R U'2 R' U' R U' R'2 r",
       "scrambles": [
@@ -1593,7 +1626,10 @@
       "name": "OLL 12",
       "group": "lightning-shapes",
       "algorithms": [
-        "y' M' (R' U' R U' R' U2 R) U' M"
+        "y' M' (R' U' R U' R' U2 R) U' M",
+        "F R U R' U' F' U F R U R' U' F'",
+        "y' S R' U' R U' R' U2 R U2 S'",
+        "y M L' U' L U' L' U2 L U' M'"
       ],
       "scramble": "F U R U' R' F' U' F U R U' R' F'",
       "scrambles": [
@@ -1737,7 +1773,10 @@
       "group": "knight-move-shapes",
       "algorithms": [
         "F U / R U2 R'/ R U R' F'",
-        "(r U' r') U' (r U r') (F' U F)"
+        "(r U' r') U' (r U r') (F' U F)",
+        "F U R U2 R' U' R U R' F'",
+        "F U R U' R2 F' R U R U' R'",
+        "y2 f R U R2 U' R' U R U' f'"
       ],
       "scramble": "F' U' F r U' r' U r U r'",
       "scrambles": [
@@ -1883,7 +1922,10 @@
       "name": "OLL 14",
       "group": "knight-move-shapes",
       "algorithms": [
-        "R' F (R U R') F' R (F U' F')"
+        "R' F (R U R') F' R (F U' F')",
+        "r U R' U' r' F R2 U R' U' F'",
+        "l' U l U l' U' l F U' F'",
+        "S R U R' U' R' F R2 U R' U' f'"
       ],
       "scramble": "F U F' R' F R U' R' F' R",
       "scrambles": [
@@ -2026,7 +2068,10 @@
       "name": "OLL 15",
       "group": "knight-move-shapes",
       "algorithms": [
-        "(r' U' r) (R' U' R U) (r' U r)"
+        "(r' U' r) (R' U' R U) (r' U r)",
+        "y2 l' U' l L' U' L U l' U l",
+        "r' U' M' U' R U r' U r",
+        "y2 R' F' R L' U' L U R' F R"
       ],
       "scramble": "r' U' r U' R' U R r' U r",
       "scrambles": [
@@ -2169,7 +2214,10 @@
       "name": "OLL 16",
       "group": "knight-move-shapes",
       "algorithms": [
-        "(r U r') (R U R' U') (r U' r')"
+        "(r U r') (R U R' U') (r U' r')",
+        "r U M U R' U' r U' r'",
+        "y2 R' F R U R' U' F' R U' R' U2 R",
+        "y2 l U l' L U L' U' l U' l'"
       ],
       "scramble": "r U r' U R U' R' r U' r'",
       "scrambles": [
@@ -2312,7 +2360,10 @@
       "name": "OLL 17",
       "group": "dot-case",
       "algorithms": [
-        "(R U R' U) (R' F R F') U2 (R' F R F')"
+        "(R U R' U) (R' F R F') U2 (R' F R F')",
+        "y2 F R' F' R U S' R U' R' S",
+        "y2 F R' F' R2 r' U R U' R' U' M'",
+        "y' F' r U r' U' S r' F r S'"
       ],
       "scramble": "F R' F' R U'2 F R' F' R U' R U' R'",
       "scrambles": [
@@ -2455,7 +2506,10 @@
       "name": "OLL 18",
       "group": "dot-case",
       "algorithms": [
-        "y (R U2 R') (R' F R F') U2 M' (U R U' r')"
+        "y (R U2 R') (R' F R F') U2 M' (U R U' r')",
+        "r U R' U R U2 r2 U' R U' R' U2 r",
+        "y F S' R U' R' S R U2 R' U' F'",
+        "R D r' U' r D' R' U' R2 F R F' R"
       ],
       "scramble": "r' U'2 R U R' U r'2 U'2 R' U' R U' r'",
       "scrambles": [
@@ -2598,7 +2652,10 @@
       "name": "OLL 19",
       "group": "dot-case",
       "algorithms": [
-        "M U (R U R' U') M' (R' F R F')"
+        "M U (R U R' U') M' (R' F R F')",
+        "y S' R U R' S U' R' F R F'",
+        "R' U2 F R U R' U' F2 U2 F R",
+        "r' R U R U R' U' r R2 F R F'"
       ],
       "scramble": "F R' F' R M U R U' R' U' M'",
       "scrambles": [
@@ -2741,7 +2798,10 @@
       "name": "OLL 20",
       "group": "dot-case",
       "algorithms": [
-        "(r U R' U') M2 (U R U' R') U' M'"
+        "(r U R' U') M2 (U R U' R') U' M'",
+        "M' U2 M U2 M' U M U2 M' U2 M",
+        "S' R U R' S U' M' U R U' r'",
+        "S R' U' R U R U R U' R' S'"
       ],
       "scramble": "r U R' U' M'2 U R U' R' U' M'",
       "scrambles": [
@@ -2884,7 +2944,10 @@
       "name": "OLL 21",
       "group": "ocll",
       "algorithms": [
-        "(R U R' U) (R U' R' U) (R U2 R')"
+        "(R U R' U) (R U' R' U) (R U2 R')",
+        "y R U2 R' U' R U R' U' R U' R'",
+        "y F R U R' U' R U R' U' R U R' U' F'",
+        "R' U' R U' R' U R U' R' U2 R"
       ],
       "scramble": "R U R' U R U' R' U R U'2 R' y'",
       "scrambles": [
@@ -3027,7 +3090,10 @@
       "name": "OLL 22",
       "group": "ocll",
       "algorithms": [
-        "R U2 (R'2 U') (R2 U') (R'2 U') U' R"
+        "R U2 (R'2 U') (R2 U') (R'2 U') U' R",
+        "f R U R' U' S' R U R' U' F'",
+        "R' U2 R2 U R2 U R2 U2 R'",
+        "f R U R' U' f' F R U R' U' F'"
       ],
       "scramble": "R' U'2 R'2 U R'2 U R'2 U'2 R'",
       "scrambles": [
@@ -3170,7 +3236,10 @@
       "name": "OLL 23",
       "group": "ocll",
       "algorithms": [
-        "R2 D (R' U2 R) D' (R' U2 R')"
+        "R2 D (R' U2 R) D' (R' U2 R')",
+        "y2 R2 D' R U2 R' D R U2 R",
+        "R U R' U R U2 R2 U' R U' R' U2 R",
+        "y R U R' U' R U' R' U2 R U' R' U2 R U R'"
       ],
       "scramble": "R U'2 R D R' U'2 R D' R'2",
       "scrambles": [
@@ -3313,7 +3382,10 @@
       "name": "OLL 24",
       "group": "ocll",
       "algorithms": [
-        "(r U R' U') (r' F R F')"
+        "(r U R' U') (r' F R F')",
+        "y2 R' F' r U R U' r' F",
+        "y R U R D R' U' R D' R2",
+        "y' x' R U R' D R U' R' D' x"
       ],
       "scramble": "F R' F' r U R U' r'",
       "scrambles": [
@@ -3456,7 +3528,10 @@
       "name": "OLL 25",
       "group": "ocll",
       "algorithms": [
-        "(F' r U R') (U' r' F R)"
+        "(F' r U R') (U' r' F R)",
+        "y' R U2 R D R' U2 R D' R2",
+        "y' F R' F' r U R U' r'",
+        "y' x R' U R D' R' U' R D x'"
       ],
       "scramble": "R' F' r U R U' r' F",
       "scrambles": [
@@ -3599,7 +3674,10 @@
       "name": "OLL 26",
       "group": "ocll",
       "algorithms": [
-        "R U2 (R' U' R U') R'"
+        "R U2 (R' U' R U') R'",
+        "y' R' U' R U' R' U2 R",
+        "y L' U' L U' L' U2 L",
+        "y L' U R U' L U R'"
       ],
       "scramble": "R U R' U R U'2 R'",
       "scrambles": [
@@ -3742,7 +3820,10 @@
       "name": "OLL 27",
       "group": "ocll",
       "algorithms": [
-        "(R U R' U) (R U2 R')"
+        "(R U R' U) (R U2 R')",
+        "y' R' U2 R U R' U R",
+        "y L' U2 L U L' U L",
+        "y2 L U L' U L U2 L'"
       ],
       "scramble": "R U'2 R' U' R U' R'",
       "scrambles": [
@@ -3885,7 +3966,10 @@
       "name": "OLL 28",
       "group": "all-corners-oriented",
       "algorithms": [
-        "(r U R' U') M (U R U' R')"
+        "(r U R' U') M (U R U' R')",
+        "r U R' U' r' R U R U' R'",
+        "R' F R S R' F' R S'",
+        "y2 M' U M U2 M' U M"
       ],
       "scramble": "R U R' U' M' U R U' r'",
       "scrambles": [
@@ -4028,7 +4112,10 @@
       "name": "OLL 29",
       "group": "awkward-shapes",
       "algorithms": [
-        "y (R U R') U' (R U' R') (F' U' F) (R U R')"
+        "y (R U R') U' (R U' R') (F' U' F) (R U R')",
+        "r2 D' r U r' D r2 U' r' U' r",
+        "y S' R U R' U' R' F R F' U S",
+        "M U R U R' U' R' F R F' M'"
       ],
       "scramble": "M F R' F' R U R U' R' U' M'",
       "scrambles": [
@@ -4171,7 +4258,10 @@
       "name": "OLL 30",
       "group": "awkward-shapes",
       "algorithms": [
-        "F U (R U2 R') U' (R U2 R') U' F'"
+        "F U (R U2 R') U' (R U2 R') U' F'",
+        "y r' D' r U' r' D r2 U' r' U r U r'",
+        "F R' F R2 U' R' U' R U R' F2",
+        "y' S' R' U' R f R' U R U' F'"
       ],
       "scramble": "F U R U'2 R' U R U'2 R' U' F'",
       "scrambles": [
@@ -4314,7 +4404,10 @@
       "name": "OLL 31",
       "group": "p-shapes",
       "algorithms": [
-        "(R' U' F) (U R U' R') F' R"
+        "(R' U' F) (U R U' R') F' R",
+        "y S R U R' U' f' U' F",
+        "y2 S' L' U' L U L F' L' f",
+        "y' F R' F' R U R U R' U' R U' R'"
       ],
       "scramble": "R' F R U R' U' F' U R",
       "scrambles": [
@@ -4457,7 +4550,10 @@
       "name": "OLL 32",
       "group": "p-shapes",
       "algorithms": [
-        "S (R U R' U') (R' F R f')"
+        "S (R U R' U') (R' F R f')",
+        "y2 L U F' U' L' U L F L'",
+        "R U B' U' R' U R B R'",
+        "y' R' F R F' U' r U' r' U r U r'"
       ],
       "scramble": "f R' F' R U R U' R' S'",
       "scrambles": [
@@ -4600,7 +4696,10 @@
       "name": "OLL 33",
       "group": "t-shapes",
       "algorithms": [
-        "(R U R' U') (R' F R F')"
+        "(R U R' U') (R' F R F')",
+        "y2 L' U' L U L F' L' F",
+        "y2 r' F' r U r U' r' F",
+        "R U R' F' U' F R U' R'"
       ],
       "scramble": "F R' F' R U R U' R'",
       "scrambles": [
@@ -4743,7 +4842,10 @@
       "name": "OLL 34",
       "group": "c-shapes",
       "algorithms": [
-        "R U R2 U' R' F (R U R U') F'"
+        "R U R2 U' R' F (R U R U') F'",
+        "y' f R f' U' r' U' R U M'",
+        "y2 F R U R' U' R' F' r U R U' r'",
+        "R U R' U' B' R' F R F' B"
       ],
       "scramble": "F U R' U' R' F' R U R'2 U' R'",
       "scrambles": [
@@ -4886,7 +4988,10 @@
       "name": "OLL 35",
       "group": "fish-shapes",
       "algorithms": [
-        "(R U2 R') (R' F R F') (R U2 R')"
+        "(R U2 R') (R' F R F') (R U2 R')",
+        "f R U R' U' f' R U R' U R U2 R'",
+        "R U2 R' d' R' F R U' R' F' R",
+        "y L' U2 L2 F' L' F L' U2 L"
       ],
       "scramble": "R U'2 R' F R' F' R'2 U'2 R'",
       "scrambles": [
@@ -5031,7 +5136,10 @@
       "algorithms": [
         "R' F' U' / F2 / U R U' R' / F' R",
         "(L' U' L U') (L' U L U) (L F' L' F)",
-        "y2 (R' U' R U') (R' U R U) (l U' R' U)"
+        "y2 (R' U' R U') (R' U R U) (l U' R' U)",
+        "y' R U R2 F' U' F U R2 U2 R'",
+        "R U R' F' R U R' U' R' F R U' R' F R F'",
+        "y2 R U R' U' F' U2 F U R U R'"
       ],
       "scramble": "F' L F L' U' L' U' L U L' U L",
       "scrambles": [
@@ -5177,7 +5285,10 @@
       "name": "OLL 37",
       "group": "fish-shapes",
       "algorithms": [
-        "F R (U' R' U') (R U R') F'"
+        "F R (U' R' U') (R U R') F'",
+        "F R' F' R U R U' R'",
+        "y F' r U r' U' r' F r",
+        "R F R2 F' R U R2 U' R2"
       ],
       "scramble": "F R U' R' U R U R' F'",
       "scrambles": [
@@ -5320,7 +5431,10 @@
       "name": "OLL 38",
       "group": "w-shapes",
       "algorithms": [
-        "(R U R' U) (R U' R' U') (R' F R F')"
+        "(R U R' U) (R U' R' U') (R' F R F')",
+        "y F R U' R' S U' R U R' f'",
+        "r U R' U' r' F R U R U' R' F'",
+        "y2 L U L' U L U' L' U' L' B L B'"
       ],
       "scramble": "F R' F' R U R U R' U' R U' R'",
       "scrambles": [
@@ -5463,7 +5577,10 @@
       "name": "OLL 39",
       "group": "lightning-shapes",
       "algorithms": [
-        "L F' (L' U' L U) F U' L'"
+        "L F' (L' U' L U) F U' L'",
+        "y2 f' r U r' U' r' F r S",
+        "y2 R U R' F' U' F U R U2 R'",
+        "y2 f' L F L' U' L' U L S"
       ],
       "scramble": "L U F' U' L' U L F L'",
       "scrambles": [
@@ -5606,7 +5723,10 @@
       "name": "OLL 40",
       "group": "lightning-shapes",
       "algorithms": [
-        "R' F (R U R' U') F' U R"
+        "R' F (R U R' U') F' U R",
+        "y2 f R' F' R U R U' R' S'",
+        "y' R r D r' U r D' r' U' R'",
+        "y2 L' U' L F U F' U' L' U2 L"
       ],
       "scramble": "R' U' F U R U' R' F' R",
       "scrambles": [
@@ -5749,7 +5869,10 @@
       "name": "OLL 41",
       "group": "awkward-shapes",
       "algorithms": [
-        "(R U R' U) (R U2 R') F (R U R' U') F'"
+        "(R U R' U) (R U2 R') F (R U R' U') F'",
+        "F U R2 D R' U' R D' R2 F'",
+        "y S U' R' F' U' F U R S'",
+        "y2 M U' F' L' U' L U F M'"
       ],
       "scramble": "F U R U' R' F' R U'2 R' U' R U' R'",
       "scrambles": [
@@ -5895,7 +6018,10 @@
       "name": "OLL 42",
       "group": "awkward-shapes",
       "algorithms": [
-        "(R' U' R U') (R' U2 R) F (R U R' U') F'"
+        "(R' U' R U') (R' U2 R) F (R U R' U') F'",
+        "y F S' R U R' U' F' U S",
+        "y R' F R F' R' F R F' R U R' U' R U R'",
+        "y R' U' F2 u' R U R' D R2 B"
       ],
       "scramble": "F U R U' R' F' R' U'2 R U R' U R",
       "scrambles": [
@@ -6041,7 +6167,10 @@
       "name": "OLL 43",
       "group": "p-shapes",
       "algorithms": [
-        "y R' U' (F' U F) R"
+        "y R' U' (F' U F) R",
+        "y2 F' U' L' U L F",
+        "f' L' U' L U f",
+        "B' U' R' U R B"
       ],
       "scramble": "f' U' L' U L f",
       "scrambles": [
@@ -6184,7 +6313,10 @@
       "name": "OLL 44",
       "group": "p-shapes",
       "algorithms": [
-        "f (R U R' U') f'"
+        "f (R U R' U') f'",
+        "y2 F U R U' R' F'",
+        "y R U B U' B' R'",
+        "y' L U F U' F' L'"
       ],
       "scramble": "f U R U' R' f'",
       "scrambles": [
@@ -6327,7 +6459,10 @@
       "name": "OLL 45",
       "group": "t-shapes",
       "algorithms": [
-        "F (R U R' U') F'"
+        "F (R U R' U') F'",
+        "y R' F' U' F U R",
+        "y2 f U R U' R' f'",
+        "y2 F' L' U' L U F"
       ],
       "scramble": "F U R U' R' F'",
       "scrambles": [
@@ -6470,7 +6605,10 @@
       "name": "OLL 46",
       "group": "c-shapes",
       "algorithms": [
-        "R' U' (R' F R F') U R"
+        "R' U' (R' F R F') U R",
+        "R' F' U' F R U' R' U2 R",
+        "y F R U R' U' F' U' R U R' U R U2 R'",
+        "l' U2 L2 F' L' F U L' U l"
       ],
       "scramble": "R' U' F R' F' R U R",
       "scrambles": [
@@ -6614,7 +6752,9 @@
       "group": "l-shapes",
       "algorithms": [
         "R' U' / R' F R F' / R' F R F' / U R",
-        "F' (L' U' L U) (L' U' L U) F"
+        "F' (L' U' L U) (L' U' L U) F",
+        "y' F R' F' R U2 R U' R' U R U2 R'",
+        "y' R' F' U' F U F' U' F U R"
       ],
       "scramble": "F' U' L' U L U' L' U L F",
       "scrambles": [
@@ -6758,7 +6898,10 @@
       "name": "OLL 48",
       "group": "l-shapes",
       "algorithms": [
-        "F (R U R' U') (R U R' U') F'"
+        "F (R U R' U') (R U R' U') F'",
+        "y2 f U R U' R' U R U' R' f'",
+        "F l F l' U' l F l' U' F'",
+        "R U2 R' U' R U R' U2 R' F R F'"
       ],
       "scramble": "F U R U' R' U R U' R' F'",
       "scrambles": [
@@ -6901,7 +7044,10 @@
       "name": "OLL 49",
       "group": "l-shapes",
       "algorithms": [
-        "r U' (r2 U) (r2 U) (r2) U' r"
+        "r U' (r2 U) (r2 U) (r2) U' r",
+        "y2 l U' l2 U l2 U l2 U' l",
+        "y2 R B' R2 F R2 B R2 F' R",
+        "R' F R' F' R2 U2 B' R B R'"
       ],
       "scramble": "r' U r'2 U' r'2 U' r'2 U r'",
       "scrambles": [
@@ -7044,7 +7190,10 @@
       "name": "OLL 50",
       "group": "l-shapes",
       "algorithms": [
-        "r' U (r2 U') (r2 U') (r2) U r'"
+        "r' U (r2 U') (r2 U') (r2) U r'",
+        "y2 R' F R2 B' R2 F' R2 B R'",
+        "y' R U2 R' U' R U' R' F R U R' U' F'",
+        "y2 l' U l2 U' l2 U' l2 U l'"
       ],
       "scramble": "r U' r'2 U r'2 U r'2 U' r",
       "scrambles": [
@@ -7187,7 +7336,10 @@
       "name": "OLL 51",
       "group": "line-shapes",
       "algorithms": [
-        "f (R U R' U') (R U R' U') f'"
+        "f (R U R' U') (R U R' U') f'",
+        "y2 F U R U' R' U R U' R' F'",
+        "y' R' U' R' F R F' R U' R' U2 R",
+        "y r' F' U' F U F' U' F U r"
       ],
       "scramble": "f U R U' R' U R U' R' f'",
       "scrambles": [
@@ -7332,7 +7484,10 @@
       "algorithms": [
         "R' U' R U' / R' U / F U F' R",
         "y2 R' (F' U' F U') (R U R' U) R",
-        "y2 R' U' x (U R' U' R) (U R' U' R) x' U R"
+        "y2 R' U' x (U R' U' R) (U R' U' R) x' U R",
+        "R U R' U R U' B U' B' R'",
+        "R U R' U R d' R U' R' F'",
+        "R U R' U R U' y R U' R' F'"
       ],
       "scramble": "F R U R' d R' U' R U' R'",
       "scrambles": [
@@ -7476,7 +7631,10 @@
       "name": "OLL 53",
       "group": "l-shapes",
       "algorithms": [
-        "(r' U' R U') (R' U R U') (R' U2 r)"
+        "(r' U' R U') (R' U R U') (R' U2 r)",
+        "y r' U2 R U R' U' R U R' U r",
+        "y2 l' U' L U' L' U L U' L' U2 l",
+        "y' l' U2 L U L' U' L U L' U l"
       ],
       "scramble": "r' U'2 R U R' U' R U R' U r",
       "scrambles": [
@@ -7619,7 +7777,10 @@
       "name": "OLL 54",
       "group": "l-shapes",
       "algorithms": [
-        "(r U R' U) (R U' R' U) (R U2 r')"
+        "(r U R' U) (R U' R' U) (R U2 r')",
+        "y' r U2 R' U' R U R' U' R U' r'",
+        "y' r U r' R U R' U' R U R' U' r U' r'",
+        "y2 l U L' U L U' L' U L U2 l'"
       ],
       "scramble": "r U'2 R' U' R U R' U' R U' r'",
       "scrambles": [
@@ -7763,7 +7924,9 @@
       "group": "line-shapes",
       "algorithms": [
         "y R' F R / U R U' R'/ R' F' R / R U' R' U / R U R'",
-        "R U2 R2 (U' R U' R') U2 (F R F')"
+        "R U2 R2 (U' R U' R') U2 (F R F')",
+        "y R' F U R U' R2 F' R2 U R' U' R",
+        "r U2 R2 F R F' U2 r' F R F'"
       ],
       "scramble": "F R' F' U'2 R U R' U R'2 U'2 R'",
       "scrambles": [
@@ -7907,7 +8070,10 @@
       "name": "OLL 56",
       "group": "line-shapes",
       "algorithms": [
-        "(r U r') (U R U' R') (U R U' R') (r U' r')"
+        "(r U r') (U R U' R') (U R U' R') (r U' r')",
+        "r U r' U R U' R' M' U R U2 r'",
+        "F R U R' U' R F' r U R' U' r'",
+        "r' U' r U' R' U R U' R' U R r' U r"
       ],
       "scramble": "r U r' R U R' U' R U R' U' r U' r'",
       "scrambles": [
@@ -8050,7 +8216,10 @@
       "name": "OLL 57",
       "group": "all-corners-oriented",
       "algorithms": [
-        "(R U R' U') M' (U R U' r')"
+        "(R U R' U') M' (U R U' r')",
+        "y R U' R' S' R U R' S",
+        "y R U R' S' R U' R' S",
+        "R U R' U' R' r U R U' r'"
       ],
       "scramble": "r U R' U' M U R U' R'",
       "scrambles": [
