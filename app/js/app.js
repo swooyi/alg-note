@@ -2059,15 +2059,16 @@ function saveDrillOrderMode(mode) {
 
 
 function drillWeights(items, stats) {
+  if (items.some((item) => stats.get(item.id).timedCount < 3)) return null;
   const averages = new Map();
   for (const item of items) {
-    const times = stats.get(item.id)?.recent;
-    if (times?.length >= 3) averages.set(item.id, times.reduce((sum, ms) => sum + ms, 0) / times.length);
+    const times = stats.get(item.id).recent;
+    averages.set(item.id, times.reduce((sum, ms) => sum + ms, 0) / times.length);
   }
   const baseline = [...averages.values()].reduce((sum, ms) => sum + ms, 0) / (averages.size || 1);
   return new Map(items.map(({ id }) => {
     const average = averages.get(id);
-    const weight = average == null || average <= baseline ? 1
+    const weight = average <= baseline ? 1
       : average >= baseline * 2 ? 4 : average >= baseline * 1.5 ? 3
       : average >= baseline * 1.2 ? 2 : 1.5;
     return [id, weight];
@@ -2081,6 +2082,12 @@ function drillQueue(items, previousId) {
   if (state.drill.mode === "train" && state.drill.weighted && items.length > 1) {
     const weights = drillWeights(items, stats);
     const candidates = items.filter((item) => item.id !== previousId);
+    if (!weights) {
+      // Draw without repeats within each round, including after a reload or a record deletion.
+      const count = (item) => stats.get(item.id).timedCount;
+      const minimum = Math.min(...candidates.map(count));
+      return [randomItem(candidates.filter((item) => count(item) === minimum))];
+    }
     let draw = Math.random() * candidates.reduce((sum, item) => sum + weights.get(item.id), 0);
     for (const item of candidates) {
       draw -= weights.get(item.id);
@@ -2900,8 +2907,9 @@ function renderDrillStatistics() {
   const body = table.createTBody();
   const stats = drillCaseStatistics();
   const entries = [...stats.values()];
-  const weights = state.drill.mode === "train" && state.drill.weighted
-    ? drillWeights(filteredDrillCases(state.drill.source, stats), stats) : null;
+  const targets = state.drill.mode === "train" && state.drill.weighted
+    ? filteredDrillCases(state.drill.source, stats) : null;
+  const weights = targets && (drillWeights(targets, stats) ?? new Map(targets.map(({ id }) => [id, 1])));
   const value = (entry) => sort.key === "average"
     ? (entry.timedCount ? entry.totalMs / entry.timedCount : null)
     : sort.key === "name" ? [entry.item.groupName, entry.item.name || entry.item.id].filter(Boolean).join(" ") : entry[sort.key];
