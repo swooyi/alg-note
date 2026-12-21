@@ -2128,10 +2128,76 @@ body.is-quiz-active {
 }
 
 .drill-progress {
+  position: relative;
   border-bottom: 1px solid var(--line);
   background: var(--soft);
   color: var(--muted);
   padding: 7px 14px;
+}
+
+#focusButton {
+  position: absolute;
+  left: 12px;
+  top: 9px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+#focusRemaining:empty { display: none; }
+
+.focus-dialog {
+  width: min(320px, 92vw);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.focus-dialog::backdrop { background: #10182866; }
+.focus-dialog form { display: grid; gap: 18px; }
+.focus-dialog label, .focus-dialog form > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.focus-dialog input {
+  margin-left: auto;
+  width: 84px;
+  padding: 0 8px;
+}
+
+.focus-dialog button[value="start"] {
+  margin-right: auto;
+  background: var(--accent);
+  color: white;
+}
+
+#focusNotice {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  padding: 10px 18px;
+  font-size: 14px;
+  line-height: 20px;
+  border-radius: 12px;
+  background: #17243b;
+  color: white;
+  box-shadow: 0 6px 24px #0003;
+  pointer-events: none;
+  font-weight: 700;
 }
 
 .drill-progress-content {
@@ -2551,6 +2617,53 @@ body.is-quiz-active {
   overflow: auto;
 }
 
+.drill-average {
+  white-space: nowrap;
+}
+
+.drill-stats-panel .drill-average:not(:has(.drill-weight)) {
+  padding-right: 28px;
+}
+
+.drill-average .drill-weight {
+  position: relative;
+  width: 24px;
+  min-height: 24px;
+  margin: -5px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.drill-stats-panel [data-weight]::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--weight-color, white);
+  box-shadow: inset 0 0 0 1px #0002;
+}
+
+.drill-stats-panel [data-weight="1"] { --weight-color: #3885ed; }
+.drill-stats-panel [data-weight="1.5"] { --weight-color: #22b573; }
+.drill-stats-panel [data-weight="2"] { --weight-color: #facc15; }
+.drill-stats-panel [data-weight="3"] { --weight-color: #f98718; }
+.drill-stats-panel [data-weight="4"] { --weight-color: #ef4444; }
+.drill-stats-panel [data-weight="none"]::before { box-shadow: inset 0 0 0 1px #98a2b3; }
+
+.drill-weight:is(:hover, :focus)::after {
+  content: attr(aria-label);
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--ink);
+  color: var(--panel);
+  padding: 4px 7px;
+  border-radius: 5px;
+}
+
 .drill-stats-panel table {
   width: 100%;
   border-collapse: collapse;
@@ -2567,6 +2680,7 @@ body.is-quiz-active {
 
 .drill-stats-panel th {
   position: sticky;
+  z-index: 1;
   top: 0;
   background: var(--panel);
 }
@@ -4429,6 +4543,18 @@ body.has-case-player { overflow: hidden; }
 
   .drill-progress {
     padding: 6px 10px;
+  }
+
+  #focusButton {
+    position: static;
+    float: left;
+    min-height: 40px;
+    margin-right: 6px;
+  }
+
+  .drill-progress-content {
+    flex-wrap: wrap;
+    gap: 5px;
   }
 
   .drill-icon-button,

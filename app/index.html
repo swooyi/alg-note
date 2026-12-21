@@ -328,6 +328,20 @@
     <div class="drill-auf-label">AUF</div>
   </dialog>
 
+  <dialog id="focusDialog" class="focus-dialog" aria-labelledby="focusTitle">
+    <form method="dialog">
+      <strong id="focusTitle" data-i18n="focusMode">몰입 모드</strong>
+      <label>
+        <span data-i18n="focusMinutes">연습 시간(분)</span>
+        <input id="focusMinutes" type="number" inputmode="numeric" min="1" max="1440" value="10" required autofocus>
+      </label>
+      <div>
+        <button value="start" data-i18n="focusStart">시작</button>
+        <button id="focusStop" value="stop" formnovalidate data-i18n="focusStop" hidden>종료</button>
+        <button value="cancel" formnovalidate data-i18n="cancel">취소</button>
+      </div>
+    </form>
+  </dialog>
   <section id="drillOverlay" class="drill-overlay" hidden>
     <div class="drill-panel">
       <div class="drill-top">
@@ -376,6 +390,13 @@
         </div>
       </div>
       <div id="drillProgress" class="drill-progress">
+        <div id="focusNotice" role="status" data-i18n="focusDone" hidden>설정한 연습 시간이 끝났습니다.</div>
+        <button id="focusButton" type="button" aria-haspopup="dialog" data-i18n="focusMode" data-i18n-attr="title:aria-label">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 2v4M18 8l2-2M12 14V9"/>
+          </svg>
+          <span id="focusRemaining"></span>
+        </button>
         <div class="drill-progress-content">
           <div class="drill-mode-tabs" aria-label="드릴 모드" data-i18n-attr="aria-label" data-i18n="drillMode">
             <button id="drillRecapModeButton" type="button" data-drill-mode="recap">Recap</button>

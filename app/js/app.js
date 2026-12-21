@@ -132,6 +132,13 @@ const UI_LABELS = {
     drillOrder: "출제",
     "drillOrder.random": "랜덤",
     "drillOrder.sequential": "순차",
+    "drillOrder.uniform": "균일",
+    "drillOrder.weighted": "가변",
+    focusMode: "몰입 모드",
+    focusMinutes: "연습 시간(분)",
+    focusStart: "시작",
+    focusStop: "종료",
+    focusDone: "설정한 연습 시간이 끝났습니다.",
     drillShuffleHint: "Space 또는 터치로 다시 섞기",
     drillStartHint: "Space 또는 터치",
     drillStopHint: "Space 또는 터치로 정지",
@@ -325,6 +332,13 @@ const UI_LABELS = {
     drillOrder: "Order",
     "drillOrder.random": "Random",
     "drillOrder.sequential": "Sequential",
+    "drillOrder.uniform": "Uniform",
+    "drillOrder.weighted": "Weighted",
+    focusMode: "Focus mode",
+    focusMinutes: "Practice time (minutes)",
+    focusStart: "Start",
+    focusStop: "Stop",
+    focusDone: "Your practice time is up.",
     drillShuffleHint: "Space or touch to shuffle again",
     drillStartHint: "Space or touch",
     drillStopHint: "Space or touch to stop",
@@ -518,6 +532,13 @@ const UI_LABELS = {
     drillOrder: "出題",
     "drillOrder.random": "ランダム",
     "drillOrder.sequential": "順番",
+    "drillOrder.uniform": "均等",
+    "drillOrder.weighted": "可変",
+    focusMode: "集中モード",
+    focusMinutes: "練習時間（分）",
+    focusStart: "開始",
+    focusStop: "終了",
+    focusDone: "設定した練習時間が終了しました。",
     drillShuffleHint: "Spaceまたはタッチで再シャッフル",
     drillStartHint: "Spaceまたはタッチ",
     drillStopHint: "Spaceまたはタッチで停止",
@@ -765,6 +786,12 @@ const elements = {
   quizRestartButton: document.getElementById("quizRestartButton"),
   drillStartButton: document.getElementById("drillStartButton"),
   drillOverlay: document.getElementById("drillOverlay"),
+  focusDialog: document.getElementById("focusDialog"),
+  focusMinutes: document.getElementById("focusMinutes"),
+  focusButton: document.getElementById("focusButton"),
+  focusRemaining: document.getElementById("focusRemaining"),
+  focusStop: document.getElementById("focusStop"),
+  focusNotice: document.getElementById("focusNotice"),
   drillProgressText: document.getElementById("drillProgressText"),
   drillRecapModeButton: document.getElementById("drillRecapModeButton"),
   drillTrainModeButton: document.getElementById("drillTrainModeButton"),
@@ -864,6 +891,7 @@ const state = {
     aufMode: "none",
     viewpoints: ["none"],
     orderMode: "random",
+    weighted: false,
     historyWidth: loadJson("drillHistoryWidth", DEFAULT_DRILL_HISTORY_WIDTH),
     historySide: loadJson("drillHistorySide", "right") === "left" ? "left" : "right",
     source: [],
@@ -2030,8 +2058,36 @@ function saveDrillOrderMode(mode) {
 }
 
 
-function drillQueue(items) {
-  items = filteredDrillCases(items);
+function drillWeights(items, stats) {
+  const averages = new Map();
+  for (const item of items) {
+    const times = stats.get(item.id)?.recent;
+    if (times?.length >= 3) averages.set(item.id, times.reduce((sum, ms) => sum + ms, 0) / times.length);
+  }
+  const baseline = [...averages.values()].reduce((sum, ms) => sum + ms, 0) / (averages.size || 1);
+  return new Map(items.map(({ id }) => {
+    const average = averages.get(id);
+    const weight = average == null || average <= baseline ? 1
+      : average >= baseline * 2 ? 4 : average >= baseline * 1.5 ? 3
+      : average >= baseline * 1.2 ? 2 : 1.5;
+    return [id, weight];
+  }));
+}
+
+
+function drillQueue(items, previousId) {
+  const stats = drillCaseStatistics();
+  items = filteredDrillCases(items, stats);
+  if (state.drill.mode === "train" && state.drill.weighted && items.length > 1) {
+    const weights = drillWeights(items, stats);
+    const candidates = items.filter((item) => item.id !== previousId);
+    let draw = Math.random() * candidates.reduce((sum, item) => sum + weights.get(item.id), 0);
+    for (const item of candidates) {
+      draw -= weights.get(item.id);
+      if (draw < 0) return [item];
+    }
+    return [candidates.at(-1)];
+  }
   return state.drill.mode === "recap" && state.drill.orderMode === "sequential"
     ? [...items]
     : shuffledItems(items);
@@ -2460,17 +2516,16 @@ function updateDrillAufControls() {
 
 
 function updateDrillOrderControls() {
-  const mode = normalizeDrillOrderMode(state.drill.orderMode);
-  const disabled = state.drill.mode === "train";
-  if (state.drill.orderMode !== mode) saveDrillOrderMode(mode);
+  const train = state.drill.mode === "train";
+  const mode = train ? (state.drill.weighted ? "weighted" : "uniform") : state.drill.orderMode;
+  const active = mode === "sequential" || mode === "weighted";
   elements.drillOrderButton.textContent = `${t("drillOrder")}:${t(`drillOrder.${mode}`)}`;
-  elements.drillOrderButton.disabled = disabled;
-  elements.drillOrderButton.classList.toggle("is-active", mode === "sequential");
-  elements.drillOrderButton.setAttribute("aria-pressed", mode === "sequential" ? "true" : "false");
-  if (disabled) closeDrillOrderPanel();
+  elements.drillOrderButton.classList.toggle("is-active", active);
+  elements.drillOrderButton.setAttribute("aria-pressed", String(active));
+  if (train) closeDrillOrderPanel();
   for (const button of elements.drillOrderButtons) {
     const active = button.dataset.drillOrder === mode;
-    button.disabled = disabled;
+    button.disabled = train;
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-pressed", active ? "true" : "false");
   }
@@ -2581,7 +2636,40 @@ function startDrill({ clearResults = true, restart = false } = {}) {
 }
 
 
+let focusInterval;
+let focusNoticeTimeout;
+
+
+function stopFocusTimer() {
+  clearInterval(focusInterval);
+  clearTimeout(focusNoticeTimeout);
+  elements.focusRemaining.textContent = "";
+  elements.focusStop.hidden = true;
+  elements.focusNotice.hidden = true;
+}
+
+
+function startFocusTimer(minutes) {
+  stopFocusTimer();
+  const deadline = Date.now() + minutes * 60000;
+  elements.focusStop.hidden = false;
+  function tick() {
+    const seconds = Math.ceil((deadline - Date.now()) / 1000);
+    if (seconds <= 0) {
+      stopFocusTimer();
+      elements.focusNotice.hidden = false;
+      focusNoticeTimeout = setTimeout(() => { elements.focusNotice.hidden = true; }, 7000);
+      return;
+    }
+    elements.focusRemaining.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  }
+  tick();
+  focusInterval = setInterval(tick, 1000);
+}
+
+
 function closeDrill() {
+  stopFocusTimer();
   stopDrillTicker();
   closeDrillAufPanel();
   closeDrillOrderPanel();
@@ -2602,8 +2690,8 @@ function moveToNextDrillCase({ preserveTimerDisplay = false } = {}) {
     const source = state.drill.source.length ? state.drill.source : selectedDrillCases();
     state.drill.source = source;
     state.drill.index += 1;
-    if (state.drill.index >= state.drill.queue.length) {
-      state.drill.queue = drillQueue(source);
+    if (state.drill.weighted || state.drill.index >= state.drill.queue.length) {
+      state.drill.queue = drillQueue(source, previousId);
       state.drill.index = 0;
       // Keep each cycle balanced without repeating at the cycle boundary.
       if (state.drill.queue.length > 1 && state.drill.queue[0].id === previousId) {
@@ -2674,7 +2762,9 @@ function undoDrillResult() {
     return;
   }
   if (state.drill.mode === "train" && lastItem) {
-    if (state.drill.index === 0) {
+    if (state.drill.weighted) {
+      state.drill.queue = [lastItem];
+    } else if (state.drill.index === 0) {
       state.drill.queue.unshift(lastItem);
     }
     state.drill.currentSetup = last.setup;
@@ -2738,6 +2828,9 @@ function drillCaseStatistics() {
     if (Number.isFinite(result.elapsedMs) && result.elapsedMs >= 0) {
       entry.totalMs += result.elapsedMs;
       entry.timedCount += 1;
+      entry.recent ??= [];
+      entry.recent.push(result.elapsedMs);
+      if (entry.recent.length > 5) entry.recent.shift();
     }
     if (result.rating === "good") entry.good += 1;
     if (result.rating === "bad") entry.bad += 1;
@@ -2746,8 +2839,7 @@ function drillCaseStatistics() {
 }
 
 
-function filteredDrillCases(items = state.drill.source) {
-  const stats = drillCaseStatistics();
+function filteredDrillCases(items = state.drill.source, stats = drillCaseStatistics()) {
   const { excludeGood, target, minBadRatings } = state.drill.filters;
   return items.filter((item) => {
     const entry = stats.get(item.id);
@@ -2806,7 +2898,10 @@ function renderDrillStatistics() {
     head.append(cell);
   }
   const body = table.createTBody();
-  const entries = [...drillCaseStatistics().values()];
+  const stats = drillCaseStatistics();
+  const entries = [...stats.values()];
+  const weights = state.drill.mode === "train" && state.drill.weighted
+    ? drillWeights(filteredDrillCases(state.drill.source, stats), stats) : null;
   const value = (entry) => sort.key === "average"
     ? (entry.timedCount ? entry.totalMs / entry.timedCount : null)
     : sort.key === "name" ? [entry.item.groupName, entry.item.name || entry.item.id].filter(Boolean).join(" ") : entry[sort.key];
@@ -2822,6 +2917,18 @@ function renderDrillStatistics() {
     const name = [entry.item.groupName, entry.item.name || entry.item.id].filter(Boolean).join(" ");
     for (const value of [name, entry.count, entry.timedCount ? formatDrillTime(entry.totalMs / entry.timedCount) : "—", entry.good, entry.bad]) {
       row.insertCell().textContent = value;
+    }
+    if (!weights) continue;
+    const weight = weights.get(entry.item.id);
+    const average = row.cells[2];
+    average.className = "drill-average";
+    if (weight) {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "drill-weight";
+      dot.dataset.weight = entry.timedCount ? weight : "none";
+      dot.setAttribute("aria-label", `${t("drillOrder.weighted")} ×${weight}`);
+      average.append(dot);
     }
   }
   elements.drillStatsPanel.replaceChildren(table);
@@ -3133,6 +3240,7 @@ function setDataset(entries) {
   state.drill.aufMode = loadDrillAufMode();
   state.drill.viewpoints = normalizeDrillViewpoints(loadJson(`drillViewpoints.${state.key}`, ["none"]));
   state.drill.orderMode = loadDrillOrderMode();
+  state.drill.weighted = loadJson(`drillWeighted.${state.key}`, false) === true;
   state.query = "";
   state.groupFilters = new Set();
   state.recognitionFilters = new Set();
@@ -3926,6 +4034,22 @@ elements.drillStartButton.addEventListener("click", () => {
   startDrill();
 });
 
+elements.focusButton.addEventListener("click", () => {
+  elements.focusDialog.returnValue = "";
+  elements.focusMinutes.value = loadJson("focusMinutes", elements.focusMinutes.defaultValue);
+  elements.focusDialog.showModal();
+  elements.focusMinutes.select();
+});
+
+elements.focusDialog.addEventListener("close", () => {
+  if (elements.focusDialog.returnValue === "start") {
+    const minutes = elements.focusMinutes.valueAsNumber;
+    saveJson("focusMinutes", minutes);
+    startFocusTimer(minutes);
+  }
+  if (elements.focusDialog.returnValue === "stop") stopFocusTimer();
+});
+
 elements.drillRecapModeButton.addEventListener("click", () => {
   setDrillMode("recap");
 });
@@ -3941,6 +4065,13 @@ elements.drillRandomAufButton.addEventListener("click", (event) => {
 
 elements.drillOrderButton.addEventListener("click", (event) => {
   event.stopPropagation();
+  if (state.drill.mode === "train") {
+    state.drill.weighted = !state.drill.weighted;
+    saveJson(`drillWeighted.${state.key}`, state.drill.weighted);
+    updateDrillOrderControls();
+    renderDrillStatistics();
+    return;
+  }
   toggleDrillOrderPanel();
 });
 
@@ -4051,6 +4182,7 @@ elements.drillMinBadRatingsInput.addEventListener("change", () => {
 elements.drillResetFilterButton.addEventListener("click", () => changeDrillFilters({}));
 
 elements.drillStatsPanel.addEventListener("click", (event) => {
+  event.target.closest(".drill-weight")?.focus();
   const button = event.target.closest("[data-stats-sort]");
   if (!button) return;
   const key = button.dataset.statsSort;
@@ -4503,7 +4635,7 @@ document.addEventListener("keydown", (event) => {
     closeHomeSettings();
     return;
   }
-  if (elements.drillAufDialog.open) return;
+  if (elements.drillAufDialog.open || elements.focusDialog.open) return;
   if (event.target instanceof Element && event.target.closest("input, select, textarea, [contenteditable='true']")) return;
 
   if (state.quiz.active && !state.selectedCaseId) {
