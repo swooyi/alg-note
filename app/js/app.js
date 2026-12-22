@@ -79,6 +79,8 @@ const UI_LABELS = {
     "auf.up": "U'",
     "auf.u2": "U2",
     answerPanel: "정답 패널",
+    liveDrill: "현재 케이스 실시간 보기",
+    resizeLiveDrill: "케이스 패널 크기 조절",
     bookmark: "북마크",
     bookmarkBlueCloud: "파란 구름",
     bookmarkGreenMoon: "초록 달",
@@ -138,7 +140,10 @@ const UI_LABELS = {
     focusMinutes: "연습 시간(분)",
     focusStart: "시작",
     focusStop: "종료",
-    focusDone: "설정한 연습 시간이 끝났습니다.",
+    focusCount: "연습 횟수",
+    focusCountUnit: "회",
+    focusMinuteUnit: "분",
+    focusDone: "연습 완료",
     drillShuffleHint: "Space 또는 터치로 다시 섞기",
     drillStartHint: "Space 또는 터치",
     drillStopHint: "Space 또는 터치로 정지",
@@ -280,6 +285,8 @@ const UI_LABELS = {
     "auf.up": "U'",
     "auf.u2": "U2",
     answerPanel: "Answer Panel",
+    liveDrill: "Live case view",
+    resizeLiveDrill: "Resize case panel",
     bookmark: "bookmark",
     bookmarkBlueCloud: "Blue Cloud",
     bookmarkGreenMoon: "Green Moon",
@@ -338,7 +345,10 @@ const UI_LABELS = {
     focusMinutes: "Practice time (minutes)",
     focusStart: "Start",
     focusStop: "Stop",
-    focusDone: "Your practice time is up.",
+    focusCount: "Practice solves",
+    focusCountUnit: " reps",
+    focusMinuteUnit: " min",
+    focusDone: "Practice complete",
     drillShuffleHint: "Space or touch to shuffle again",
     drillStartHint: "Space or touch",
     drillStopHint: "Space or touch to stop",
@@ -480,6 +490,8 @@ const UI_LABELS = {
     "auf.up": "U'",
     "auf.u2": "U2",
     answerPanel: "答えパネル",
+    liveDrill: "現在のケースをリアルタイム表示",
+    resizeLiveDrill: "ケースパネルのサイズを調整",
     bookmark: "bookmark",
     bookmarkBlueCloud: "青い雲",
     bookmarkGreenMoon: "緑の月",
@@ -538,7 +550,10 @@ const UI_LABELS = {
     focusMinutes: "練習時間（分）",
     focusStart: "開始",
     focusStop: "終了",
-    focusDone: "設定した練習時間が終了しました。",
+    focusCount: "練習回数",
+    focusCountUnit: "回",
+    focusMinuteUnit: "分",
+    focusDone: "練習完了",
     drillShuffleHint: "Spaceまたはタッチで再シャッフル",
     drillStartHint: "Spaceまたはタッチ",
     drillStopHint: "Spaceまたはタッチで停止",
@@ -788,10 +803,12 @@ const elements = {
   drillOverlay: document.getElementById("drillOverlay"),
   focusDialog: document.getElementById("focusDialog"),
   focusMinutes: document.getElementById("focusMinutes"),
+  focusCount: document.getElementById("focusCount"),
   focusButton: document.getElementById("focusButton"),
   focusRemaining: document.getElementById("focusRemaining"),
   focusStop: document.getElementById("focusStop"),
-  focusNotice: document.getElementById("focusNotice"),
+  focusComplete: document.getElementById("focusComplete"),
+  focusSummary: document.getElementById("focusSummary"),
   drillProgressText: document.getElementById("drillProgressText"),
   drillRecapModeButton: document.getElementById("drillRecapModeButton"),
   drillTrainModeButton: document.getElementById("drillTrainModeButton"),
@@ -825,6 +842,10 @@ const elements = {
   drillStatsPanel: document.getElementById("drillStatsPanel"),
   drillResultList: document.getElementById("drillResultList"),
   drillShowAnswerButton: document.getElementById("drillShowAnswerButton"),
+  drillLiveButton: document.getElementById("drillLiveButton"),
+  drillLivePanel: document.getElementById("drillLivePanel"),
+  drillLiveContent: document.getElementById("drillLiveContent"),
+  drillLiveHandle: document.getElementById("drillLiveHandle"),
   drillUndoButton: document.getElementById("drillUndoButton"),
   drillCloseButton: document.getElementById("drillCloseButton"),
   drillShortcutButton: document.getElementById("drillShortcutButton"),
@@ -2059,7 +2080,7 @@ function saveDrillOrderMode(mode) {
 
 
 function drillWeights(items, stats) {
-  if (items.some((item) => stats.get(item.id).timedCount < 3)) return null;
+  if (items.some((item) => stats.get(item.id).timedCount < 2)) return null;
   const averages = new Map();
   for (const item of items) {
     const times = stats.get(item.id).recent;
@@ -2539,6 +2560,36 @@ function updateDrillOrderControls() {
 }
 
 
+function updateDrillLivePanel() {
+  const panel = elements.drillLivePanel;
+  const content = elements.drillLiveContent;
+  elements.drillLiveButton.disabled = panel.hidden && elements.drillShowAnswerButton.disabled;
+  if (panel.hidden) return;
+  const item = currentDrillItem();
+  if (!item || state.drill.completed) {
+    content.textContent = state.drill.queue.length ? t("drillComplete") : t("noPracticeTargets");
+    return;
+  }
+  const changed = content.firstElementChild?.dataset.caseId !== item.id;
+  content.replaceChildren(window.AlgNoteRender.makeLiveDrillCard(elements.caseCardTemplate, item, state));
+  if (changed) content.scrollTop = 0;
+}
+
+
+function setDrillLivePanel(open) {
+  elements.drillLivePanel.hidden = !open;
+  elements.drillLiveButton.setAttribute("aria-expanded", String(open));
+  if (!open) {
+    elements.drillLiveContent.replaceChildren();
+    if (elements.drillLivePanel.parentElement === elements.drillOverlay) {
+      elements.drillMain.after(elements.drillLivePanel);
+      elements.drillLivePanel.removeAttribute("style");
+    }
+  }
+  updateDrillLivePanel();
+}
+
+
 function renderDrill() {
   if (!state.drill.active) {
     elements.drillOverlay.hidden = true;
@@ -2600,6 +2651,7 @@ function renderDrill() {
   const targetCount = filteredDrillCases().length;
   elements.drillFilterCount.textContent = `${t("practiceTarget")} ${targetCount} / ${state.drill.source.length}`;
   if (!targetCount) elements.drillHintText.textContent = t("noPracticeTargets");
+  updateDrillLivePanel();
   const stats = state.drill.recordTab === "stats";
   elements.drillSessionTab.setAttribute("aria-selected", String(!stats));
   elements.drillStatsTab.setAttribute("aria-selected", String(stats));
@@ -2610,6 +2662,7 @@ function renderDrill() {
   renderDrillResults();
   renderDrillStatistics();
   saveDrillState();
+  updateFocusGoal();
 }
 
 
@@ -2644,39 +2697,61 @@ function startDrill({ clearResults = true, restart = false } = {}) {
 
 
 let focusInterval;
-let focusNoticeTimeout;
+let focusGoal = null;
 
 
 function stopFocusTimer() {
   clearInterval(focusInterval);
-  clearTimeout(focusNoticeTimeout);
+  focusGoal = null;
   elements.focusRemaining.textContent = "";
   elements.focusStop.hidden = true;
-  elements.focusNotice.hidden = true;
 }
 
 
-function startFocusTimer(minutes) {
-  stopFocusTimer();
-  const deadline = Date.now() + minutes * 60000;
-  elements.focusStop.hidden = false;
-  function tick() {
-    const seconds = Math.ceil((deadline - Date.now()) / 1000);
-    if (seconds <= 0) {
-      stopFocusTimer();
-      elements.focusNotice.hidden = false;
-      focusNoticeTimeout = setTimeout(() => { elements.focusNotice.hidden = true; }, 7000);
-      return;
-    }
-    elements.focusRemaining.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+function formatFocusCount(count) {
+  return state.language === "en" && count === 1 ? "1 rep" : `${count}${t("focusCountUnit")}`;
+}
+
+
+function updateFocusGoal() {
+  if (!focusGoal) return;
+  const { target, deadline, previous } = focusGoal;
+  const remaining = deadline
+    ? Math.ceil((deadline - Date.now()) / 1000)
+    : target - state.drill.results.filter((result) => !previous.has(result.id)).length;
+  if (remaining > 0) {
+    elements.focusRemaining.textContent = deadline
+      ? `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`
+      : formatFocusCount(remaining);
+    return;
   }
-  tick();
-  focusInterval = setInterval(tick, 1000);
+  if (state.drill.timerStatus === "running") {
+    elements.focusRemaining.textContent = t("focusDone");
+    return;
+  }
+  stopFocusTimer();
+  if (elements.focusDialog.open) elements.focusDialog.close("cancel");
+  elements.focusSummary.textContent = deadline ? `${target}${t("focusMinuteUnit")}` : formatFocusCount(target);
+  elements.focusComplete.showModal();
+}
+
+
+function startFocusGoal(mode, target) {
+  stopFocusTimer();
+  elements.focusStop.hidden = false;
+  if (mode === "minutes") {
+    focusGoal = { target, deadline: Date.now() + target * 60000 };
+    focusInterval = setInterval(updateFocusGoal, 1000);
+  } else {
+    focusGoal = { target, previous: new Set(state.drill.results.map((result) => result.id)) };
+  }
+  updateFocusGoal();
 }
 
 
 function closeDrill() {
   stopFocusTimer();
+  setDrillLivePanel(false);
   stopDrillTicker();
   closeDrillAufPanel();
   closeDrillOrderPanel();
@@ -2989,8 +3064,8 @@ function clampDrillHistoryWidth(value) {
 
 
 function updateDrillHistoryLayout() {
-  state.drill.historyWidth = clampDrillHistoryWidth(state.drill.historyWidth);
-  document.documentElement.style.setProperty("--drill-history-width", `${state.drill.historyWidth}px`);
+  const width = clampDrillHistoryWidth(state.drill.historyWidth);
+  document.documentElement.style.setProperty("--drill-history-width", `${width}px`);
   const isLeft = state.drill.historySide === "left";
   elements.drillBody.classList.toggle("is-history-left", isLeft);
   elements.drillHistorySideButton.textContent = isLeft ? "→" : "←";
@@ -4042,18 +4117,31 @@ elements.drillStartButton.addEventListener("click", () => {
   startDrill();
 });
 
+const focusMode = elements.focusDialog.querySelector("form").elements.goal;
+
+function updateFocusInputs() {
+  elements.focusMinutes.disabled = focusMode.value !== "minutes";
+  elements.focusCount.disabled = focusMode.value !== "count";
+}
+
+elements.focusDialog.addEventListener("change", updateFocusInputs);
+
 elements.focusButton.addEventListener("click", () => {
   elements.focusDialog.returnValue = "";
+  focusMode.value = loadJson("focusGoalMode", "minutes");
   elements.focusMinutes.value = loadJson("focusMinutes", elements.focusMinutes.defaultValue);
+  elements.focusCount.value = loadJson("focusCount", elements.focusCount.defaultValue);
+  updateFocusInputs();
   elements.focusDialog.showModal();
-  elements.focusMinutes.select();
+  (elements.focusMinutes.disabled ? elements.focusCount : elements.focusMinutes).select();
 });
 
 elements.focusDialog.addEventListener("close", () => {
   if (elements.focusDialog.returnValue === "start") {
-    const minutes = elements.focusMinutes.valueAsNumber;
-    saveJson("focusMinutes", minutes);
-    startFocusTimer(minutes);
+    const input = focusMode.value === "count" ? elements.focusCount : elements.focusMinutes;
+    saveJson("focusGoalMode", focusMode.value);
+    saveJson(input.id, input.valueAsNumber);
+    startFocusGoal(focusMode.value, input.valueAsNumber);
   }
   if (elements.focusDialog.returnValue === "stop") stopFocusTimer();
 });
@@ -4145,6 +4233,48 @@ elements.drillShortcutButton.addEventListener("click", (event) => {
   toggleDrillShortcutPanel();
 });
 
+elements.drillLiveButton.addEventListener("click", () => setDrillLivePanel(elements.drillLivePanel.hidden));
+document.getElementById("drillLiveClose").addEventListener("click", () => setDrillLivePanel(false));
+
+function positionDrillLivePanel(x, y) {
+  const panel = elements.drillLivePanel;
+  panel.style.left = `${Math.max(0, Math.min(x, window.innerWidth - panel.offsetWidth))}px`;
+  panel.style.top = `${Math.max(0, Math.min(y, window.innerHeight - panel.offsetHeight))}px`;
+}
+
+function dragDrillLivePanel(event) {
+  if (event.button !== 0 || !event.isPrimary) return;
+  event.preventDefault();
+  const panel = elements.drillLivePanel;
+  const handle = event.currentTarget;
+  const resizing = handle.id === "drillLiveResize";
+  const bounds = panel.getBoundingClientRect();
+  const offsetX = event.clientX - bounds.left;
+  const offsetY = event.clientY - bounds.top;
+  const move = (pointer) => {
+    if (panel.parentElement !== elements.drillOverlay) {
+      elements.drillOverlay.append(panel);
+      panel.style.width = `${bounds.width}px`;
+      panel.style.height = `${bounds.height}px`;
+      handle.setPointerCapture(event.pointerId);
+    }
+    if (resizing) {
+      const width = bounds.width + pointer.clientX - event.clientX;
+      const height = bounds.height + pointer.clientY - event.clientY;
+      panel.style.width = `${Math.min(window.innerWidth - bounds.left, Math.max(160, width))}px`;
+      panel.style.height = `${Math.min(window.innerHeight - bounds.top, Math.max(150, height))}px`;
+      positionDrillLivePanel(bounds.left, bounds.top);
+    } else {
+      positionDrillLivePanel(pointer.clientX - offsetX, pointer.clientY - offsetY);
+    }
+  };
+  handle.setPointerCapture(event.pointerId);
+  handle.addEventListener("pointermove", move);
+  handle.addEventListener("lostpointercapture", () => handle.removeEventListener("pointermove", move), { once: true });
+}
+
+elements.drillLiveHandle.addEventListener("pointerdown", dragDrillLivePanel);
+document.getElementById("drillLiveResize").addEventListener("pointerdown", dragDrillLivePanel);
 elements.drillShowAnswerButton.addEventListener("click", () => {
   toggleDrillAnswer();
 });
@@ -4643,7 +4773,7 @@ document.addEventListener("keydown", (event) => {
     closeHomeSettings();
     return;
   }
-  if (elements.drillAufDialog.open || elements.focusDialog.open) return;
+  if (elements.drillAufDialog.open || elements.focusDialog.open || elements.focusComplete.open) return;
   if (event.target instanceof Element && event.target.closest("input, select, textarea, [contenteditable='true']")) return;
 
   if (state.quiz.active && !state.selectedCaseId) {
@@ -4778,6 +4908,10 @@ window.addEventListener("beforeunload", saveCurrentViewState);
 window.addEventListener("resize", () => {
   if (!state.drill.active) return;
   updateDrillHistoryLayout();
+  const panel = elements.drillLivePanel;
+  if (panel.parentElement === elements.drillOverlay && !isDrillCompactLayout()) {
+    positionDrillLivePanel(panel.offsetLeft, panel.offsetTop);
+  }
 });
 window.addEventListener("scroll", () => {
   if (!state.key || state.pendingScrollY !== null) return;

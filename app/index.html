@@ -331,15 +331,29 @@
   <dialog id="focusDialog" class="focus-dialog" aria-labelledby="focusTitle">
     <form method="dialog">
       <strong id="focusTitle" data-i18n="focusMode">몰입 모드</strong>
-      <label>
-        <span data-i18n="focusMinutes">연습 시간(분)</span>
-        <input id="focusMinutes" type="number" inputmode="numeric" min="1" max="1440" value="10" required autofocus>
-      </label>
+      <div class="focus-option">
+        <label><input type="radio" name="goal" value="minutes" checked><span data-i18n="focusMinutes">연습 시간(분)</span></label>
+        <input id="focusMinutes" type="number" inputmode="numeric" min="1" max="1440" value="10" required autofocus data-i18n="focusMinutes" data-i18n-attr="aria-label">
+      </div>
+      <div class="focus-option">
+        <label><input type="radio" name="goal" value="count"><span data-i18n="focusCount">연습 횟수</span></label>
+        <input id="focusCount" type="number" inputmode="numeric" min="1" value="10" required disabled data-i18n="focusCount" data-i18n-attr="aria-label">
+      </div>
       <div>
         <button value="start" data-i18n="focusStart">시작</button>
         <button id="focusStop" value="stop" formnovalidate data-i18n="focusStop" hidden>종료</button>
         <button value="cancel" formnovalidate data-i18n="cancel">취소</button>
       </div>
+    </form>
+  </dialog>
+  <dialog id="focusComplete" class="focus-dialog" aria-labelledby="focusCompleteTitle">
+    <form method="dialog">
+      <svg width="54" height="54" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="24" cy="24" r="21"/><path d="m14 24 7 7 13-14"/>
+      </svg>
+      <strong id="focusCompleteTitle" data-i18n="focusDone">연습 완료</strong>
+      <span id="focusSummary"></span>
+      <button data-i18n="confirm">확인</button>
     </form>
   </dialog>
   <section id="drillOverlay" class="drill-overlay" hidden>
@@ -390,7 +404,6 @@
         </div>
       </div>
       <div id="drillProgress" class="drill-progress">
-        <div id="focusNotice" role="status" data-i18n="focusDone" hidden>설정한 연습 시간이 끝났습니다.</div>
         <button id="focusButton" type="button" aria-haspopup="dialog" data-i18n="focusMode" data-i18n-attr="title:aria-label">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 2v4M18 8l2-2M12 14V9"/>
@@ -409,11 +422,22 @@
       <div class="drill-scramble-row">
         <p id="drillSetupText"></p>
         <button id="drillShowAnswerButton" class="drill-help-button" type="button" aria-label="정답 패널" title="정답 패널" data-i18n-attr="aria-label:title" data-i18n="answerPanel">?</button>
+        <button id="drillLiveButton" class="drill-help-button" type="button" aria-controls="drillLivePanel" aria-expanded="false" aria-label="현재 케이스 실시간 보기" title="현재 케이스 실시간 보기" data-i18n-attr="aria-label:title" data-i18n="liveDrill">!</button>
       </div>
       <div class="drill-body">
-        <div id="drillMain" class="drill-main">
-          <div id="drillTimerText" class="drill-timer">0.00</div>
-          <div id="drillHintText" class="drill-hint" data-i18n="drillStartHint">Space 또는 터치</div>
+        <div class="drill-practice">
+          <div id="drillMain" class="drill-main">
+            <div id="drillTimerText" class="drill-timer">0.00</div>
+            <div id="drillHintText" class="drill-hint" data-i18n="drillStartHint">Space 또는 터치</div>
+          </div>
+          <aside id="drillLivePanel" class="drill-live" aria-labelledby="drillLiveButton" hidden>
+            <div class="drill-live-header">
+              <div id="drillLiveHandle" data-i18n="liveDrill">현재 케이스 실시간 보기</div>
+              <button id="drillLiveClose" type="button" data-i18n="close" data-i18n-attr="aria-label:title">×</button>
+            </div>
+            <div id="drillLiveContent"></div>
+            <div id="drillLiveResize" data-i18n="resizeLiveDrill" data-i18n-attr="title" title="케이스 패널 크기 조절"></div>
+          </aside>
         </div>
         <div id="drillResizeHandle" class="drill-resize-handle" role="separator" aria-orientation="vertical" aria-label="기록 영역 크기 조절" title="기록 영역 크기 조절" data-i18n-attr="aria-label:title" data-i18n="resizeRecords"></div>
         <aside class="drill-history-panel">

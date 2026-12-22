@@ -717,6 +717,17 @@ function makeRecognitionEditor(recognitions, values, isCsp = false) {
 }
 
 
+function makeLiveDrillCard(template, item, state) {
+  const card = makeCaseCard(template, { ...item, scramble: state.drill.currentSetup }, {
+    ...state, viewMode: "full", imagesVisible: true, editingCaseId: "", selectedCaseId: "", selectedCards: null,
+  });
+  card.querySelector(".quick-actions").remove();
+  card.querySelectorAll("button").forEach((button) => button.remove());
+  card.querySelectorAll(".algorithm-note-text").forEach((note) => note.classList.add("is-expanded"));
+  return card;
+}
+
+
 function renderCaseDetail(container, template, item, state) {
   if (!item) {
     container.hidden = true;
@@ -860,6 +871,7 @@ return {
   renderCases,
   renderGroupedCases,
   renderCasesByRecognition,
+  makeLiveDrillCard,
   renderCaseDetail,
   renderGroupFilterOptions,
   renderRecognitionFilterOptions,
