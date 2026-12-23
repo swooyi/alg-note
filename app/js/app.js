@@ -138,6 +138,17 @@ const UI_LABELS = {
     "drillOrder.sequential": "순차",
     "drillOrder.uniform": "균일",
     "drillOrder.weighted": "가변",
+    weightTitle: "가변 출제",
+    weightRule: "모든 케이스를 2회씩 균일 출제한 뒤, 케이스별 최근 최대 5회 평균을 전체 평균과 비교합니다.",
+    weightWarmup: "모든 케이스가 2회씩 나올 때까지 균일 출제합니다.",
+    weightForced: "강제 출제",
+    weightForceRule: "최저 횟수와 다음으로 낮은 횟수가 4회 이상 차이 나면, 최저 횟수인 케이스를 무작위 순서로 한 번씩 출제합니다.",
+    weightRecent: "최근 평균",
+    weightBaseline: "기준 평균",
+    weightRatio: "평균 대비",
+    weightNext: "선정 당시 다음 최저",
+    weightGap: "선정 당시 차이",
+    weightPending: "남은 강제 출제 대상",
     focusMode: "몰입 모드",
     focusMinutes: "연습 시간(분)",
     focusStart: "시작",
@@ -348,6 +359,17 @@ const UI_LABELS = {
     "drillOrder.sequential": "Sequential",
     "drillOrder.uniform": "Uniform",
     "drillOrder.weighted": "Weighted",
+    weightTitle: "Weighted practice",
+    weightRule: "Practice each case twice, then compare its last five solves or fewer with the average across cases.",
+    weightWarmup: "Equal practice until every case has two solves.",
+    weightForced: "Required",
+    weightForceRule: "If the lowest count trails the next distinct count by 4 or more, practice each tied case once in random order.",
+    weightRecent: "Recent average",
+    weightBaseline: "Overall average",
+    weightRatio: "Relative time",
+    weightNext: "Next count at selection",
+    weightGap: "Gap at selection",
+    weightPending: "Required cases left",
     focusMode: "Focus mode",
     focusMinutes: "Practice time (minutes)",
     focusStart: "Start",
@@ -558,6 +580,17 @@ const UI_LABELS = {
     "drillOrder.sequential": "順番",
     "drillOrder.uniform": "均等",
     "drillOrder.weighted": "可変",
+    weightTitle: "可変出題",
+    weightRule: "全ケースを2回ずつ均等に出題した後、直近最大5回の平均を基準平均と比較します。",
+    weightWarmup: "全ケースが2回に達するまで均等に出題します。",
+    weightForced: "強制出題",
+    weightForceRule: "最少回数と次に少ない回数の差が4回以上なら、最少の全ケースをランダムに1回ずつ出題します。",
+    weightRecent: "直近の平均",
+    weightBaseline: "基準平均",
+    weightRatio: "平均比",
+    weightNext: "選定時の次の最少回数",
+    weightGap: "選定時の差",
+    weightPending: "残りの強制出題対象",
     focusMode: "集中モード",
     focusMinutes: "練習時間（分）",
     focusStart: "開始",
@@ -931,6 +964,7 @@ const state = {
     viewpoints: ["none"],
     orderMode: "random",
     weighted: false,
+    forcedGroup: null,
     historyWidth: loadJson("drillHistoryWidth", DEFAULT_DRILL_HISTORY_WIDTH),
     historySide: loadJson("drillHistorySide", "right") === "left" ? "left" : "right",
     source: [],
@@ -2016,6 +2050,7 @@ function saveDrillState() {
     displayMs: state.drill.displayMs,
     currentSetup: state.drill.currentSetup,
     results: state.drill.results,
+    forcedGroup: state.drill.forcedGroup,
     historyExpanded: state.drill.historyExpanded,
     filters: state.drill.filters,
     recordTab: state.drill.recordTab,
@@ -2025,6 +2060,7 @@ function saveDrillState() {
 
 
 function restoreDrillState() {
+  state.drill.forcedGroup = null;
   state.drill.source = [];
   state.drill.queue = [];
   state.drill.results = [];
@@ -2038,6 +2074,7 @@ function restoreDrillState() {
   if (!source.length) return;
 
   state.drill.source = source;
+  state.drill.forcedGroup = saved.forcedGroup ?? null;
   state.drill.filters = normalizeDrillFilters(saved.filters);
   state.drill.recordTab = saved.recordTab === "stats" ? "stats" : "session";
   state.drill.queue = queue;
@@ -2104,20 +2141,39 @@ function saveDrillOrderMode(mode) {
 
 
 function drillWeights(items, stats) {
-  if (items.some((item) => stats.get(item.id).timedCount < 2)) return null;
+  const counts = items.map(({ id }) => stats.get(id).timedCount);
+  const minimum = Math.min(...counts);
+  if (minimum < 2 || !items.length) {
+    state.drill.forcedGroup = null;
+    return null;
+  }
+
+  // Keep tied cases together even after the first solve changes the next-lowest count.
+  let group = state.drill.forcedGroup;
+  const pending = new Set(group?.ids);
+  let forced = items.filter(({ id }) => pending.has(id) && stats.get(id).timedCount <= group.minimum);
+  if (!forced.length) {
+    const next = Math.min(...counts.filter((count) => count > minimum));
+    group = null;
+    if (Number.isFinite(next) && next - minimum >= 4) {
+      forced = items.filter(({ id }) => stats.get(id).timedCount === minimum);
+      group = { ids: drillCaseIds(forced), minimum, next };
+    }
+    state.drill.forcedGroup = group;
+  }
   const averages = new Map();
   for (const item of items) {
     const times = stats.get(item.id).recent;
     averages.set(item.id, times.reduce((sum, ms) => sum + ms, 0) / times.length);
   }
-  const baseline = [...averages.values()].reduce((sum, ms) => sum + ms, 0) / (averages.size || 1);
-  return new Map(items.map(({ id }) => {
+  const baseline = [...averages.values()].reduce((sum, ms) => sum + ms, 0) / averages.size;
+  const weights = new Map(items.map(({ id }) => {
     const average = averages.get(id);
     const weight = average <= baseline ? 1
-      : average >= baseline * 2 ? 4 : average >= baseline * 1.5 ? 3
-      : average >= baseline * 1.2 ? 2 : 1.5;
+      : average >= baseline * 1.5 ? 4 : average >= baseline * 1.2 ? 3 : 2;
     return [id, weight];
   }));
+  return { weights, averages, baseline, forced, group };
 }
 
 
@@ -2125,14 +2181,17 @@ function drillQueue(items, previousId) {
   const stats = drillCaseStatistics();
   items = filteredDrillCases(items, stats);
   if (state.drill.mode === "train" && state.drill.weighted && items.length > 1) {
-    const weights = drillWeights(items, stats);
+    const plan = drillWeights(items, stats);
     const candidates = items.filter((item) => item.id !== previousId);
-    if (!weights) {
+    if (!plan) {
       // Draw without repeats within each round, including after a reload or a record deletion.
       const count = (item) => stats.get(item.id).timedCount;
       const minimum = Math.min(...candidates.map(count));
       return [randomItem(candidates.filter((item) => count(item) === minimum))];
     }
+    const { weights, forced } = plan;
+    const required = forced.filter((item) => item.id !== previousId);
+    if (required.length) return [randomItem(required)];
     let draw = Math.random() * candidates.reduce((sum, item) => sum + weights.get(item.id), 0);
     for (const item of candidates) {
       draw -= weights.get(item.id);
@@ -2720,7 +2779,10 @@ function startDrill({ clearResults = true, restart = false } = {}) {
   if (!sameSelection) state.drill.filters = normalizeDrillFilters();
   state.drill.active = true;
   state.drill.source = source;
-  if (clearResults) state.drill.results = [];
+  if (clearResults) {
+    state.drill.results = [];
+    state.drill.forcedGroup = null;
+  }
   state.drill.queue = drillQueue(source);
   state.drill.index = 0;
   resetDrillTimer();
@@ -2787,6 +2849,7 @@ function startFocusGoal(mode, target) {
 
 
 function closeDrill() {
+  hideWeightTip();
   stopFocusTimer();
   setDrillLivePanel(false);
   stopDrillTicker();
@@ -2917,6 +2980,7 @@ function clearDrillResults() {
   if (!window.confirm(t("deleteAllConfirm"))) return;
   for (const result of state.drill.results) removeResultRating(result);
   state.drill.results = [];
+  state.drill.forcedGroup = null;
   refreshDrillFilterTargets();
   renderDrill();
 }
@@ -2992,7 +3056,93 @@ function changeDrillFilters(filters) {
 }
 
 
+const weightTip = document.getElementById("drillWeightTip");
+let weightTipAnchor;
+let weightTipTimer;
+let weightLongPress = false;
+
+function hideWeightTip() {
+  clearTimeout(weightTipTimer);
+  weightTipAnchor?.removeAttribute("aria-describedby");
+  weightTipAnchor = null;
+  weightTip.hidden = true;
+}
+
+function scheduleWeightTip(event, entry, plan) {
+  if (event.pointerType !== "mouse") return;
+  const button = event.currentTarget;
+  hideWeightTip();
+  weightTipTimer = setTimeout(() => showWeightTip(button, entry, plan), 300);
+}
+
+function leaveWeightTip(event) {
+  if (event.pointerType === "mouse") hideWeightTip();
+}
+
+function showWeightTip(button, entry, plan) {
+  hideWeightTip();
+  if (!button.isConnected || state.drill.mode !== "train" || !state.drill.weighted) return;
+  weightTipAnchor = button;
+  button.setAttribute("aria-describedby", weightTip.id);
+  const title = document.createElement("strong");
+  weightTip.replaceChildren(title);
+  const note = (key) => {
+    const text = document.createElement("p");
+    text.textContent = t(key);
+    weightTip.append(text);
+  };
+  const row = (label, value, color) => {
+    const line = document.createElement("div");
+    const number = document.createElement("b");
+    if (color) line.dataset.weight = color;
+    number.textContent = value;
+    line.append(label, number);
+    weightTip.append(line);
+  };
+  if (!entry) {
+    title.textContent = t("weightTitle");
+    note("weightRule");
+    row("×1", "≤ 100%", 1);
+    row("×2", "> 100%, < 120%", 2);
+    row("×3", "≥ 120%, < 150%", 3);
+    row("×4", "≥ 150%", 4);
+    row(t("weightForced"), `≥ ${formatFocusCount(4)}`, "forced");
+    note("weightForceRule");
+  } else {
+    title.textContent = button.getAttribute("aria-label");
+    title.dataset.weight = button.dataset.weight;
+    if (button.dataset.weight === "forced") {
+      const { next, minimum } = plan.group;
+      row(t("attempts"), formatFocusCount(entry.count));
+      row(t("weightNext"), formatFocusCount(next));
+      row(t("weightGap"), formatFocusCount(next - minimum));
+      row(t("weightPending"), formatCaseCount(plan.forced.length));
+    } else if (plan) {
+      const average = plan.averages.get(entry.item.id);
+      row(t("weightRecent"), formatDrillTime(average));
+      row(t("weightBaseline"), formatDrillTime(plan.baseline));
+      row(t("weightRatio"), plan.baseline ? `${(average / plan.baseline * 100).toFixed(1)}%` : "—");
+    } else {
+      row(t("attempts"), formatFocusCount(entry.count));
+      note("weightWarmup");
+    }
+  }
+
+  weightTip.hidden = false;
+  const rect = button.getBoundingClientRect();
+  const center = rect.left + rect.width / 2;
+  const left = Math.max(8, Math.min(center - weightTip.offsetWidth / 2, window.innerWidth - weightTip.offsetWidth - 8));
+  const above = rect.bottom + weightTip.offsetHeight + 18 > window.innerHeight && rect.top > window.innerHeight - rect.bottom;
+  weightTip.classList.toggle("is-above", above);
+  weightTip.style.left = `${left}px`;
+  const top = above ? rect.top - weightTip.offsetHeight - 10 : rect.bottom + 10;
+  weightTip.style.top = `${Math.max(8, Math.min(top, window.innerHeight - weightTip.offsetHeight - 8))}px`;
+  weightTip.style.setProperty("--arrow-x", `${center - left}px`);
+}
+
+
 function renderDrillStatistics() {
+  hideWeightTip();
   const table = document.createElement("table");
   const head = table.createTHead().insertRow();
   const sort = state.drill.statsSort;
@@ -3021,7 +3171,8 @@ function renderDrillStatistics() {
   const entries = [...stats.values()];
   const targets = state.drill.mode === "train" && state.drill.weighted
     ? filteredDrillCases(state.drill.source, stats) : null;
-  const weights = targets && (drillWeights(targets, stats) ?? new Map(targets.map(({ id }) => [id, 1])));
+  const plan = targets && drillWeights(targets, stats);
+  const weights = targets && (plan?.weights ?? new Map(targets.map(({ id }) => [id, 1])));
   const value = (entry) => sort.key === "average"
     ? (entry.timedCount ? entry.totalMs / entry.timedCount : null)
     : sort.key === "name" ? [entry.item.groupName, entry.item.name || entry.item.id].filter(Boolean).join(" ") : entry[sort.key];
@@ -3046,8 +3197,12 @@ function renderDrillStatistics() {
       const dot = document.createElement("button");
       dot.type = "button";
       dot.className = "drill-weight";
-      dot.dataset.weight = entry.timedCount ? weight : "none";
-      dot.setAttribute("aria-label", `${t("drillOrder.weighted")} ×${weight}`);
+      const forced = plan?.forced.includes(entry.item);
+      dot.dataset.weight = forced ? "forced" : entry.timedCount ? weight : "none";
+      dot.setAttribute("aria-label", forced ? t("weightForced") : `${t("drillOrder.weighted")} ×${weight}`);
+      dot.addEventListener("click", () => showWeightTip(dot, entry, plan));
+      dot.addEventListener("pointerenter", (event) => scheduleWeightTip(event, entry, plan));
+      dot.addEventListener("pointerleave", leaveWeightTip);
       average.append(dot);
     }
   }
@@ -4213,13 +4368,38 @@ elements.drillRandomAufButton.addEventListener("click", (event) => {
   toggleDrillAufPanel();
 });
 
+document.addEventListener("pointerdown", () => {
+  hideWeightTip();
+  weightLongPress = false;
+}, true);
+window.addEventListener("resize", hideWeightTip);
+elements.drillStatsPanel.addEventListener("scroll", hideWeightTip);
+elements.drillOrderButton.addEventListener("pointerenter", scheduleWeightTip);
+elements.drillOrderButton.addEventListener("pointerleave", leaveWeightTip);
+elements.drillOrderButton.addEventListener("pointerdown", (event) => {
+  if (event.pointerType !== "touch" || state.drill.mode !== "train" || !state.drill.weighted) return;
+  weightTipTimer = setTimeout(() => {
+    weightLongPress = true;
+    showWeightTip(elements.drillOrderButton);
+  }, 500);
+});
+elements.drillOrderButton.addEventListener("pointerup", () => clearTimeout(weightTipTimer));
+elements.drillOrderButton.addEventListener("pointercancel", hideWeightTip);
+elements.drillOrderButton.addEventListener("contextmenu", (event) => {
+  if (state.drill.mode === "train" && state.drill.weighted) event.preventDefault();
+});
 elements.drillOrderButton.addEventListener("click", (event) => {
   event.stopPropagation();
+  if (weightLongPress) {
+    weightLongPress = false;
+    return;
+  }
   if (state.drill.mode === "train") {
     state.drill.weighted = !state.drill.weighted;
     saveJson(`drillWeighted.${state.key}`, state.drill.weighted);
     updateDrillOrderControls();
     renderDrillStatistics();
+    saveDrillState();
     return;
   }
   toggleDrillOrderPanel();
@@ -4376,7 +4556,6 @@ elements.drillMinBadRatingsInput.addEventListener("change", () => {
 elements.drillResetFilterButton.addEventListener("click", () => changeDrillFilters({}));
 
 elements.drillStatsPanel.addEventListener("click", (event) => {
-  event.target.closest(".drill-weight")?.focus();
   const button = event.target.closest("[data-stats-sort]");
   if (!button) return;
   const key = button.dataset.statsSort;
@@ -4823,6 +5002,10 @@ elements.caseGrid.addEventListener("contextmenu", (event) => {
   openCaseDetail(card.dataset.caseId);
 });
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !weightTip.hidden) {
+    hideWeightTip();
+    return;
+  }
   if (document.querySelector(".case-player-dialog[open]")) return;
   if (event.key === "Escape" && !elements.homeSettingsPopover.hidden) {
     event.preventDefault();

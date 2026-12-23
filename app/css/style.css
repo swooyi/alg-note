@@ -2854,7 +2854,7 @@ body.is-quiz-active {
   background: transparent;
 }
 
-.drill-stats-panel [data-weight]::before {
+.drill-overlay [data-weight]::before {
   content: "";
   display: inline-block;
   width: 9px;
@@ -2864,24 +2864,57 @@ body.is-quiz-active {
   box-shadow: inset 0 0 0 1px #0002;
 }
 
-.drill-stats-panel [data-weight="1"] { --weight-color: #3885ed; }
-.drill-stats-panel [data-weight="1.5"] { --weight-color: #22b573; }
-.drill-stats-panel [data-weight="2"] { --weight-color: #facc15; }
-.drill-stats-panel [data-weight="3"] { --weight-color: #f98718; }
-.drill-stats-panel [data-weight="4"] { --weight-color: #ef4444; }
-.drill-stats-panel [data-weight="none"]::before { box-shadow: inset 0 0 0 1px #98a2b3; }
+.drill-overlay [data-weight="1"] { --weight-color: #3885ed; }
+.drill-overlay [data-weight="2"] { --weight-color: #22b573; }
+.drill-overlay [data-weight="3"] { --weight-color: #facc15; }
+.drill-overlay [data-weight="4"] { --weight-color: #f98718; }
+.drill-overlay [data-weight="forced"] { --weight-color: #ef4444; }
+.drill-overlay [data-weight="none"]::before { box-shadow: inset 0 0 0 1px #98a2b3; }
 
-.drill-weight:is(:hover, :focus)::after {
-  content: attr(aria-label);
-  position: absolute;
-  right: 100%;
-  top: 50%;
-  transform: translateY(-50%);
-  background: var(--ink);
-  color: var(--panel);
-  padding: 4px 7px;
-  border-radius: 5px;
+#drillOrderButton {
+  user-select: none;
+  -webkit-touch-callout: none;
 }
+
+#drillWeightTip {
+  position: fixed;
+  z-index: 100;
+  width: max-content;
+  min-width: min(212px, 92vw);
+  max-width: min(282px, 92vw);
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 6px 24px #10182826;
+  pointer-events: none;
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+
+#drillWeightTip::before {
+  content: "";
+  position: absolute;
+  left: clamp(18px, var(--arrow-x), 100% - 18px);
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--panel);
+  border: solid var(--line);
+  border-width: 1px 0 0 1px;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+#drillWeightTip.is-above::before { top: auto; bottom: -7px; transform: translateX(-50%) rotate(225deg); }
+#drillWeightTip strong { display: block; font-size: 15px; margin-bottom: 8px; }
+#drillWeightTip p { margin: 6px 0; color: var(--muted); }
+#drillWeightTip div { display: flex; align-items: center; gap: 7px; padding: 2px 0; }
+#drillWeightTip b { margin-left: auto; padding-left: 12px; }
+#drillWeightTip strong::before { margin-right: 7px; }
+#drillWeightTip div[data-weight="forced"] { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
 
 .drill-stats-panel table {
   width: 100%;
