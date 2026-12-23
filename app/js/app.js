@@ -2011,7 +2011,7 @@ function saveDrillState() {
     mode: state.drill.mode,
     aufMode: state.drill.aufMode,
     viewpoints: state.drill.viewpoints,
-    ftoViewpointApplied: isFtoDrill(),
+    ftoViewpointVersion: isFtoDrill() ? 2 : undefined,
     orderMode: state.drill.orderMode,
     displayMs: state.drill.displayMs,
     currentSetup: state.drill.currentSetup,
@@ -2063,7 +2063,10 @@ function restoreDrillState() {
     : !isDrillCompactLayout();
   state.drill.completed = !queue.length || Boolean(saved.completed);
   const legacySetup = (isZbll() && !Array.isArray(saved.viewpoints))
-    || (isFtoDrill() && !saved.ftoViewpointApplied && state.drill.aufMode !== "none");
+    || (isFtoDrill() && saved.ftoViewpointVersion !== 2 && (
+      state.drill.viewpoints.some((value) => value !== "none")
+      || (!saved.ftoViewpointApplied && state.drill.aufMode !== "none")
+    ));
   state.drill.currentSetup = state.drill.completed
     ? ""
     : (!legacySetup && typeof saved.currentSetup === "string" && saved.currentSetup)
@@ -2210,8 +2213,8 @@ function normalizeDrillViewpoints(values) {
 
 function makeFtoDrillSetup(setup, viewpoint, front) {
   const faces = {
-    "+120": { L: "R", R: "B", B: "L", F: "BL", BL: "BR", BR: "F" },
-    "-120": { L: "B", B: "R", R: "L", F: "BR", BR: "BL", BL: "F" },
+    "+120": { L: "R", R: "B", B: "L", F: "BR", BR: "BL", BL: "F" },
+    "-120": { L: "B", B: "R", R: "L", F: "BL", BL: "BR", BR: "F" },
   }[viewpoint];
   const rotated = faces ? setup.replace(/B[RrLl]|[LFRB]/g, (face) => faces[face.toUpperCase()]) : setup;
   if (!front) return rotated;
