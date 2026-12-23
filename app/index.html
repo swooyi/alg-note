@@ -385,7 +385,12 @@
               <button type="button" data-auf-mode="random" data-i18n="auf.random">랜덤</button>
               <div id="drillViewpointControls" hidden>
                 <div class="drill-viewpoint-label" data-i18n="viewpoint">시점</div>
-                <div class="drill-viewpoint-options">
+                <div class="drill-viewpoint-options fto-viewpoints" hidden>
+                  <button type="button" data-viewpoint="none" data-i18n="defaultViewpoint">기본</button>
+                  <button type="button" data-viewpoint="+120">+120°</button>
+                  <button type="button" data-viewpoint="-120">-120°</button>
+                </div>
+                <div class="drill-viewpoint-options zbll-viewpoints">
                   <button type="button" data-viewpoint="none"><span data-i18n="auf.none">없음</span><span class="drill-viewpoint-image"></span></button>
                   <button type="button" data-viewpoint="y"><span>y</span><span class="drill-viewpoint-image" style="--viewpoint-angle: 90deg"></span></button>
                   <button type="button" data-viewpoint="y2"><span>y2</span><span class="drill-viewpoint-image" style="--viewpoint-angle: 180deg"></span></button>

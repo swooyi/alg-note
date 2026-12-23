@@ -30,6 +30,7 @@ const LANGUAGE_ICON_SOURCES = {
 const BOOKMARK_TYPES = new Set(["red-sun", "green-moon", "yellow-star", "blue-cloud"]);
 const DRILL_AUF_MODES = new Set(["none", "u", "up", "u2", "random"]);
 const DRILL_VIEWPOINTS = ["none", "y", "y2", "y'"];
+const FTO_VIEWPOINTS = ["none", "+120", "-120"];
 const DRILL_ORDER_MODES = new Set(["random", "sequential"]);
 const QUIZ_ORDER_MODES = new Set(["random", "sequential"]);
 const DRILL_AUF_LABELS = {
@@ -67,6 +68,7 @@ const UI_LABELS = {
     noPracticeTargets: "조건에 맞는 케이스가 없습니다. 필터를 해제해 주세요.",
 
     viewpoint: "시점",
+    defaultViewpoint: "기본",
     aufEnabled: "활성화",
     aufDisabled: "비활성화",
     all: "전체",
@@ -273,6 +275,7 @@ const UI_LABELS = {
     noPracticeTargets: "No matching cases. Clear the filters.",
 
     viewpoint: "Viewpoint",
+    defaultViewpoint: "Default",
     aufEnabled: "On",
     aufDisabled: "Off",
     all: "All",
@@ -478,6 +481,7 @@ const UI_LABELS = {
     noPracticeTargets: "条件に合うケースがありません。フィルターを解除してください。",
 
     viewpoint: "視点",
+    defaultViewpoint: "基本",
     aufEnabled: "有効",
     aufDisabled: "無効",
     all: "すべて",
@@ -1993,6 +1997,7 @@ function saveDrillState() {
     mode: state.drill.mode,
     aufMode: state.drill.aufMode,
     viewpoints: state.drill.viewpoints,
+    ftoViewpointApplied: isFtoDrill(),
     orderMode: state.drill.orderMode,
     displayMs: state.drill.displayMs,
     currentSetup: state.drill.currentSetup,
@@ -2043,9 +2048,11 @@ function restoreDrillState() {
     ? saved.historyExpanded
     : !isDrillCompactLayout();
   state.drill.completed = !queue.length || Boolean(saved.completed);
+  const legacySetup = (isZbll() && !Array.isArray(saved.viewpoints))
+    || (isFtoDrill() && !saved.ftoViewpointApplied && state.drill.aufMode !== "none");
   state.drill.currentSetup = state.drill.completed
     ? ""
-    : (isZbll() && !Array.isArray(saved.viewpoints) ? "" : typeof saved.currentSetup === "string" && saved.currentSetup)
+    : (!legacySetup && typeof saved.currentSetup === "string" && saved.currentSetup)
       || makeDrillSetup(currentDrillItem());
   if (isZbll()) state.drill.currentSetup = simplifyCubeSetup(state.drill.currentSetup);
   state.drill.timerStatus = "idle";
@@ -2125,7 +2132,7 @@ function drillQueue(items, previousId) {
 function drillAufMoves(dataset = state.dataset) {
   const puzzle = String(dataset?.puzzle || "").toLowerCase();
   if (puzzle.includes("sq1")) return [];
-  if (puzzle.includes("fto")) return ["U", "U'"];
+  if (isFtoDrill(dataset)) return ["U", "U'"];
   if (puzzle.includes("3x3")) return ["U", "U'", "U2"];
   return [];
 }
@@ -2138,7 +2145,7 @@ function supportsDrillAuf(dataset = state.dataset) {
 
 function normalizeDrillAufMode(mode, dataset = state.dataset) {
   const value = DRILL_AUF_MODES.has(mode) ? mode : "none";
-  if (isZbll(dataset)) return value === "none" ? "none" : "random";
+  if (supportsDrillViewpoints(dataset)) return value === "none" ? "none" : "random";
   if (value === "u2" && !drillAufMoves(dataset).includes("U2")) return "none";
   return value;
 }
@@ -2170,25 +2177,36 @@ function isZbll(dataset = state.dataset) {
 }
 
 
+function isFtoDrill(dataset = state.dataset) {
+  return String(dataset?.puzzle || "").toLowerCase().includes("fto");
+}
+
+
+function supportsDrillViewpoints(dataset = state.dataset) {
+  return isZbll(dataset) || isFtoDrill(dataset);
+}
+
+
 function normalizeDrillViewpoints(values) {
-  const selected = DRILL_VIEWPOINTS.filter((value) => Array.isArray(values) && values.includes(value));
+  const options = isFtoDrill() ? FTO_VIEWPOINTS : DRILL_VIEWPOINTS;
+  const selected = options.filter((value) => Array.isArray(values) && values.includes(value));
   return selected.length ? selected : ["none"];
 }
 
 
-function mergeFtoBoundaryAuf(setup) {
-  const moves = setup.trim().split(/\s+/);
-  const isAuf = (move) => move === "U" || move === "U'";
-  const merge = (run) => {
-    const turns = run.reduce((sum, move) => sum + (move === "U" ? 1 : 2), 0) % 3;
-    return ["", "U", "U'"][turns];
-  };
-  let start = 0;
-  while (start < moves.length && isAuf(moves[start])) start += 1;
-  let end = moves.length;
-  while (end > start && isAuf(moves[end - 1])) end -= 1;
-  return [merge(moves.slice(0, start)), ...moves.slice(start, end), merge(moves.slice(end))]
-    .filter(Boolean).join(" ");
+function makeFtoDrillSetup(setup, viewpoint, front) {
+  const faces = {
+    "+120": { L: "R", R: "B", B: "L", F: "BL", BL: "BR", BR: "F" },
+    "-120": { L: "B", B: "R", R: "L", F: "BR", BR: "BL", BL: "F" },
+  }[viewpoint];
+  const rotated = faces ? setup.replace(/B[RrLl]|[LFRB]/g, (face) => faces[face.toUpperCase()]) : setup;
+  if (!front) return rotated;
+  const moves = rotated.split(/\s+/);
+  let turns = front === "U" ? 1 : 2;
+  while (moves[0] === "U" || moves[0] === "U'") {
+    turns += moves.shift() === "U" ? 1 : 2;
+  }
+  return [["", "U", "U'"][turns % 3], ...moves].filter(Boolean).join(" ");
 }
 
 
@@ -2223,16 +2241,15 @@ function makeDrillSetup(item) {
     const trailingAuf = { none: "", y: "U", y2: "U2", "y'": "U'" }[viewpoint];
     return simplifyCubeSetup([mode === "random" ? randomLeadingAufMove() : "", setup, trailingAuf].filter(Boolean).join(" "));
   }
+  if (isFtoDrill()) {
+    const viewpoint = randomItem(normalizeDrillViewpoints(state.drill.viewpoints));
+    return makeFtoDrillSetup(setup, viewpoint, mode === "random" ? randomLeadingAufMove() : "");
+  }
   if (mode === "none" || !supportsDrillAuf()) return setup;
 
   const front = randomLeadingAufMove();
-  const isFto = String(state.dataset?.puzzle || "").toLowerCase().includes("fto");
-  const hasTrailingFtoAuf = isFto && /(?:^|\s)U'?$/.test(setup);
-  const back = mode === "random"
-    ? (hasTrailingFtoAuf ? "" : randomAufMove())
-    : DRILL_AUF_FIXED_MOVES[mode];
-  const combined = [front, setup, back].filter(Boolean).join(" ");
-  return isFto ? mergeFtoBoundaryAuf(combined) : combined;
+  const back = mode === "random" ? randomAufMove() : DRILL_AUF_FIXED_MOVES[mode];
+  return [front, setup, back].filter(Boolean).join(" ");
 }
 
 
@@ -2471,7 +2488,7 @@ function toggleDrillAufPanel() {
   }
   elements.drillAufPanel.hidden = !willOpen;
   elements.drillRandomAufButton.setAttribute("aria-expanded", willOpen ? "true" : "false");
-  if (isZbll()) {
+  if (supportsDrillViewpoints()) {
     updateDrillViewpointImages();
     elements.drillAufDialog.append(elements.drillAufPanel);
     elements.drillAufDialog.showModal();
@@ -2484,6 +2501,7 @@ function updateDrillViewpointImages() {
   document.getElementById("drillViewpointCaseName").textContent = item?.name || "";
   for (const container of document.querySelectorAll(".drill-viewpoint-image")) {
     container.replaceChildren();
+    if (isFtoDrill()) continue;
     if (item?.svg) {
       const image = document.createElement("img");
       image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(item.svg)}`;
@@ -2510,17 +2528,19 @@ function toggleDrillShortcutPanel() {
 
 
 function updateDrillAufControls() {
-  const zbll = isZbll();
+  const withViewpoints = supportsDrillViewpoints();
   const supported = supportsDrillAuf();
   const moves = drillAufMoves();
   const mode = supported ? normalizeDrillAufMode(state.drill.aufMode) : "none";
-  const active = supported && (mode !== "none" || (zbll && state.drill.viewpoints.some((value) => value !== "none")));
+  const active = supported && (mode !== "none" || (withViewpoints && state.drill.viewpoints.some((value) => value !== "none")));
 
   if (state.drill.aufMode !== mode) saveDrillAufMode(mode);
   elements.drillRandomAufButton.textContent = supported ? `AUF: ${drillAufLabel(mode)}` : `AUF: ${t("unsupported")}`;
-  if (zbll) elements.drillRandomAufButton.textContent = `AUF/${t("viewpoint")}`;
+  if (withViewpoints) elements.drillRandomAufButton.textContent = `AUF/${t("viewpoint")}`;
   const viewpointControls = document.getElementById("drillViewpointControls");
-  viewpointControls.hidden = !zbll;
+  viewpointControls.hidden = !withViewpoints;
+  viewpointControls.querySelector(".zbll-viewpoints").hidden = !isZbll();
+  viewpointControls.querySelector(".fto-viewpoints").hidden = !isFtoDrill();
   for (const button of viewpointControls.querySelectorAll("[data-viewpoint]")) {
     const selected = state.drill.viewpoints.includes(button.dataset.viewpoint);
     button.classList.toggle("is-active", selected);
@@ -2534,8 +2554,8 @@ function updateDrillAufControls() {
 
   for (const button of elements.drillAufModeButtons) {
     const option = button.dataset.aufMode;
-    const visible = zbll ? ["none", "random"].includes(option) : option !== "u2" || moves.includes("U2");
-    button.textContent = zbll ? t(option === "none" ? "aufDisabled" : "aufEnabled") : drillAufLabel(option);
+    const visible = withViewpoints ? ["none", "random"].includes(option) : option !== "u2" || moves.includes("U2");
+    button.textContent = withViewpoints ? t(option === "none" ? "aufDisabled" : "aufEnabled") : drillAufLabel(option);
     button.hidden = !visible;
     button.classList.toggle("is-active", supported && option === mode);
     button.setAttribute("aria-pressed", supported && option === mode ? "true" : "false");
@@ -3632,6 +3652,7 @@ function collectPinnedPresetShortcuts() {
         datasetKey: key,
         presetId: String(preset.id),
         presetName: String(preset.name),
+        supportsDrill: !(dataset.puzzle === "SQ1" && dataset.algset === "csp"),
         selectedCount: Array.isArray(preset.selectedCards) ? preset.selectedCards.length : 0,
         datasetName: algset.name || key,
         puzzle: algset.puzzle || "FTO",
@@ -3651,11 +3672,13 @@ function renderPresetShortcuts() {
 
   const fragment = document.createDocumentFragment();
   for (const shortcut of shortcuts) {
+    const card = document.createElement("div");
+    card.className = "preset-shortcut-card";
+    card.dataset.datasetKey = shortcut.datasetKey;
+    card.dataset.presetId = shortcut.presetId;
     const button = document.createElement("button");
     button.className = "preset-shortcut-button";
     button.type = "button";
-    button.dataset.datasetKey = shortcut.datasetKey;
-    button.dataset.presetId = shortcut.presetId;
 
     const icon = document.createElement("span");
     icon.className = "preset-shortcut-icon";
@@ -3671,7 +3694,16 @@ function renderPresetShortcuts() {
     text.append(name, meta);
 
     button.append(icon, text);
-    fragment.append(button);
+    card.append(button);
+    if (shortcut.supportsDrill && shortcut.selectedCount) {
+      const drill = document.createElement("button");
+      drill.type = "button";
+      drill.className = "preset-shortcut-drill";
+      drill.textContent = `▶ ${t("drill")}`;
+      drill.setAttribute("aria-label", `${shortcut.presetName} ${t("startDrill")}`);
+      card.append(drill);
+    }
+    fragment.append(card);
   }
 
   elements.presetShortcutGrid.append(fragment);
@@ -3691,7 +3723,9 @@ function loadBundledDataset(key, options = {}) {
   elements.datasetSelect.value = key;
   showNoteView();
   setDataset(bundled[key]);
-  if (options.presetId) applySelectionPresetById(options.presetId);
+  if (options.presetId && applySelectionPresetById(options.presetId) && options.startDrill) {
+    startDrill();
+  }
   updateDatasetChoiceButtons();
 }
 
@@ -3786,10 +3820,11 @@ elements.datasetHomeGrid.addEventListener("click", (event) => {
 });
 
 elements.presetShortcutGrid.addEventListener("click", (event) => {
-  const button = event.target.closest(".preset-shortcut-button");
+  const button = event.target.closest("button");
   if (!button) return;
-  loadBundledDataset(button.dataset.datasetKey, { presetId: button.dataset.presetId });
-  saveJson("lastBundledDataset", button.dataset.datasetKey);
+  const { datasetKey, presetId } = button.closest(".preset-shortcut-card").dataset;
+  loadBundledDataset(datasetKey, { presetId, startDrill: button.classList.contains("preset-shortcut-drill") });
+  saveJson("lastBundledDataset", datasetKey);
 });
 
 elements.searchInput.addEventListener("input", (event) => {
@@ -4217,7 +4252,7 @@ elements.drillAufPanel.addEventListener("click", (event) => {
   } else {
     saveDrillAufMode(button.dataset.aufMode);
   }
-  if (!isZbll()) closeDrillAufPanel();
+  if (!supportsDrillViewpoints()) closeDrillAufPanel();
   if (state.drill.active && state.drill.timerStatus === "idle" && !state.drill.completed) {
     state.drill.currentSetup = makeDrillSetup(currentDrillItem());
   }

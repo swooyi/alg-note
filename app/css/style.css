@@ -716,8 +716,31 @@ h1 {
 
 .preset-shortcut-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
   gap: 8px;
+}
+
+.preset-shortcut-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.preset-shortcut-button:not(:last-child) {
+  border-radius: 6px 0 0 6px;
+}
+
+.preset-shortcut-drill {
+  border-radius: 0 6px 6px 0;
+  margin-left: -1px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.preset-shortcut-drill:hover {
+  background: var(--accent);
+  color: #fff;
 }
 
 .preset-shortcut-button {
@@ -2040,6 +2063,15 @@ body.is-quiz-active {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+}
+
+.drill-auf-dialog .drill-viewpoint-options[hidden] {
+  display: none;
+}
+
+.drill-auf-dialog .drill-viewpoint-options.fto-viewpoints {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .drill-auf-dialog .drill-auf-panel button {

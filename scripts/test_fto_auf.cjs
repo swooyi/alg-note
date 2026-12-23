@@ -4,46 +4,62 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync(process.argv[2] || "app/js/app.js", "utf8");
 const context = vm.createContext({
-  state: { dataset: { puzzle: "FTO" }, drill: { aufMode: "u" } },
-  normalizeDrillAufMode: (mode) => mode,
-  supportsDrillAuf: () => true,
-  isZbll: () => false,
+  state: { dataset: { puzzle: "FTO" }, drill: { aufMode: "none", viewpoints: ["none"] } },
+  randomItem: (values) => values[0],
   randomLeadingAufMove: () => "",
-  randomAufMove: () => "U",
   DRILL_AUF_FIXED_MOVES: { u: "U", up: "U'", u2: "U2" },
   t: (key) => key,
 });
-for (const name of ["mergeFtoBoundaryAuf", "makeDrillSetup"]) {
+for (const name of ["DRILL_AUF_MODES", "FTO_VIEWPOINTS", "DRILL_VIEWPOINTS"]) {
+  vm.runInContext(source.match(new RegExp(`const ${name} = [^;]+;`))[0], context);
+}
+for (const name of ["isZbll", "isFtoDrill", "supportsDrillViewpoints", "normalizeDrillViewpoints",
+  "normalizeDrillAufMode", "drillAufMoves", "supportsDrillAuf", "makeFtoDrillSetup", "makeDrillSetup"]) {
   const match = source.match(new RegExp(`function ${name}\\([^]*?\\n\\}`));
   assert.ok(match, name);
   vm.runInContext(match[0], context);
 }
+const drill = context.state.drill;
 const make = (scramble) => context.makeDrillSetup({ scramble });
+const original = "U L F R' BR B BL' D' U'";
+drill.viewpoints = ["+120"];
+assert.equal(make(original), "U R BL B' F L BR' D' U'");
+assert.equal(make("Br' Bl B Rw"), "F' BR L Bw");
+drill.viewpoints = ["-120"];
+assert.equal(make(original), "U B BR L' BL R F' D' U'");
+drill.viewpoints = ["y2"];
+assert.equal(make(original), original);
+assert.equal(context.normalizeDrillAufMode("up"), "random");
+
+let checked = 0;
+for (const set of ["1l3t", "lbt"]) {
+  for (const item of JSON.parse(fs.readFileSync(`alg/fto/${set}/cases.json`, "utf8")).cases) {
+    drill.viewpoints = ["none"];
+    assert.equal(make(item.scramble), item.scramble);
+    drill.viewpoints = ["+120"];
+    const rotated = make(item.scramble);
+    assert.equal(make(make(rotated)), item.scramble);
+    drill.viewpoints = ["-120"];
+    assert.equal(make(rotated), item.scramble);
+    checked++;
+  }
+}
+
+drill.viewpoints = ["+120"];
+drill.aufMode = "random";
 for (const front of ["", "U", "U'"]) {
   context.randomLeadingAufMove = () => front;
-  for (const mode of ["u", "up", "random"]) {
-    context.state.drill.aufMode = mode;
-    for (let leading = 0; leading < 5; leading += 1) {
-      for (let trailing = 0; trailing < 5; trailing += 1) {
-        const input = [...Array(leading).fill("U"), "L", "U", "U", "B", ...Array(trailing).fill("U'")].join(" ");
-        const back = mode === "random" && trailing ? 0 : mode === "up" ? 2 : 1;
-        const expected = [["", "U", "U'"][(leading + (front === "U" ? 1 : front ? 2 : 0)) % 3],
-          "L U U B", ["", "U", "U'"][(trailing * 2 + back) % 3]].filter(Boolean).join(" ");
-        assert.equal(make(input), expected);
-      }
+  for (const leading of ["", "U", "U'"]) {
+    const turns = ["", "U", "U'"];
+    const expected = turns[(turns.indexOf(front) + turns.indexOf(leading)) % 3];
+    for (const tail of ["", " U", " U'", " U U"]) {
+      assert.equal(make(leading + " L U B" + tail), (expected + " R U L" + tail).trim());
     }
   }
 }
 context.randomLeadingAufMove = () => "";
-context.state.drill.aufMode = "u";
-assert.equal(make("L' B' BR' B L B' BR B' L' B' L U"), "L' B' BR' B L B' BR B' L' B' L U'");
-assert.equal(make("U'"), "");
-assert.equal(context.mergeFtoBoundaryAuf("U U U"), "");
-assert.equal(context.mergeFtoBoundaryAuf("U' U'"), "U");
-context.state.drill.aufMode = "none";
-assert.equal(make("U U L U U"), "U U L U U");
-context.state.drill.aufMode = "u";
+drill.aufMode = "u";
 context.state.dataset.puzzle = "3x3";
 assert.equal(make("R U"), "R U U");
 assert.equal(make(""), "noSetup");
-console.log("PASS: 225 FTO boundary combinations, screenshot regression, cancellation, AUF off, 3x3 unchanged");
+console.log(`PASS: ${checked} FTO scrambles, both viewpoints, leading AUF, preserved endings and 3x3`);
