@@ -44,7 +44,7 @@
         </span>
         <div>
           <h1>swooyi's ALG note <span class="app-version">v1.17.0</span></h1>
-          <p id="datasetLabel"></p>
+          <p id="datasetLabel"><span id="datasetName"></span><button id="probabilityButton" type="button" aria-haspopup="dialog" aria-controls="probabilityDialog" data-i18n="probabilityTitle" data-i18n-attr="aria-label:title" hidden>?</button></p>
         </div>
         <nav class="header-tool-links" aria-label="도구">
           <a id="simulatorLink" href="../image-simulator-engine/index.html" target="_blank" rel="noopener" hidden>시뮬레이터</a>
@@ -318,6 +318,33 @@
       </div>
     </div>
   </section>
+
+  <dialog id="probabilityDialog" closedby="any" aria-labelledby="probabilityTitle">
+    <div class="drill-auf-dialog-header">
+      <h2 id="probabilityTitle" data-i18n="probabilityTitle"></h2>
+      <form method="dialog"><button data-i18n="close"></button></form>
+    </div>
+    <table>
+      <thead><tr><th data-i18n="group"></th><th>Even</th><th>Odd</th><th data-i18n="probabilityTotal"></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">O</th><td>0.625%<small>1/1440</small></td><td>0.625%<small>1/480</small></td><td>1.25%</td></tr>
+        <tr><th scope="row">V</th><td>1.875%<small>1/480</small></td><td>1.875%<small>1/160</small></td><td>3.75%</td></tr>
+        <tr><th scope="row">Q</th><td>5.625%<small>1/160</small></td><td>5.625%<small>1/160</small></td><td>11.25%</td></tr>
+        <tr><th scope="row">J</th><td>5.625%<small>1/160</small></td><td>5.625%<small>1/160</small></td><td>11.25%</td></tr>
+        <tr><th scope="row">L</th><td>5.625%<small>1/160</small></td><td>5.625%<small>1/160</small></td><td>11.25%</td></tr>
+        <tr><th scope="row">W</th><td>5.625%<small>1/160</small></td><td>5.625%<small>1/160</small></td><td>11.25%</td></tr>
+        <tr><th scope="row">B</th><td>5.625%<small>1/160</small></td><td>5.625%<small>1/160</small></td><td>11.25%</td></tr>
+        <tr><th scope="row">Z</th><td>5.625%<small>1/160</small></td><td>5.625%<small>1/160</small></td><td>11.25%</td></tr>
+        <tr><th scope="row">S</th><td>5.625%<small>1/160</small></td><td>5.625%<small>1/160</small></td><td>11.25%</td></tr>
+        <tr><th scope="row">T</th><td>5.625%<small>1/160</small></td><td>5.625%<small>1/160</small></td><td>11.25%</td></tr>
+        <tr><th scope="row">X</th><td>0.625%<small>1/480</small></td><td>0.625%<small>1/480</small></td><td>1.25%</td></tr>
+        <tr><th scope="row">Y</th><td>1.875%<small>1/160</small></td><td>1.875%<small>1/160</small></td><td>3.75%</td></tr>
+      </tbody>
+      <tfoot><tr><th scope="row" data-i18n="probabilityTotal"></th><td>50%</td><td>50%</td><td>100%</td></tr></tfoot>
+    </table>
+    <p class="full-skip"><strong data-i18n="fullSkip"></strong><strong>1/1440 ≈ 0.0694%</strong></p>
+    <p data-i18n="probabilityNote"></p>
+  </dialog>
 
   <dialog id="drillAufDialog" class="drill-auf-dialog" aria-labelledby="drillAufDialogTitle">
     <div class="drill-auf-dialog-header">

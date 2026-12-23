@@ -1,0 +1,131 @@
+{
+  "scope": "원본 반영 기능 추가 및 사용자 제공 C:/Users/seung/Downloads/alg-note-image-defaults.json의 실제 수정 이미지 7개 적용 완료. 커밋/푸시 제외.",
+  "status_rule": "검증 후 check=true, 미완료만 진행",
+  "tasks": [
+    {
+      "id": "01_image_defaults",
+      "order": 1,
+      "title": "시뮬레이터의 수정 이미지 내보내기/원본 반영 UI",
+      "check": true,
+      "targets": [
+        "app/js/image-defaults.js",
+        "image-simulator-engine",
+        "scripts/apply_image_defaults.py",
+        "alg",
+        "app/js/data.js",
+        "app/sw.js"
+      ],
+      "allowed_fields": [
+        "대상 SVG, 대상 case.imageState, 기능/검증/생성 파일"
+      ],
+      "protected_fields": [
+        "id/name/group/svgId, 그룹 배치, setup/ALG/태그/메모",
+        "브라우저 수정 이미지 원본(자동 삭제 금지)"
+      ],
+      "verify": [
+        "검증이 완료된 항목만 완료 처리한다."
+      ],
+      "result": "생성기 첫 화면/독립 생성기에 기본 이미지 관리(일괄 반영/JSON 내보내기) 추가, 케이스 연동 생성기에 현재 케이스 원본 반영 버튼 추가. Chrome 접근 제한은 사용자 제공 내보내기 파일로 해결."
+    },
+    {
+      "id": "02_image_defaults",
+      "order": 2,
+      "title": "원본 SVG와 복원 설정 반영 및 백업/번들 생성",
+      "check": true,
+      "targets": [
+        "app/js/image-defaults.js",
+        "image-simulator-engine",
+        "scripts/apply_image_defaults.py",
+        "alg",
+        "app/js/data.js",
+        "app/sw.js"
+      ],
+      "allowed_fields": [
+        "대상 SVG, 대상 case.imageState, 기능/검증/생성 파일"
+      ],
+      "protected_fields": [
+        "id/name/group/svgId, 그룹 배치, setup/ALG/태그/메모",
+        "브라우저 수정 이미지 원본(자동 삭제 금지)"
+      ],
+      "verify": [
+        "검증이 완료된 항목만 완료 처리한다."
+      ],
+      "result": "공통 JS와 Python 반영 도구 작성. 대상 사전 검증, metadata 보호, SVG 및 imageState 반영, 별도 업로드의 오래된 복원 설정 제거, 백업과 실패 복구, 번들 재생성/캐시 갱신, TCP 원본 alias 검증."
+    },
+    {
+      "id": "03_image_defaults",
+      "order": 3,
+      "title": "정적 검사와 브라우저/파일 반영 검증",
+      "check": true,
+      "targets": [
+        "app/js/image-defaults.js",
+        "image-simulator-engine",
+        "scripts/apply_image_defaults.py",
+        "alg",
+        "app/js/data.js",
+        "app/sw.js"
+      ],
+      "allowed_fields": [
+        "대상 SVG, 대상 case.imageState, 기능/검증/생성 파일"
+      ],
+      "protected_fields": [
+        "id/name/group/svgId, 그룹 배치, setup/ALG/태그/메모",
+        "브라우저 수정 이미지 원본(자동 삭제 금지)"
+      ],
+      "verify": [
+        "검증이 완료된 항목만 완료 처리한다."
+      ],
+      "result": "node --check, Python py_compile, git diff --check 통과. test_image_defaults.cjs file/HTTP 내보내기/폴더 쓰기 모형/실패 복구/케이스 버튼/모바일 첫 화면 검증 통과. test_image_defaults.py 사전 확인/원본 검증/실패 복구/번들 검증 통과. 기존 case_images/case_player 회귀 통과."
+    },
+    {
+      "id": "04_image_defaults",
+      "order": 4,
+      "title": "현재 브라우저 내보내기 파일 수령 및 기존 편집분 일괄 적용",
+      "check": true,
+      "targets": [
+        "app/js/image-defaults.js",
+        "image-simulator-engine",
+        "scripts/apply_image_defaults.py",
+        "alg",
+        "app/js/data.js",
+        "app/sw.js"
+      ],
+      "allowed_fields": [
+        "대상 SVG, 대상 case.imageState, 기능/검증/생성 파일"
+      ],
+      "protected_fields": [
+        "id/name/group/svgId, 그룹 배치, setup/ALG/태그/메모",
+        "브라우저 수정 이미지 원본(자동 삭제 금지)"
+      ],
+      "verify": [
+        "검증이 완료된 항목만 완료 처리한다."
+      ],
+      "result": "제공된 내보내기 7개 모두 적용: PLL 7(Gc), 10(Ja), 14(Ra), LBT 9(IS1-01), 13(IS3-01), 21(IS3-05), 27(IS1-10). 백업 output/image-defaults-backup-20261210T162151410570Z. 반복 사전 확인 changedCount=0."
+    },
+    {
+      "id": "05_image_defaults",
+      "order": 5,
+      "title": "실제 원본 검증과 app/js/data.js 재생성 확인",
+      "check": true,
+      "targets": [
+        "app/js/image-defaults.js",
+        "image-simulator-engine",
+        "scripts/apply_image_defaults.py",
+        "alg",
+        "app/js/data.js",
+        "app/sw.js"
+      ],
+      "allowed_fields": [
+        "대상 SVG, 대상 case.imageState, 기능/검증/생성 파일"
+      ],
+      "protected_fields": [
+        "id/name/group/svgId, 그룹 배치, setup/ALG/태그/메모",
+        "브라우저 수정 이미지 원본(자동 삭제 금지)"
+      ],
+      "verify": [
+        "검증이 완료된 항목만 완료 처리한다."
+      ],
+      "result": "validate_alg_json.py PLL/LBT 통과. build_app_data.py로 9개 세트 재생성 및 원본/번들 비교 통과. 실제 반영 이전 백업과 보호 필드/비대상 SVG 비교 통과. IndexedDB 수정본이 없는 새 브라우저에서 7개 이미지/설정 및 ALG/슬라이드 IS1-10 일치 확인. 캐시 v222."
+    }
+  ]
+}

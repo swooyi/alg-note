@@ -228,6 +228,10 @@ const UI_LABELS = {
     shown: "표시",
     exportMode: "출력 방식",
     home: "홈",
+    probabilityTitle: "1L3T 그룹별 등장 확률",
+    probabilityTotal: "합계",
+    fullSkip: "L3T 스킵",
+    probabilityNote: "Even과 Odd의 분수는 케이스 하나당 등장 확률입니다. O의 Even 확률에는 L3T 스킵이 포함됩니다.",
     seconds: "초",
     startDrill: "드릴 시작",
     drill: "드릴",
@@ -434,6 +438,10 @@ const UI_LABELS = {
     shown: "Shown",
     exportMode: "Export Mode",
     home: "Home",
+    probabilityTitle: "1L3T group probabilities",
+    probabilityTotal: "Total",
+    fullSkip: "L3T skip",
+    probabilityNote: "Fractions show the probability of each individual case. O-even includes the L3T skip.",
     seconds: "seconds",
     startDrill: "Start Drill",
     drill: "Drill",
@@ -640,6 +648,10 @@ const UI_LABELS = {
     shown: "表示",
     exportMode: "出力方式",
     home: "ホーム",
+    probabilityTitle: "1L3T グループ別出現確率",
+    probabilityTotal: "合計",
+    fullSkip: "L3Tスキップ",
+    probabilityNote: "分数は各ケースの出現確率です。OのEvenにはL3Tスキップを含みます。",
     seconds: "秒",
     startDrill: "ドリル開始",
     drill: "ドリル",
@@ -720,7 +732,9 @@ function drillAufLabel(mode) {
 }
 
 const elements = {
-  datasetLabel: document.getElementById("datasetLabel"),
+  datasetName: document.getElementById("datasetName"),
+  probabilityButton: document.getElementById("probabilityButton"),
+  probabilityDialog: document.getElementById("probabilityDialog"),
   datasetSelect: document.getElementById("datasetSelect"),
   homeButton: document.getElementById("homeButton"),
   languageButton: document.getElementById("languageButton"),
@@ -3103,7 +3117,8 @@ function showHomeView() {
   state.editingCaseId = "";
   elements.homeView.hidden = false;
   elements.homeButton.hidden = true;
-  elements.datasetLabel.textContent = "";
+  elements.datasetName.textContent = "";
+  elements.probabilityButton.hidden = true;
   renderPresetShortcuts();
   document.body.classList.add("is-home-view");
   updateSidebarLayout();
@@ -3284,7 +3299,8 @@ function render({ preserveDrillFilterChoices = false } = {}) {
   elements.caseGrid.classList.toggle("is-grouped", state.viewMode === "compact");
   elements.caseGrid.style.setProperty("--image-size", `${state.imageSize}px`);
   elements.caseDetail.style.setProperty("--image-size", `${state.imageSize}px`);
-  elements.datasetLabel.textContent = `${state.dataset.puzzle} · ${state.dataset.name}`;
+  elements.datasetName.textContent = `${state.dataset.puzzle} · ${state.dataset.name}`;
+  elements.probabilityButton.hidden = state.key !== "FTO:1l3t";
   renderSelectionPresetOptions();
   renderGroupFilterOptions(elements.groupFilterOptions, state.dataset.groups, state.groupFilters);
   renderBookmarkFilterOptions(elements.bookmarkFilterOptions, state.bookmarkFilters);
@@ -4226,6 +4242,8 @@ elements.drillOrderPanel.addEventListener("click", (event) => {
 });
 
 elements.drillAufCloseButton.addEventListener("click", closeDrillAufPanel);
+elements.probabilityButton.addEventListener("click", () => elements.probabilityDialog.showModal());
+
 elements.drillAufDialog.addEventListener("cancel", (event) => {
   event.preventDefault();
   closeDrillAufPanel();
@@ -4808,7 +4826,7 @@ document.addEventListener("keydown", (event) => {
     closeHomeSettings();
     return;
   }
-  if (elements.drillAufDialog.open || elements.focusDialog.open || elements.focusComplete.open) return;
+  if (elements.drillAufDialog.open || elements.probabilityDialog.open || elements.focusDialog.open || elements.focusComplete.open) return;
   if (event.target instanceof Element && event.target.closest("input, select, textarea, [contenteditable='true']")) return;
 
   if (state.quiz.active && !state.selectedCaseId) {

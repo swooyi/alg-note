@@ -1,0 +1,136 @@
+{
+  "scope": "프리셋별 스크롤형 다중 슬라이드 판과 전체 PDF. 커밋/푸시 제외.",
+  "status_rule": "검증이 완료된 작업만 check=true로 변경.",
+  "tasks": [
+    {
+      "id": "01_pages",
+      "order": 1,
+      "title": "기존 프리셋의 다중 페이지 저장 구조와 마이그레이션",
+      "check": true,
+      "targets": [
+        "app/alg-slide.html",
+        "app/js/oll-pll-slide.js",
+        "app/js/slide-page.js",
+        "app/css/oll-pll-slide.css",
+        "app/sw.js",
+        "scripts/test_alg_slide.cjs",
+        "scripts/test_alg_slide_pages.cjs"
+      ],
+      "allowed_fields": [
+        "슬라이드 페이지 구조, 저장, 인쇄 및 관련 UI/검증"
+      ],
+      "protected_fields": [
+        "alg 원본 데이터",
+        "기존 프리셋의 카드/SET/ALG/크기/연결선 및 배치"
+      ],
+      "verify": [
+        "버전 3/4 및 기존 저장 형식이 첫 페이지로 복원되고 카드/SET/ALG/크기/연결선이 유지됨"
+      ],
+      "result": "저장 버전 5의 presets(slides).pages 구조 추가. 버전 4 프리셋과 버전 3 회귀 검사, 버전 2와 배열 형식 좌표 마이그레이션 검증 통과. 기존 카드/ALG/크기/SET/연결선 보존 비교 통과."
+    },
+    {
+      "id": "02_pages",
+      "order": 2,
+      "title": "페이지별 독립 보드와 공통 카드 목록 연결",
+      "check": true,
+      "targets": [
+        "app/alg-slide.html",
+        "app/js/oll-pll-slide.js",
+        "app/js/slide-page.js",
+        "app/css/oll-pll-slide.css",
+        "app/sw.js",
+        "scripts/test_alg_slide.cjs",
+        "scripts/test_alg_slide_pages.cjs"
+      ],
+      "allowed_fields": [
+        "슬라이드 페이지 구조, 저장, 인쇄 및 관련 UI/검증"
+      ],
+      "protected_fields": [
+        "alg 원본 데이터",
+        "기존 프리셋의 카드/SET/ALG/크기/연결선 및 배치"
+      ],
+      "verify": [
+        "판들이 아래로 쌓이고 각 판의 편집과 선택 대상, 확대, 실행취소가 독립 동작함"
+      ],
+      "result": "페이지별 보드 컨트롤러를 slide-page.js로 분리. 공통 목록의 클릭 대상과 실제 드래그한 판에 카드 배치, 중복 case ID의 페이지별 분리, 독립 실행취소/확대/모달, 고유 DOM ID 검증 통과."
+    },
+    {
+      "id": "03_pages",
+      "order": 3,
+      "title": "프리셋 페이지 추가와 저장 복원",
+      "check": true,
+      "targets": [
+        "app/alg-slide.html",
+        "app/js/oll-pll-slide.js",
+        "app/js/slide-page.js",
+        "app/css/oll-pll-slide.css",
+        "app/sw.js",
+        "scripts/test_alg_slide.cjs",
+        "scripts/test_alg_slide_pages.cjs"
+      ],
+      "allowed_fields": [
+        "슬라이드 페이지 구조, 저장, 인쇄 및 관련 UI/검증"
+      ],
+      "protected_fields": [
+        "alg 원본 데이터",
+        "기존 프리셋의 카드/SET/ALG/크기/연결선 및 배치"
+      ],
+      "verify": [
+        "페이지 추가, 프리셋 전환, 새로고침 후 페이지별 내용과 순서가 유지됨"
+      ],
+      "result": "하단 페이지 추가 및 연속 스크롤 배치. 프리셋 간 전환, 이름 변경과 재로드 후 페이지 수/순서/내용 복원 검증 통과."
+    },
+    {
+      "id": "04_pages",
+      "order": 4,
+      "title": "프리셋 전체 다중 페이지 PDF 인쇄",
+      "check": true,
+      "targets": [
+        "app/alg-slide.html",
+        "app/js/oll-pll-slide.js",
+        "app/js/slide-page.js",
+        "app/css/oll-pll-slide.css",
+        "app/sw.js",
+        "scripts/test_alg_slide.cjs",
+        "scripts/test_alg_slide_pages.cjs"
+      ],
+      "allowed_fields": [
+        "슬라이드 페이지 구조, 저장, 인쇄 및 관련 UI/검증"
+      ],
+      "protected_fields": [
+        "alg 원본 데이터",
+        "기존 프리셋의 카드/SET/ALG/크기/연결선 및 배치"
+      ],
+      "verify": [
+        "각 판이 PDF 한 페이지로 출력되고 페이지 수, 순서, 제목과 내용이 맞음"
+      ],
+      "result": "현재 프리셋의 모든 보드를 페이지 순서대로 인쇄. file/HTTP에서 PDF 2페이지 생성 및 페이지별 내용/제목/순서 확인, 인쇄 후 저장 상태 보존 비교 통과."
+    },
+    {
+      "id": "05_pages",
+      "order": 5,
+      "title": "회귀 검사와 캐시 갱신",
+      "check": true,
+      "targets": [
+        "app/alg-slide.html",
+        "app/js/oll-pll-slide.js",
+        "app/js/slide-page.js",
+        "app/css/oll-pll-slide.css",
+        "app/sw.js",
+        "scripts/test_alg_slide.cjs",
+        "scripts/test_alg_slide_pages.cjs"
+      ],
+      "allowed_fields": [
+        "슬라이드 페이지 구조, 저장, 인쇄 및 관련 UI/검증"
+      ],
+      "protected_fields": [
+        "alg 원본 데이터",
+        "기존 프리셋의 카드/SET/ALG/크기/연결선 및 배치"
+      ],
+      "verify": [
+        "JS 문법/diff 검사, 파일/HTTP 데스크톱 검증 및 기존 단일 판 기능 검사 통과"
+      ],
+      "result": "두 JS와 두 테스트의 node --check, git diff --check 통과. 기존 회귀 검사 file/HTTP × 1280/390 통과. 신규 다중 페이지 검사 file/HTTP 데스크톱 통과. 스크린샷 확인. 캐시 v219, 새 스크립트 캐시 포함 및 이전 캐시 삭제 검증 통과."
+    }
+  ]
+}

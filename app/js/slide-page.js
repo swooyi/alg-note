@@ -7,14 +7,15 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   const isActive = () => shared.active === controller;
   const referenceWidth = 1000;
   const referenceHeight = referenceWidth * 9 / 16;
-  const boardWidth = referenceWidth * 3;
-  const boardHeight = referenceHeight * 3;
+  const canvas = Boolean(pageData.canvasWidth);
+  const boardWidth = pageData.canvasWidth || referenceWidth * 3;
+  const boardHeight = pageData.canvasHeight || referenceHeight * 3;
   let cardWidth = 150;
   let cardHeight = 120;
-  const minZoom = 25;
+  const minZoom = canvas ? 1 : 25;
   const maxZoom = 250;
   const defaultView = { x: boardWidth / 2, y: boardHeight / 2, zoom: 100 };
-  const connectionStyles = { solid: "기본선", arrow: "화살표", dashed: "점선" };
+  const connectionStyles = { solid: "기본선", arrow: "화살표", dashed: "점선", "dashed-arrow": "점선 화살표" };
   const entries = new Map();
   const cards = shared.cards;
   const connections = new Map();
@@ -35,12 +36,14 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   const redoButton = get("redo");
   const setPalette = get("set-palette");
   const setColor = get("set-color");
-  const paletteColors = [
-    ["보라", "#dcd0f5"], ["파랑", "#a9ceef"], ["민트", "#a5d6c8"], ["초록", "#bfdaa4"],
-    ["노랑", "#f2dc91"], ["주황", "#efbc91"], ["분홍", "#edb4cf"], ["회색", "#c8ced8"],
-  ];
+  const paletteColors = shared.paletteColors;
   const groupFilter = get("group-filter");
   const notationButton = get("show-notation");
+  const notationSettings = get("notation-settings");
+  const notationOptions = get("notation-options");
+  const includeSetup = get("include-setup");
+  const includeAlg = get("include-alg");
+  notationSettings.popoverTargetElement = notationOptions;
   let selectedSetId = null;
   let wheelZoomActive = false;
   const setDialog = get("set-dialog");
@@ -80,6 +83,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   let suppressClick = null;
 
   board.style.width = `${boardWidth}px`;
+  board.classList.toggle("course-map", Boolean(pageData.courseMap));
   board.style.height = `${boardHeight}px`;
   board.style.setProperty("--card-width", `${cardWidth}px`);
   board.style.setProperty("--card-height", `${cardHeight}px`);
@@ -171,7 +175,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
 
   function updateToolbar() {
 
-    empty.hidden = entries.size > 0;
+    empty.hidden = entries.size > 0 || sets.size > 0;
     count.textContent = `${entries.size}개`;
     removeButton.disabled = !selectedKey;
     removeButton.parentElement.hidden = !selectedKey;
@@ -179,22 +183,37 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     if (connectButton.disabled && connecting) setConnectionMode(false);
     connectionEditor.hidden = !selectedConnection;
     connectionStyle.value = selectedConnection?.type || "solid";
-    reverseConnectionButton.hidden = selectedConnection?.type !== "arrow";
+    reverseConnectionButton.hidden = !selectedConnection?.type.endsWith("arrow");
   }
 
   function connectionId(from, to) {
     return from < to ? `${from}|${to}` : `${to}|${from}`;
   }
 
+  const endpoint = key => key?.startsWith("set:") ? sets.get(key.slice(4)) : entries.get(key);
+  const endpointName = key => cards.get(key)?.name || endpoint(key)?.title;
+
   function positionConnection({ from, to, element }) {
-    const start = entries.get(from);
-    const end = entries.get(to);
+    const start = endpoint(from);
+    const end = endpoint(to);
     const startWidth = entryWidth(start), startHeight = entryHeight(start);
     const endWidth = entryWidth(end), endHeight = entryHeight(end);
     const dx = end.x + endWidth / 2 - start.x - startWidth / 2;
     const dy = end.y + endHeight / 2 - start.y - startHeight / 2;
-    const inset = Math.min(startWidth / (2 * Math.abs(dx)), startHeight / (2 * Math.abs(dy)));
-    const endInset = Math.min(endWidth / (2 * Math.abs(dx)), endHeight / (2 * Math.abs(dy)));
+    let inset = Math.min(startWidth / (2 * Math.abs(dx)), startHeight / (2 * Math.abs(dy)));
+    let endInset = Math.min(endWidth / (2 * Math.abs(dx)), endHeight / (2 * Math.abs(dy)));
+    if (pageData.courseMap && dy !== 0) {
+      const lower = dy > 0 ? end : start;
+      const group = [...sets.values()].find(set => set.keys.includes(dy > 0 ? to : from));
+      if (group && Math.min(start.y + startHeight, end.y + endHeight) < group.y) {
+        const edge = (lower.y + entryHeight(lower) / 2 - group.y) / Math.abs(dy);
+        const x = lower.x + entryWidth(lower) / 2 - Math.sign(dy) * dx * edge;
+        if (x >= group.x && x <= group.x + group.width) {
+          if (dy > 0) endInset = edge;
+          else inset = edge;
+        }
+      }
+    }
     element.hidden = inset + endInset >= 1;
     if (element.hidden) return;
     element.style.left = `${start.x + startWidth / 2 + dx * inset}px`;
@@ -204,13 +223,13 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   }
 
   function labelConnection({ from, to, type, element }) {
-    const separator = type === "arrow" ? " → " : " ↔ ";
+    const separator = type.endsWith("arrow") ? " → " : " ↔ ";
     element.dataset.style = type;
-    element.setAttribute("aria-label", `${cards.get(from).name}${separator}${cards.get(to).name} ${connectionStyles[type]}`);
+    element.setAttribute("aria-label", `${endpointName(from)}${separator}${endpointName(to)} ${connectionStyles[type]}`);
   }
 
   function addConnection(from, to, type) {
-    if (from === to || !entries.has(from) || !entries.has(to)) return;
+    if (from === to || !endpoint(from) || !endpoint(to) || !!endpoint(from).card !== !!endpoint(to).card) return;
     const id = connectionId(from, to);
     if (connections.has(id)) return connections.get(id);
     const element = document.createElement("button");
@@ -309,13 +328,14 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   }
 
   function setZoom(nextZoom) {
+    if (canvas) pageData.autoFit = false;
     zoom = clamp(nextZoom, minZoom, maxZoom);
     renderCamera();
     updateZoom();
     saveLayout();
   }
 
-  function fitBoard() {
+  function fitBoard(save = true) {
     if (entries.size === 0 && sets.size === 0) {
       camera.x = boardWidth / 2;
       camera.y = boardHeight / 2;
@@ -332,10 +352,16 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     const fit = Math.min(100, width * zoom / (right - left + 48), height * zoom / (bottom - top + 48));
     camera.x = (left + right) / 2;
     camera.y = (top + bottom) / 2;
-    setZoom(Math.floor(fit / 25) * 25);
+    if (!canvas) return setZoom(Math.floor(fit / 25) * 25);
+    zoom = clamp(Math.floor(fit * 10) / 10, minZoom, maxZoom);
+    pageData.autoFit = true;
+    renderCamera();
+    updateZoom();
+    if (save) saveLayout();
   }
 
   function revealCard(entry) {
+    if (canvas) pageData.autoFit = false;
     const { x, y } = entry;
     const { width, height } = viewSize();
     camera.x += Math.min(0, x - camera.x + width / 2) + Math.max(0, x + entryWidth(entry) - camera.x - width / 2);
@@ -355,8 +381,8 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     }
   }
 
-  function entryWidth(entry) { return entry.card.offsetWidth || cardWidth; }
-  function entryHeight(entry) { return entry.card.offsetHeight || cardHeight; }
+  function entryWidth(entry) { return entry.width || entry.card?.offsetWidth || cardWidth; }
+  function entryHeight(entry) { return entry.height || entry.card?.offsetHeight || cardHeight; }
   function applyCardSize(entry) {
     if (entry.size) {
       entry.card.style.setProperty("--entry-width", `${clamp(entry.size.width, 180, boardWidth)}px`);
@@ -409,14 +435,15 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     applyCardSize(entry);
     setPosition(entry, entry.x, entry.y);
   });
-  for (const type of ["pointerup", "pointercancel"]) on(document, type, event => {
+  function finishCardResize(event) {
     if (cardResizeDrag?.pointerId !== event.pointerId) return;
     const { entry, size, x, y } = cardResizeDrag;
-    if (type === "pointercancel") { entry.size = size; applyCardSize(entry);setPosition(entry, x, y); }
+    if (event.type === "pointercancel") { entry.size = size; applyCardSize(entry);setPosition(entry, x, y); }
     else refreshCardGeometry(entry);
     cardResizeDrag = null;
     saveLayout();
-  });
+  }
+  for (const type of ["pointerup", "pointercancel"]) on(document, type, finishCardResize);
 
   function makeDetailButton(key) {
     const info = document.createElement("button");
@@ -478,6 +505,8 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   }
 
   function selectCard(key) {
+    clearMultiple();
+    selectSet(null);
     selectedConnection?.element.setAttribute("aria-pressed", "false");
     selectedConnection = null;
     entries.get(selectedKey)?.button.setAttribute("aria-pressed", "false");
@@ -493,6 +522,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   function updateTitle() { boardTitle.textContent = getTitle(); }
 
   function restoreSlide() {
+    resetTool();
     const { cards: items, connections: links, view } = pageData;
     setConnectionMode(false);
     sets.clear();
@@ -548,6 +578,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
 
   function saveLayout() {
     refreshSetIndicators();
+    updateBounds();
     captureSlide();
     if (!restoringHistory) recordHistory();
     shared.save();
@@ -556,6 +587,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   function historySignature(snapshot) {
     return JSON.stringify({
       showNotation: snapshot.showNotation,
+      includeSetup: snapshot.includeSetup, includeAlg: snapshot.includeAlg, fixedSize: snapshot.fixedSize,
       cards: [...snapshot.cards].sort((a, b) => a.key.localeCompare(b.key)),
       connections: [...snapshot.connections].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
       sets: [...(snapshot.sets || [])].map(set => ({ ...set, keys: [...set.keys].sort() })).sort((a, b) => a.id.localeCompare(b.id)),
@@ -599,7 +631,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   on(undoButton, "click", () => travelHistory(-1));
   on(redoButton, "click", () => travelHistory(1));
   on(document, "keydown", event => {
-    if (!isActive()) return;
+    if (!isActive() || shared.viewing || gesture) return;
     if (!(event.ctrlKey || event.metaKey) || event.altKey || event.target.closest("input, textarea, select, [contenteditable='true'], dialog")) return;
     const key = event.key.toLowerCase();
     if (key !== "z" && key !== "y") return;
@@ -607,7 +639,16 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     travelHistory(key === "y" || event.shiftKey ? 1 : -1);
   });
 
-  function removeCard(key) {
+  function dissolveSet(set) {
+    for (const link of connections.values()) {
+      if (endpoint(link.from) === set || endpoint(link.to) === set) deleteConnection(link);
+    }
+    set.element.remove();
+    sets.delete(set.id);
+    updateToolbar();
+  }
+
+  function removeCard(key, batch = false) {
     for (const connection of connections.values()) {
       if (connection.from === key || connection.to === key) deleteConnection(connection);
     }
@@ -616,6 +657,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     entries.delete(key);
     for (const set of sets.values()) set.keys = set.keys.filter(member => member !== key);
     updateLibraryCard(key, false);
+    if (batch) return;
     const nextKey = [...entries.keys()].at(-1);
     if (nextKey) {
       selectCard(nextKey);
@@ -652,6 +694,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
       const line = document.createElement("li");
       const label = document.createElement("label"), input = document.createElement("input"), text = document.createElement("span");
       input.type = "radio";
+      input.disabled = shared.viewing;
       input.name = `display-algorithm-${root.dataset.pageIndex}`;
       input.checked = algorithm === entries.get(key)?.algorithm;
       text.textContent = algorithm;
@@ -671,18 +714,315 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     if (!details.open) details.showModal();
   }
 
+  const mobileHelp = boardInstructions.textContent;
+  const preview = document.createElement("div");
+  let gesture = null;
+  let wireStart = null;
+  let multiple = new Set();
+  const nodeOf = item => item.button || item.element;
+  const keyOf = item => item.card ? item.card.dataset.key : "set:" + item.id;
+
+  function hit(target) {
+    if (!board.contains(target)) return null;
+    return entries.get(target.closest(".placed-card")?.dataset.key)
+      || sets.get(target.closest(".board-set")?.dataset.setId)
+      || connections.get(target.closest(".connection-line")?.dataset.connection);
+  }
+
+  function selection() {
+    if (multiple.size) return new Set(multiple);
+    return new Set([entries.get(selectedKey), sets.get(selectedSetId), selectedConnection].filter(Boolean));
+  }
+
+  const selectionBounds = document.createElement("div");
+  selectionBounds.className = "selection-bounds";
+  function updateBounds() {
+    if (!multiple.size) return;
+    const rects = [...multiple].filter(item => !nodeOf(item).hidden).map(item => nodeOf(item).getBoundingClientRect());
+    if (!rects.length) return selectionBounds.remove();
+    const bounds = board.getBoundingClientRect();
+    const scale = bounds.width / boardWidth;
+    if (!scale) return;
+    const left = Math.min(...rects.map(rect => rect.left));
+    const top = Math.min(...rects.map(rect => rect.top));
+    Object.assign(selectionBounds.style, {
+      left: (left - bounds.left) / scale + "px", top: (top - bounds.top) / scale + "px",
+      width: (Math.max(...rects.map(rect => rect.right)) - left) / scale + "px",
+      height: (Math.max(...rects.map(rect => rect.bottom)) - top) / scale + "px",
+    });
+    if (!selectionBounds.isConnected) board.append(selectionBounds);
+  }
+
+  function clearMultiple() {
+    selectionBounds.remove();
+    for (const item of multiple) {
+      if (item.keys) item.element.classList.remove("is-selected");
+      else nodeOf(item).setAttribute("aria-pressed", "false");
+    }
+    multiple.clear();
+  }
+
+  function showSelection(items = new Set()) {
+    clearMultiple();
+    entries.get(selectedKey)?.button.setAttribute("aria-pressed", "false");
+    selectedKey = null;
+    selectSet(null);
+    selectConnection(null);
+    if (items.size === 1) {
+      const [item] = items;
+      if (item.card) selectCard(keyOf(item));
+      else if (item.keys) selectSet(item.id);
+      else selectConnection(item);
+    } else if (items.size) {
+      multiple = new Set(items);
+      for (const item of items) {
+        if (item.keys) item.element.classList.add("is-selected");
+        else nodeOf(item).setAttribute("aria-pressed", "true");
+      }
+      updateBounds();
+    }
+  }
+
+  function deleteSelection() {
+    const items = selection();
+    if (!items.size || gesture) return false;
+    showSelection();
+    for (const item of items) {
+      if (item.card) removeCard(keyOf(item), true);
+      else if (item.keys) dissolveSet(item);
+      else deleteConnection(item);
+    }
+    clearPreview();
+    updateToolbar();
+    saveLayout();
+    return true;
+  }
+
+  function center(item) {
+    if (!item.from) return { x: item.x + entryWidth(item) / 2, y: item.y + entryHeight(item) / 2 };
+    const rect = item.element.getBoundingClientRect();
+    return point(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  }
+
+  function point(clientX, clientY) {
+    const rect = board.getBoundingClientRect();
+    const scale = rect.width / boardWidth;
+    return { x: clamp((clientX - rect.left) / scale, 0, boardWidth),
+      y: clamp((clientY - rect.top) / scale, 0, boardHeight) };
+  }
+
+  function drawSet(box, members) {
+    if (!canvas && !members.length) return;
+    const keys = members.map(keyOf);
+    for (const set of sets.values()) set.keys = set.keys.filter(key => !keys.includes(key));
+    const set = { ...box, keys, id: crypto.randomUUID(), title: "SET " + (sets.size + 1), color: shared.options.s };
+    if (!canvas) {
+      set.x = Math.max(0, Math.min(...members.map(item => item.x)) - 12);
+      set.y = Math.max(0, Math.min(...members.map(item => item.y)) - 40);
+      set.width = Math.max(...members.map(item => item.x + entryWidth(item))) + 12 - set.x;
+      set.height = Math.max(...members.map(item => item.y + entryHeight(item))) + 12 - set.y;
+    }
+    set.width = clamp(set.width, 180, boardWidth);
+    set.height = clamp(set.height, 100, boardHeight);
+    set.x = Math.min(set.x, boardWidth - set.width);
+    set.y = Math.min(set.y, boardHeight - set.height);
+    sets.set(set.id, set);
+    mountSet(set);
+    showSelection(new Set([set]));
+    updateToolbar();
+    saveLayout();
+  }
+
+  // A selected SET and its selected members must share one displacement.
+  function moveGroup(items) {
+    const objects = new Set();
+    const members = new Set();
+    for (const item of items) {
+      if (item.from) continue;
+      objects.add(item);
+      for (const key of item.keys || []) {
+        members.add(entries.get(key));
+        objects.add(entries.get(key));
+      }
+    }
+    const starts = [...objects].map(item => ({ item, x: item.x, y: item.y }));
+    const minX = Math.max(...starts.map(p => -p.x)), minY = Math.max(...starts.map(p => -p.y));
+    const maxX = Math.min(...starts.map(p => boardWidth - p.x - entryWidth(p.item)));
+    const maxY = Math.min(...starts.map(p => boardHeight - p.y - entryHeight(p.item)));
+    return {
+      move(dx, dy) {
+        dx = clamp(dx, minX, maxX);
+        dy = clamp(dy, minY, maxY);
+        for (const { item, x, y } of starts) {
+          if (item.card) setPosition(item, x + dx, y + dy);
+          else { item.x = x + dx; item.y = y + dy; paintSet(item); }
+        }
+      },
+      commit() {
+        for (const item of objects) if (item.card && !members.has(item)) updateSetMembership(keyOf(item));
+        saveLayout();
+      },
+    };
+  }
+
+  function clearTargets() {
+    for (const node of board.querySelectorAll(".tool-target")) node.classList.remove("tool-target");
+  }
+
+  function clearPreview() {
+    clearTargets();
+    preview.remove();
+    if (wireStart) nodeOf(wireStart).classList.remove("is-connection-start");
+    wireStart = null;
+  }
+
+  function resetTool() {
+    if (shared.viewing) {
+      if (cardResizeDrag) finishCardResize({ type: "pointercancel", pointerId: cardResizeDrag.pointerId });
+      if (setDrag) finishSetDrag({ type: "pointercancel", pointerId: setDrag.pointerId });
+    }
+    if (drag && (drag.pan || shared.viewing)) finishDrag({ type: "pointercancel", pointerId: drag.pointerId });
+    if (gesture) {
+      gesture.group?.move(0, 0);
+      if (viewport.hasPointerCapture(gesture.id)) viewport.releasePointerCapture(gesture.id);
+      gesture = null;
+    }
+    clearPreview();
+    setWheelZoomActive(false);
+    setConnectionMode(false);
+    showSelection();
+    boardInstructions.textContent = !shared.desktop.matches || shared.viewing ? mobileHelp :
+      shared.tool === "w" ? "카드끼리 또는 SET끼리 클릭하거나 드래그해 연결하세요." :
+      shared.tool === "s" ? (canvas ? "드래그해 SET을 그리세요." : "카드를 드래그 영역에 포함해 SET을 만드세요.") :
+      "드래그로 영역 선택 / Shift + 클릭으로 추가 선택 / Space + 드래그로 이동 / Esc로 해제";
+  }
+
+  function validTarget(item) {
+    return item && !item.from && item !== wireStart && !!wireStart.card === !!item.card;
+  }
+
+  function drawWire(event) {
+    clearTargets();
+    const target = hit(document.elementFromPoint(event.clientX, event.clientY));
+    const start = center(wireStart);
+    const end = point(event.clientX, event.clientY);
+    if (validTarget(target)) nodeOf(target).classList.add("tool-target");
+    const dx = end.x - start.x, dy = end.y - start.y;
+    preview.className = "tool-preview wire";
+    preview.style.cssText = "left:" + start.x + "px;top:" + start.y + "px;width:" + Math.hypot(dx, dy) + "px;transform:rotate(" + Math.atan2(dy, dx) + "rad)";
+    board.append(preview);
+  }
+
+  on(viewport, "pointerdown", event => {
+    if (!shared.desktop.matches || shared.viewing || !event.isPrimary || event.button !== 0 || gesture || drag) return;
+    if (!shared.space && shared.tool === "v" && event.target.closest(".card-detail-button, .card-resize, .set-settings, .set-resize, .board-notation")) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    viewport.focus({ preventScroll: true });
+    setWheelZoomActive(true);
+    viewport.setPointerCapture(event.pointerId);
+    if (shared.space) {
+      drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, pan: true, originalX: camera.x, originalY: camera.y };
+      return;
+    }
+    const item = hit(event.target);
+    gesture = { id: event.pointerId, start: point(event.clientX, event.clientY), x: event.clientX, y: event.clientY,
+      item, shift: event.shiftKey, previous: selection(), hadStart: !!wireStart };
+    if (shared.tool === "w") {
+      showSelection();
+      if (!item || item.from) clearPreview();
+      else if (!wireStart) {
+        wireStart = item;
+        nodeOf(item).classList.add("is-connection-start");
+        drawWire(event);
+      }
+    }
+  }, true);
+
+  on(viewport, "pointermove", event => {
+    if (wireStart && !drag) drawWire(event);
+    const g = gesture;
+    if (g?.id !== event.pointerId) return;
+    const dx = event.clientX - g.x, dy = event.clientY - g.y;
+    if (!g.moved && Math.hypot(dx, dy) < 4) return;
+    g.moved = true;
+    if (shared.tool === "w") return;
+    if (shared.tool === "v" && g.item) {
+      if (g.item.from && !g.previous.has(g.item)) return;
+      if (!g.group) {
+        if (!g.previous.has(g.item)) showSelection(new Set([...(g.shift ? g.previous : []), g.item]));
+        g.group = moveGroup(selection());
+      }
+      const { scale } = viewSize();
+      g.group.move(dx / scale, dy / scale);
+      updateBounds();
+      return;
+    }
+    const end = point(event.clientX, event.clientY);
+    const x = Math.min(g.start.x, end.x), y = Math.min(g.start.y, end.y);
+    const width = Math.abs(g.start.x - end.x), height = Math.abs(g.start.y - end.y);
+    g.box = { x, y, width, height };
+    preview.className = "tool-preview";
+    preview.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + width + "px;height:" + height + "px";
+    board.append(preview);
+    clearTargets();
+    const objects = shared.tool === "s" ? [...entries.values()] : [...entries.values(), ...sets.values(), ...connections.values()];
+    g.members = objects.filter(item => {
+      if (item.element?.hidden) return false;
+      const p = center(item);
+      return p.x >= x && p.x <= x + width && p.y >= y && p.y <= y + height;
+    });
+    for (const item of g.members) nodeOf(item).classList.add("tool-target");
+  });
+
+  on(viewport, "pointerup", event => {
+    const g = gesture;
+    if (g?.id !== event.pointerId) return;
+    gesture = null;
+    if (shared.tool === "w") {
+      if (!wireStart || (!g.hadStart && !g.moved)) return;
+      const target = hit(document.elementFromPoint(event.clientX, event.clientY));
+      if (validTarget(target)) {
+        addConnection(keyOf(wireStart), keyOf(target), shared.options.w);
+        saveLayout();
+      }
+      clearPreview();
+      return;
+    }
+    clearPreview();
+    if (g.group) return g.group.commit();
+    if (shared.tool === "s") {
+      if (g.box?.width && g.box.height) drawSet(g.box, g.members);
+      return;
+    }
+    const items = g.shift ? g.previous : new Set();
+    for (const item of g.members || (g.item ? [g.item] : [])) {
+      if (items.has(item)) items.delete(item);
+      else items.add(item);
+    }
+    showSelection(items);
+  });
+  on(viewport, "dblclick", event => {
+    if (event.target !== viewport || !shared.desktop.matches || shared.viewing || shared.tool !== "v") return;
+    const item = hit(document.elementFromPoint(event.clientX, event.clientY));
+    if (item?.card) openDetails(keyOf(item));
+  });
+  on(viewport, "lostpointercapture", event => { if (gesture?.id === event.pointerId) resetTool(); });
+  on(window, "blur", () => { if (gesture || wireStart) resetTool(); });
+
   function beginDrag(event) {
     if (event.currentTarget === list && !isActive()) return;
     if (event.target.closest(".board-set, .board-notation, .card-resize, .card-detail-button") || setDrag || cardResizeDrag) return;
     if (drag || !event.isPrimary || event.button !== 0) return;
     const button = event.target.closest(".case-card");
+    if (shared.viewing && button && !canvas) return;
     if (!button && (event.currentTarget !== viewport || event.target.closest(".placed-card, .connection-line"))) return;
     if (connecting && button?.classList.contains("board-card")) return;
     suppressClick = null;
     const start = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
-    if (!button) {
+    if (!button || shared.viewing) {
       drag = { ...start, pan: true, originalX: camera.x, originalY: camera.y };
-      viewport.setPointerCapture(event.pointerId);
+      if (!button) viewport.setPointerCapture(event.pointerId);
       return;
     }
     const rect = button.getBoundingClientRect();
@@ -709,7 +1049,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   }
 
   function overBoard(event) {
-    if (document.elementFromPoint(event.clientX, event.clientY)?.closest("#card-library")) return false;
+    if (document.elementFromPoint(event.clientX, event.clientY)?.closest("#card-library, .slide-presets")) return false;
     return [board.getBoundingClientRect(), viewport.getBoundingClientRect()].every(({ left, top, right, bottom }) =>
       event.clientX >= left && event.clientX <= right && event.clientY >= top && event.clientY <= bottom,
     );
@@ -721,6 +1061,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
       if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
       drag.moved = true;
       if (drag.pan) {
+        if (canvas) viewport.setPointerCapture(event.pointerId);
         viewport.classList.add("is-panning");
       } else if (drag.entry) {
         selectCard(drag.key);
@@ -755,6 +1096,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
         camera.y = originalY;
         renderCamera();
       } else if (moved) {
+        if (canvas) pageData.autoFit = false;
         saveLayout();
       }
       viewport.classList.remove("is-panning");
@@ -804,7 +1146,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   });
   on(window, "blur", () => setWheelZoomActive(false));
   on(viewport, "wheel", event => {
-    if (!wheelZoomActive || event.target.closest(".board-notation") || drag || setDrag || cardResizeDrag || setDialog.open || details.open) return;
+    if (gesture || !wheelZoomActive || event.target.closest(".board-notation") || drag || setDrag || cardResizeDrag || setDialog.open || details.open) return;
     if (!event.deltaY) return;
     event.preventDefault();
     const bounds = viewport.getBoundingClientRect();
@@ -814,7 +1156,8 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     const worldX = camera.x + offsetX / scale;
     const worldY = camera.y + offsetY / scale;
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? bounds.height : 1);
-    const nextZoom = clamp(Math.round(zoom * Math.exp(-delta * 0.0015)), minZoom, maxZoom);
+    const precision = canvas ? 10 : 1;
+    const nextZoom = clamp(Math.round(zoom * Math.exp(-delta * 0.0015) * precision) / precision, minZoom, maxZoom);
     const nextScale = scale * nextZoom / zoom;
     camera.x = worldX - offsetX / nextScale;
     camera.y = worldY - offsetY / nextScale;
@@ -840,6 +1183,10 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
       const button = event.target.closest(".case-card");
       if (!button || (event.detail && suppressClick === button)) return;
       const key = button.dataset.key;
+      if (shared.viewing) {
+        openDetails(key);
+        return;
+      }
       if (region === board && connecting) {
         connectTo(key, event.detail === 0);
         return;
@@ -864,9 +1211,9 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   on(window, "blur", () => {
     if (drag) finishDrag({ pointerId: drag.pointerId, type: "pointercancel" });
   });
-  on(zoomOut, "click", () => setZoom(zoom - 25));
-  on(zoomIn, "click", () => setZoom(zoom + 25));
-  on(zoomFit, "click", fitBoard);
+  on(zoomOut, "click", () => setZoom(canvas ? Math.round(zoom * 8) / 10 : zoom - 25));
+  on(zoomIn, "click", () => setZoom(canvas ? Math.round(zoom * 12.5) / 10 : zoom + 25));
+  on(zoomFit, "click", () => fitBoard());
   on(removeButton, "click", () => removeCard(selectedKey));
   on(connectButton, "click", () => {
     if (drag) return;
@@ -896,7 +1243,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   });
 
   on(board, "dblclick", (event) => {
-    if (!connecting) openDetails(event.target.closest(".board-card")?.dataset.key);
+    if (!connecting && shared.tool === "v") openDetails(event.target.closest(".board-card")?.dataset.key);
   });
   on(board, "focusin", (event) => {
     if (!event.target.matches(":focus-visible")) return;
@@ -906,8 +1253,8 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     } else {
       const connection = connections.get(event.target.dataset.connection);
       if (connection) {
-        const start = entries.get(connection.from);
-        const end = entries.get(connection.to);
+        const start = endpoint(connection.from);
+        const end = endpoint(connection.to);
         revealCard({ x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 });
       }
     }
@@ -924,6 +1271,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     saveLayout();
   });
   on(board, "keydown", (event) => {
+    if (shared.viewing) return;
     const connection = connections.get(event.target.dataset.connection);
     const key = event.target.dataset.key;
     if (connection && (event.key === "Delete" || event.key === "Backspace")) {
@@ -999,8 +1347,16 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   }
 
   function applyNotation(show) {
-    cardWidth = show ? 280 : 150;
-    cardHeight = show ? 280 : 120;
+    includeSetup.checked = pageData.includeSetup;
+    includeAlg.checked = pageData.includeAlg;
+    includeSetup.disabled = !includeAlg.checked;
+    includeAlg.disabled = !includeSetup.checked;
+    notationOptions.elements.size.value = pageData.fixedSize ? "fixed" : "auto";
+    board.classList.toggle("hide-setup", !includeSetup.checked);
+    board.classList.toggle("hide-alg", !includeAlg.checked);
+    board.classList.toggle("fixed-size", pageData.fixedSize);
+    cardWidth = pageData.fixedSize || show ? 280 : 150;
+    cardHeight = pageData.fixedSize ? 290 : show ? 280 : 120;
     board.style.setProperty("--card-width", `${cardWidth}px`);
     board.classList.toggle("show-notation", Boolean(show));
     board.style.setProperty("--card-height", `${cardHeight}px`);
@@ -1025,12 +1381,26 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   function refreshPersonal() { if (!isActive()) return; loadPersonalFilters(); renderGroupFilter(false); renderList(); }
   on(window, "focus", refreshPersonal);
   on(window, "storage", event => { if (event.key?.startsWith("algNote.personal.")) refreshPersonal(); });
-  on(notationButton, "click", () => {
-    applyNotation(notationButton.getAttribute("aria-pressed") !== "true");
-    for (const entry of entries.values()) setPosition(entry, entry.x, entry.y);
-    for (const connection of connections.values()) positionConnection(connection);
-    for (const set of sets.values()) expandSet(set);
+  function updateNotation(show) {
+    const resize = !pageData.fixedSize || !get("size-fixed").checked;
+    pageData.includeSetup = includeSetup.checked;
+    pageData.includeAlg = includeAlg.checked;
+    pageData.fixedSize = get("size-fixed").checked;
+    applyNotation(show);
+    if (resize) {
+      for (const entry of entries.values()) setPosition(entry, entry.x, entry.y);
+      for (const set of sets.values()) expandSet(set);
+      for (const connection of connections.values()) positionConnection(connection);
+    }
     saveLayout();
+  }
+  on(notationButton, "click", () => updateNotation(!pageData.showNotation));
+  on(notationOptions, "change", () => updateNotation(pageData.showNotation));
+  on(notationOptions, "beforetoggle", event => {
+    if (event.newState !== "open") return;
+    const rect = notationSettings.getBoundingClientRect();
+    notationOptions.style.left = `${clamp(rect.right - 204, 8, innerWidth - 212)}px`;
+    notationOptions.style.top = `${rect.bottom + 180 < innerHeight ? rect.bottom + 6 : Math.max(8, rect.top - 174)}px`;
   });
 
   function refreshSetIndicators() {
@@ -1062,6 +1432,12 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     Object.assign(set.element.style, { left: `${set.x}px`, top: `${set.y}px`, width: `${set.width}px`, height: `${set.height}px` });
     set.element.style.setProperty("--set-color", set.color);
     set.element.querySelector(".set-handle").textContent = set.title;
+    for (const link of connections.values()) {
+      if (endpoint(link.from) === set || endpoint(link.to) === set) {
+        positionConnection(link);
+        labelConnection(link);
+      }
+    }
   }
 
   function expandSet(set) {
@@ -1099,7 +1475,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     settings.setAttribute("aria-label", "SET 편집");
     settings.setAttribute("aria-haspopup", "dialog");
     settings.title = "SET 편집";
-    on(settings, "click", event => { event.stopPropagation(); selectSet(set.id); openSetEditor(set.id); });
+    on(settings, "click", event => { event.stopPropagation(); showSelection(new Set([set])); openSetEditor(set.id); });
     element.append(handle, settings, resize);
     set.element = element;
     board.insertBefore(element, connectionLayer);
@@ -1110,7 +1486,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
       const target = event.target.closest("button");
       if (!target || target === settings) return;
       event.preventDefault();
-      selectSet(set.id);
+      showSelection(new Set([set]));
       setDrag = { pointerId: event.pointerId, set, resize: target === resize, clientX: event.clientX, clientY: event.clientY,
         x: set.x, y: set.y, width: set.width, height: set.height };
       target.setPointerCapture(event.pointerId);
@@ -1160,9 +1536,9 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     if (resize) resizeSet(set, width + dx, height + dy);
     else moveSet(set, x + dx - set.x, y + dy - set.y);
   });
-  for (const type of ["pointerup", "pointercancel"]) on(document, type, event => {
+  function finishSetDrag(event) {
     if (setDrag?.pointerId !== event.pointerId) return;
-    if (type === "pointercancel") {
+    if (event.type === "pointercancel") {
       const { set, x, y, width, height } = setDrag;
       moveSet(set, x - set.x, y - set.y);
       set.width = width;
@@ -1171,7 +1547,8 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     }
     setDrag = null;
     saveLayout();
-  });
+  }
+  for (const type of ["pointerup", "pointercancel"]) on(document, type, finishSetDrag);
 
   function syncPalette() {
     for (const button of setPalette.children) button.setAttribute("aria-pressed", String(button.dataset.color === setColor.value.toLowerCase()));
@@ -1196,7 +1573,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     get('set-form').querySelector('button[type="submit"]').textContent = set ? "저장" : "만들기";
     get("dissolve-set").hidden = !set;
     get("set-name").value = set?.title || `SET ${sets.size + 1}`;
-    get("set-color").value = set?.color || "#dcd0f5";
+    get("set-color").value = set?.color || paletteColors[0][1];
     syncPalette();
     setDialog.showModal();
   }
@@ -1206,8 +1583,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   on(get("dissolve-set"), "click", () => {
     const set = sets.get(editingSet);
     if (!set) return;
-    set.element.remove();
-    sets.delete(set.id);
+    dissolveSet(set);
     setDialog.close();
     selectSet();
     saveLayout();
@@ -1222,7 +1598,7 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     set.color = get("set-color").value;
     if (!sets.has(set.id)) { sets.set(set.id, set); mountSet(set); }
     paintSet(set);
-    selectSet(set.id);
+    showSelection(new Set([set]));
     saveLayout();
     setDialog.close();
   });
@@ -1238,7 +1614,9 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
     clone.removeAttribute("id");
     clone.classList.add("print-board");
     clone.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
-    clone.querySelectorAll(".set-settings, .set-resize, .card-detail-button, .card-resize").forEach(el => el.remove());
+    clone.querySelectorAll('[aria-pressed="true"]').forEach(el => el.setAttribute("aria-pressed", "false"));
+    clone.querySelectorAll(".is-selected, .is-connection-start, .tool-target").forEach(el => el.classList.remove("is-selected", "is-connection-start", "tool-target"));
+    clone.querySelectorAll(".selection-bounds, .tool-preview, .set-settings, .set-resize, .card-detail-button, .card-resize").forEach(el => el.remove());
     stage.append(clone);
     surface.append(title, stage);
     // Measure the printable clone: the editor is hidden during beforeprint.
@@ -1267,6 +1645,12 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
 
   const controller = {
     root,
+    resetTool, deleteSelection,
+    updateMode() {
+      resetTool();
+      connectionLayer.inert = shared.viewing;
+      for (const set of sets.values()) set.element.inert = shared.viewing;
+    },
     refreshCards(changed) {
       for (const [key, entry] of entries) {
         if (!changed.has(key)) continue;
@@ -1304,7 +1688,10 @@ window.AlgNoteSlidePage = (root, pageData, shared, getTitle) => {
   updateTitle();
   captureSlide();
   recordHistory();
-  const observer = new ResizeObserver(renderCamera);
+  const observer = new ResizeObserver(() => {
+    if (canvas && pageData.autoFit && (entries.size || sets.size)) fitBoard(false);
+    else renderCamera();
+  });
   observer.observe(viewport);
   return controller;
 };

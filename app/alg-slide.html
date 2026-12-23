@@ -17,18 +17,36 @@
 </head>
 <body>
   <header class="site-header">
+    <div class="slide-heading">
+      <h1>알고리즘 슬라이드</h1>
+      <div class="slide-mode" role="group" aria-label="슬라이드 모드">
+        <button type="button" data-mode="view" aria-pressed="false">뷰어모드</button>
+        <button type="button" data-mode="edit" aria-pressed="true">편집모드</button>
+      </div>
+    </div>
+    <div class="slide-navigation">
+      <div class="slide-controls">
+        <select id="slide-layout" aria-label="페이지 형태" title="형태별 배치를 따로 저장합니다">
+          <option value="pages">페이지형</option>
+          <option value="canvas">캔버스형</option>
+        </select>
+        <button id="rename-slide" type="button" aria-haspopup="dialog">편집</button>
+        <button id="open-slide-drill" type="button" aria-haspopup="dialog">드릴</button>
+        <button class="desktop-only" id="show-presets" hidden>프리셋</button>
+        <button class="desktop-only" id="show-library" hidden>카드 목록</button>
+      </div>
+    </div>
     <a href="./index.html" class="back-link"><span aria-hidden="true">←</span> ALG note</a>
     <button id="save-pdf" type="button" title="현재 프리셋의 모든 페이지를 PDF로 저장">PDF 저장</button>
   </header>
   <main>
-    <h1>알고리즘 슬라이드</h1>
-    <div class="slide-navigation">
-      <strong id="current-slide-name"></strong>
-      <button id="rename-slide" type="button" aria-haspopup="dialog">편집</button>
-      <button id="open-slide-drill" type="button" aria-haspopup="dialog">드릴</button>
+    <div class="slide-tools desktop-only" role="group" aria-label="마우스 도구">
+      <button data-tool="v" title="선택 (V)" aria-label="선택" aria-keyshortcuts="V"><svg viewBox="0 0 24 24"><path d="M4 3l16 10-7 1 4 7-3 1-4-7-5 5Z"/></svg>V</button>
+      <button data-tool="s" title="SET 만들기 (S)" aria-label="SET 만들기" aria-keyshortcuts="S"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="4 3"/></svg>S</button>
+      <button data-tool="w" title="연결 (W)" aria-label="연결" aria-keyshortcuts="W"><svg viewBox="0 0 24 24"><path d="M1 12h22"/></svg>W</button>
     </div>
     <details class="slide-presets" open>
-      <summary>프리셋</summary>
+      <summary><span>프리셋</span> <span id="current-slide-name"></span><button class="desktop-only" id="toggle-presets" type="button">−</button><button class="desktop-only" id="close-presets" aria-label="프리셋 닫기">×</button></summary>
       <button id="add-slide" type="button">+ 프리셋 추가</button>
       <div id="slide-tabs" class="slide-tabs" role="tablist" aria-label="슬라이드 프리셋" aria-orientation="vertical"></div>
     </details>
@@ -54,7 +72,22 @@
               <button id="zoom-in" type="button" aria-label="확대">+</button>
               <button id="zoom-fit" type="button">맞춤</button>
             </div>
-            <button id="show-notation" type="button" aria-pressed="false">setup + alg</button>
+            <div class="notation-controls">
+              <button id="show-notation" type="button" aria-pressed="false">표시정보</button>
+              <button id="notation-settings" type="button" aria-label="표시정보 설정" title="표시정보 설정">⚙</button>
+              <form id="notation-options" class="notation-options" popover="auto">
+                <fieldset>
+                  <legend>표시 정보</legend>
+                  <label><input id="include-setup" type="checkbox" checked> Setup</label>
+                  <label><input id="include-alg" type="checkbox" checked> ALG</label>
+                </fieldset>
+                <fieldset>
+                  <legend>카드 크기</legend>
+                  <label><input id="size-fixed" type="radio" name="size" value="fixed" checked> 고정</label>
+                  <label><input id="size-auto" type="radio" name="size" value="auto"> 자동</label>
+                </fieldset>
+              </form>
+            </div>
             <button id="create-set" type="button">SET 만들기</button>
             <button id="connect-cards" type="button" aria-pressed="false" disabled>연결</button>
             <div class="card-actions" role="group" aria-label="선택 카드" hidden>
@@ -66,6 +99,7 @@
               <option value="solid">기본선</option>
               <option value="arrow">화살표</option>
               <option value="dashed">점선</option>
+              <option value="dashed-arrow">점선 화살표</option>
             </select>
             <button id="reverse-connection" type="button" hidden>방향 바꾸기</button>
             <button id="remove-connection" type="button">선 삭제</button>
@@ -90,6 +124,7 @@
         <header class="library-window-header">
           <h2 id="library-title" tabindex="0" title="드래그 또는 방향키로 이동">카드 목록</h2>
           <button id="toggle-card-library" type="button" aria-expanded="true" aria-label="카드 목록 최소화" title="카드 목록 최소화">−</button>
+          <button class="desktop-only" id="close-library" aria-label="카드 목록 닫기">×</button>
         </header>
         <p id="active-page-label" class="active-page-label" aria-live="polite">1 페이지에 추가</p>
         <div id="card-types" class="card-types" role="group" aria-label="카드 종류">
@@ -125,7 +160,7 @@
       <h2 id="set-dialog-title">SET 편집</h2>
       <label for="set-name">이름</label><input id="set-name" maxlength="40" required>
       <label>기본 색상</label><div id="set-palette" role="group" aria-label="SET 기본 색상"></div>
-      <label for="set-color">사용자 색상</label><input id="set-color" type="color" value="#dcd0f5">
+      <label for="set-color">사용자 색상</label><input id="set-color" type="color" value="#c8ced8">
       <div class="slide-name-actions"><button id="dissolve-set" type="button">SET 해제</button><button id="cancel-set" type="button">취소</button><button type="submit">저장</button></div>
     </form>
   </dialog>

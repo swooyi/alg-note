@@ -128,9 +128,17 @@
 
   const actions = document.createElement("div");
   actions.className = "bridge-image-actions";
+  const setupLabel = document.createElement("label");
+  setupLabel.className = "bridge-setup";
+  const includeSetup = document.createElement("input");
+  includeSetup.type = "checkbox";
+  includeSetup.autocomplete = "off";
+  setupLabel.append(includeSetup, "Setup 같이 반영");
+  actions.append(setupLabel);
   const views = context.puzzle === "FTO" ? ["cif", "eif"] : context.puzzle === "3x3" ? ["3d", "ll"] : ["current"];
   for (const view of views) {
     const apply = button(`${view === "current" ? "현재 보기" : view.toUpperCase()} 이미지 반영`, () => savePreview(view));
+    apply.className = "bridge-apply";
     if (view === "cif") apply.dataset.applyCif = "";
     actions.append(apply);
   }
@@ -143,8 +151,11 @@
   file.addEventListener("change", () => uploadImage(file.files?.[0]));
   upload.append(file);
   actions.append(upload);
-  actions.append(button("기존 이미지로 복원", restoreImage));
-  actions.append(button("기본 이미지로 반영", () => window.AlgNoteImageDefaultsUI.apply({ dataset: context.dataset, caseId: context.caseId })));
+  const restore = button("기존 이미지로 복원", restoreImage);
+  restore.className = "bridge-restore";
+  const defaults = button("기본 이미지로 반영", () => window.AlgNoteImageDefaultsUI.apply({ dataset: context.dataset, caseId: context.caseId }));
+  defaults.className = "bridge-defaults";
+  actions.append(restore, defaults);
   panel.append(title, openList, actions);
   document.querySelector("main > header").append(panel);
 
@@ -187,7 +198,7 @@
     try {
       const svg = new XMLSerializer().serializeToString(copy);
       const settings = window.AlgNoteImageEngine.capture();
-      await storeImage(svg, { view, settings });
+      await storeImage(svg, { view, settings }, includeSetup.checked ? notation.value.trim() : undefined);
     } catch (error) {
       window.showGeneratorFeedback(`이미지 저장 실패: ${error.message}`);
     }
@@ -214,13 +225,38 @@
     return String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[character]);
   }
 
-  async function storeImage(svg, imageState) {
+  function saveSetup(scramble) {
+    const { loadJson, saveJson } = window.AlgNoteStorage;
+    const key = context.dataset === "FTO:tcp" ? "FTO:1l3t" : context.dataset;
+    const saved = loadJson(`personal.${key}`, {});
+    saved.edits ??= {};
+    const edit = saved.edits[context.caseId] ?? { algorithms: entry.dataset.cases[caseIndex].algorithms };
+    saved.edits[context.caseId] = { ...edit, scramble };
+    saveJson(`personal.${key}`, saved);
+    context.scramble = rows[0].value = scramble;
+    drafts.delete(rows[0]);
+    if (listWindow && !listWindow.closed) {
+      listWindow.document.querySelector('[data-label="Setup"] code').textContent = scramble || "(없음)";
+    }
+  }
+
+  async function storeImage(svg, imageState, scramble) {
     try {
       await window.AlgNoteImageStore.save(context.dataset, context.caseId, svg, imageState);
       context.imageState = imageState;
-      saveContext();
-      window.showGeneratorFeedback("이 케이스의 이미지에 반영했습니다. ALG note 화면에도 적용됩니다.");
       notify(svg, imageState);
+      if (scramble !== undefined) {
+        try {
+          saveSetup(scramble);
+        } catch (error) {
+          window.showGeneratorFeedback(`이미지는 저장했지만 Setup 저장에 실패했습니다. ${error.message}`);
+          return;
+        }
+      }
+      saveContext();
+      window.showGeneratorFeedback(scramble === undefined
+        ? "이 케이스의 이미지에 반영했습니다. ALG note 화면에도 적용됩니다."
+        : "이미지와 카드의 Setup을 함께 반영했습니다.");
     } catch (error) {
       window.showGeneratorFeedback(`이미지 저장 실패: ${error.message}`);
     }

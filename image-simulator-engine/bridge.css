@@ -90,10 +90,14 @@
 }
 .bridge-toolbar h2 { margin: 0 4px; font-size: 13px; overflow-wrap: anywhere; }
 .bridge-image-actions { margin-left: auto; }
-.bridge-toolbar .bridge-image-actions :is(button, .bridge-file) { background: #fff3bf; border-color: #d7b44a; color: #624b0c; }
-.bridge-toolbar .bridge-image-actions :is(button, .bridge-file):hover { background: #ffe79a; }
-.bridge-toolbar .bridge-image-actions :is(button, .bridge-file):active { background: #ffdc73; border-color: #b38a22; }
-.bridge-toolbar .bridge-file { position: relative; }
+.bridge-toolbar .bridge-setup { display: flex; flex-direction: row; align-items: center; min-height: 34px; padding-inline: 6px; cursor: pointer; color: #234774; }
+.bridge-toolbar .bridge-setup input { margin: 0; width: 16px; height: 16px; accent-color: #234774; }
+.bridge-toolbar .bridge-apply { background: #254e80; border-color: #254e80; color: white; }
+.bridge-toolbar .bridge-apply:hover:not(:disabled) { background: #18365d; }
+.bridge-toolbar .bridge-restore { background: white; border-color: #b9c1c8; color: #454f59; }
+.bridge-toolbar .bridge-defaults { background: #fff3bf; border-color: #d7b44a; color: #624b0c; }
+.bridge-toolbar .bridge-defaults:hover:not(:disabled) { background: #ffe79a; }
+.bridge-toolbar .bridge-file { position: relative; border-style: dashed; }
 .bridge-toolbar .bridge-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .bridge-toolbar .bridge-file:focus-within { outline: 2px solid var(--ui-green); }
 .bridge-toolbar .bridge-status { margin: 0; color: var(--ui-muted); font-size: 12px; }
@@ -119,7 +123,10 @@
 }
 .bridge-alg-row code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
 .bridge-alg-row small { grid-column: 2; color: var(--ui-muted); }
-@media (max-width: 600px) { .bridge-image-actions { margin-left: 0; } }
+@media (max-width: 600px) {
+  .bridge-image-actions { margin-left: 0; display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; }
+  .bridge-setup, .bridge-defaults, .bridge-apply:first-of-type:has(+ .bridge-file) { grid-column: 1 / -1; }
+}
 .bridge-list-window .bridge-picker {
   width: calc(100% - 24px);
   max-height: calc(100vh - 24px);

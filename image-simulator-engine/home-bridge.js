@@ -10,7 +10,7 @@
   async function openCase(entry, item) {
     const { dataset } = entry;
     const key = datasetKey(dataset);
-    const saved = loadJson(`personal.${key}`, {});
+    const saved = loadJson(`personal.${key === "FTO:tcp" ? "FTO:1l3t" : key}`, {});
     const edit = saved.edits?.[item.id];
     let imageState = item.imageState;
     try {
