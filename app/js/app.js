@@ -142,12 +142,12 @@ const UI_LABELS = {
     weightRule: "모든 케이스를 2회씩 균일 출제한 뒤, 케이스별 최근 최대 5회 평균을 전체 평균과 비교합니다.",
     weightWarmup: "모든 케이스가 2회씩 나올 때까지 균일 출제합니다.",
     weightForced: "강제 출제",
-    weightForceRule: "최저 횟수와 다음으로 낮은 횟수가 4회 이상 차이 나면, 최저 횟수인 케이스를 무작위 순서로 한 번씩 출제합니다.",
+    weightForceRule: "출제 대상이 N개일 때 2N회 연속 나오지 않으면 강제 출제합니다. 여러 개면 가장 오래 나오지 않은 케이스가 먼저입니다.",
     weightRecent: "최근 평균",
     weightBaseline: "기준 평균",
     weightRatio: "평균 대비",
-    weightNext: "선정 당시 다음 최저",
-    weightGap: "선정 당시 차이",
+    weightMissed: "연속 미등장",
+    weightLimit: "강제 출제 기준 (2N)",
     weightPending: "남은 강제 출제 대상",
     focusMode: "몰입 모드",
     focusMinutes: "연습 시간(분)",
@@ -363,12 +363,12 @@ const UI_LABELS = {
     weightRule: "Practice each case twice, then compare its last five solves or fewer with the average across cases.",
     weightWarmup: "Equal practice until every case has two solves.",
     weightForced: "Required",
-    weightForceRule: "If the lowest count trails the next distinct count by 4 or more, practice each tied case once in random order.",
+    weightForceRule: "With N active cases, any case absent for 2N consecutive solves is due. The longest absent case comes first.",
     weightRecent: "Recent average",
     weightBaseline: "Overall average",
     weightRatio: "Relative time",
-    weightNext: "Next count at selection",
-    weightGap: "Gap at selection",
+    weightMissed: "Solves since last seen",
+    weightLimit: "Required after (2N)",
     weightPending: "Required cases left",
     focusMode: "Focus mode",
     focusMinutes: "Practice time (minutes)",
@@ -584,12 +584,12 @@ const UI_LABELS = {
     weightRule: "全ケースを2回ずつ均等に出題した後、直近最大5回の平均を基準平均と比較します。",
     weightWarmup: "全ケースが2回に達するまで均等に出題します。",
     weightForced: "強制出題",
-    weightForceRule: "最少回数と次に少ない回数の差が4回以上なら、最少の全ケースをランダムに1回ずつ出題します。",
+    weightForceRule: "出題対象がN件の場合、2N回連続で出ていないケースを、最後の出題が古い順に出題します。",
     weightRecent: "直近の平均",
     weightBaseline: "基準平均",
     weightRatio: "平均比",
-    weightNext: "選定時の次の最少回数",
-    weightGap: "選定時の差",
+    weightMissed: "連続未出題回数",
+    weightLimit: "強制出題の基準 (2N)",
     weightPending: "残りの強制出題対象",
     focusMode: "集中モード",
     focusMinutes: "練習時間（分）",
@@ -964,7 +964,6 @@ const state = {
     viewpoints: ["none"],
     orderMode: "random",
     weighted: false,
-    forcedGroup: null,
     historyWidth: loadJson("drillHistoryWidth", DEFAULT_DRILL_HISTORY_WIDTH),
     historySide: loadJson("drillHistorySide", "right") === "left" ? "left" : "right",
     source: [],
@@ -2050,7 +2049,6 @@ function saveDrillState() {
     displayMs: state.drill.displayMs,
     currentSetup: state.drill.currentSetup,
     results: state.drill.results,
-    forcedGroup: state.drill.forcedGroup,
     historyExpanded: state.drill.historyExpanded,
     filters: state.drill.filters,
     recordTab: state.drill.recordTab,
@@ -2060,7 +2058,6 @@ function saveDrillState() {
 
 
 function restoreDrillState() {
-  state.drill.forcedGroup = null;
   state.drill.source = [];
   state.drill.queue = [];
   state.drill.results = [];
@@ -2074,7 +2071,6 @@ function restoreDrillState() {
   if (!source.length) return;
 
   state.drill.source = source;
-  state.drill.forcedGroup = saved.forcedGroup ?? null;
   state.drill.filters = normalizeDrillFilters(saved.filters);
   state.drill.recordTab = saved.recordTab === "stats" ? "stats" : "session";
   state.drill.queue = queue;
@@ -2140,27 +2136,16 @@ function saveDrillOrderMode(mode) {
 }
 
 
-function drillWeights(items, stats) {
-  const counts = items.map(({ id }) => stats.get(id).timedCount);
-  const minimum = Math.min(...counts);
-  if (minimum < 2 || !items.length) {
-    state.drill.forcedGroup = null;
-    return null;
-  }
+function drillMissLimit(items) {
+  return 2 * items.length;
+}
 
-  // Keep tied cases together even after the first solve changes the next-lowest count.
-  let group = state.drill.forcedGroup;
-  const pending = new Set(group?.ids);
-  let forced = items.filter(({ id }) => pending.has(id) && stats.get(id).timedCount <= group.minimum);
-  if (!forced.length) {
-    const next = Math.min(...counts.filter((count) => count > minimum));
-    group = null;
-    if (Number.isFinite(next) && next - minimum >= 4) {
-      forced = items.filter(({ id }) => stats.get(id).timedCount === minimum);
-      group = { ids: drillCaseIds(forced), minimum, next };
-    }
-    state.drill.forcedGroup = group;
-  }
+
+function drillWeights(items, stats) {
+  if (!items.length || items.some(({ id }) => stats.get(id).timedCount < 2)) return null;
+  const limit = drillMissLimit(items);
+  const forced = items.filter(({ id }) => stats.get(id).missed >= limit)
+    .sort((a, b) => stats.get(b.id).missed - stats.get(a.id).missed);
   const averages = new Map();
   for (const item of items) {
     const times = stats.get(item.id).recent;
@@ -2173,7 +2158,7 @@ function drillWeights(items, stats) {
       : average >= baseline * 1.5 ? 4 : average >= baseline * 1.2 ? 3 : 2;
     return [id, weight];
   }));
-  return { weights, averages, baseline, forced, group };
+  return { weights, averages, baseline, forced, limit };
 }
 
 
@@ -2190,8 +2175,7 @@ function drillQueue(items, previousId) {
       return [randomItem(candidates.filter((item) => count(item) === minimum))];
     }
     const { weights, forced } = plan;
-    const required = forced.filter((item) => item.id !== previousId);
-    if (required.length) return [randomItem(required)];
+    if (forced.length) return [forced[0]];
     let draw = Math.random() * candidates.reduce((sum, item) => sum + weights.get(item.id), 0);
     for (const item of candidates) {
       draw -= weights.get(item.id);
@@ -2661,6 +2645,7 @@ function updateDrillLivePanel() {
   const content = elements.drillLiveContent;
   elements.drillLiveButton.disabled = panel.hidden && elements.drillShowAnswerButton.disabled;
   if (panel.hidden) return;
+  placeMobileDrillLivePanel();
   const item = currentDrillItem();
   if (!item || state.drill.completed) {
     content.textContent = state.drill.queue.length ? t("drillComplete") : t("noPracticeTargets");
@@ -2669,6 +2654,14 @@ function updateDrillLivePanel() {
   const changed = content.firstElementChild?.dataset.caseId !== item.id;
   content.replaceChildren(window.AlgNoteRender.makeLiveDrillCard(elements.caseCardTemplate, item, state));
   if (changed) content.scrollTop = 0;
+}
+
+
+function placeMobileDrillLivePanel() {
+  const panel = elements.drillLivePanel;
+  if (panel.hidden || !isDrillCompactLayout() || panel.style.width) return;
+  if (panel.parentElement !== elements.drillOverlay) elements.drillOverlay.append(panel);
+  positionDrillLivePanel(window.innerWidth - panel.offsetWidth - 8, elements.drillBody.getBoundingClientRect().top + 4);
 }
 
 
@@ -2779,10 +2772,7 @@ function startDrill({ clearResults = true, restart = false } = {}) {
   if (!sameSelection) state.drill.filters = normalizeDrillFilters();
   state.drill.active = true;
   state.drill.source = source;
-  if (clearResults) {
-    state.drill.results = [];
-    state.drill.forcedGroup = null;
-  }
+  if (clearResults) state.drill.results = [];
   state.drill.queue = drillQueue(source);
   state.drill.index = 0;
   resetDrillTimer();
@@ -2980,7 +2970,6 @@ function clearDrillResults() {
   if (!window.confirm(t("deleteAllConfirm"))) return;
   for (const result of state.drill.results) removeResultRating(result);
   state.drill.results = [];
-  state.drill.forcedGroup = null;
   refreshDrillFilterTargets();
   renderDrill();
 }
@@ -3002,12 +2991,13 @@ function normalizeDrillFilters(filters) {
 
 function drillCaseStatistics() {
   const stats = new Map(state.drill.source.map((item) => [item.id, { item, count: 0, totalMs: 0, timedCount: 0, good: 0, bad: 0 }]));
-  for (const result of state.drill.results) {
+  for (const [index, result] of state.drill.results.entries()) {
     if (!stats.has(result.caseId)) {
       stats.set(result.caseId, { item: { id: result.caseId, name: result.caseName, groupName: result.groupName }, count: 0, totalMs: 0, timedCount: 0, good: 0, bad: 0 });
     }
     const entry = stats.get(result.caseId);
     entry.count += 1;
+    entry.missed = state.drill.results.length - index - 1;
     if (Number.isFinite(result.elapsedMs) && result.elapsedMs >= 0) {
       entry.totalMs += result.elapsedMs;
       entry.timedCount += 1;
@@ -3106,22 +3096,23 @@ function showWeightTip(button, entry, plan) {
     row("×2", "> 100%, < 120%", 2);
     row("×3", "≥ 120%, < 150%", 3);
     row("×4", "≥ 150%", 4);
-    row(t("weightForced"), `≥ ${formatFocusCount(4)}`, "forced");
+    const limit = drillMissLimit(filteredDrillCases());
+    row(t("weightForced"), limit ? `≥ ${formatFocusCount(limit)}` : "—", "forced");
     note("weightForceRule");
   } else {
     title.textContent = button.getAttribute("aria-label");
     title.dataset.weight = button.dataset.weight;
     if (button.dataset.weight === "forced") {
-      const { next, minimum } = plan.group;
       row(t("attempts"), formatFocusCount(entry.count));
-      row(t("weightNext"), formatFocusCount(next));
-      row(t("weightGap"), formatFocusCount(next - minimum));
+      row(t("weightMissed"), formatFocusCount(entry.missed));
+      row(t("weightLimit"), formatFocusCount(plan.limit));
       row(t("weightPending"), formatCaseCount(plan.forced.length));
     } else if (plan) {
       const average = plan.averages.get(entry.item.id);
       row(t("weightRecent"), formatDrillTime(average));
       row(t("weightBaseline"), formatDrillTime(plan.baseline));
       row(t("weightRatio"), plan.baseline ? `${(average / plan.baseline * 100).toFixed(1)}%` : "—");
+      row(t("weightMissed"), `${entry.missed} / ${plan.limit}`);
     } else {
       row(t("attempts"), formatFocusCount(entry.count));
       note("weightWarmup");
@@ -4490,9 +4481,11 @@ function dragDrillLivePanel(event) {
   const move = (pointer) => {
     if (panel.parentElement !== elements.drillOverlay) {
       elements.drillOverlay.append(panel);
+      handle.setPointerCapture(event.pointerId);
+    }
+    if (!panel.style.width) {
       panel.style.width = `${bounds.width}px`;
       panel.style.height = `${bounds.height}px`;
-      handle.setPointerCapture(event.pointerId);
     }
     if (resizing) {
       const width = bounds.width + pointer.clientX - event.clientX;
@@ -5147,8 +5140,9 @@ window.addEventListener("beforeunload", saveCurrentViewState);
 window.addEventListener("resize", () => {
   if (!state.drill.active) return;
   updateDrillHistoryLayout();
+  placeMobileDrillLivePanel();
   const panel = elements.drillLivePanel;
-  if (panel.parentElement === elements.drillOverlay && !isDrillCompactLayout()) {
+  if (panel.parentElement === elements.drillOverlay) {
     positionDrillLivePanel(panel.offsetLeft, panel.offsetTop);
   }
 });
