@@ -4,7 +4,7 @@
   const pages = { FTO: "image-gen-fto.html", "3x3": "image-gen-3x3.html", SQ1: "image-gen-square1.html" };
   const datasets = Object.entries(window.AlgNoteBundledData || {}).map(([bundleKey, entries]) => ({
     bundleKey, dataset: normalizeDataset(entries),
-  })).filter(({ dataset }) => pages[dataset.puzzle]);
+  })).filter(({ dataset }) => pages[dataset.puzzle] === location.pathname.split("/").pop());
   if (!datasets.length) return;
 
   async function openCase(entry, item) {
@@ -42,9 +42,15 @@
     const dialog = ownerDocument.createElement("dialog");
     dialog.className = "bridge-picker";
     dialog.setAttribute("aria-label", "ALG note 케이스 이미지 선택");
-    dialog.innerHTML = `<div class="bridge-picker-header"><div><h2>케이스 선택</h2><p class="bridge-picker-subtitle"></p></div><button type="button" class="bridge-picker-close" aria-label="닫기">×</button></div><input class="bridge-picker-search" type="search" placeholder="이름, 그룹, 번호 검색" aria-label="케이스 검색"><div class="bridge-picker-grid"></div><button type="button" class="bridge-picker-more" hidden>더 보기</button>`;
+    dialog.innerHTML = `<div class="bridge-picker-header"><h2>케이스 불러오기</h2><button type="button" class="bridge-picker-close" aria-label="닫기">×</button></div><select class="bridge-picker-set" aria-label="ALG 세트"></select><input class="bridge-picker-search" type="search" placeholder="이름, 그룹, 번호 검색" aria-label="케이스 검색"><div class="bridge-picker-grid"></div><button type="button" class="bridge-picker-more" hidden>더 보기</button>`;
     ownerDocument.body.append(dialog);
-    const subtitle = dialog.querySelector(".bridge-picker-subtitle");
+    const select = dialog.querySelector(".bridge-picker-set");
+    for (const { bundleKey, dataset } of datasets) {
+      const option = ownerDocument.createElement("option");
+      option.value = bundleKey;
+      option.textContent = dataset.name;
+      select.append(option);
+    }
     const search = dialog.querySelector(".bridge-picker-search");
     const grid = dialog.querySelector(".bridge-picker-grid");
     const more = dialog.querySelector(".bridge-picker-more");
@@ -108,36 +114,29 @@
     dialog.querySelector(".bridge-picker-close").addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
 
-    return async (bundleKey) => {
-      entry = datasets.find((value) => value.bundleKey === bundleKey) || datasets[0];
-      subtitle.textContent = `${entry.dataset.puzzle} · ${entry.dataset.name}`;
+    async function loadSet() {
+      const selected = datasets.find(({ bundleKey }) => bundleKey === select.value);
+      entry = selected;
       search.value = "";
       overrides = new Map();
-      try {
-        const records = await window.AlgNoteImageStore.list(datasetKey(entry.dataset));
-        overrides = new Map(records.map((record) => [record.caseId, record.svg]));
-      } catch (error) { console.error("케이스 이미지 불러오기 실패", error); }
       filter();
+      try {
+        const records = await window.AlgNoteImageStore.list(datasetKey(selected.dataset));
+        if (entry !== selected || !records.length) return;
+        overrides = new Map(records.map((record) => [record.caseId, record.svg]));
+        filter();
+      } catch (error) { console.error("케이스 이미지 불러오기 실패", error); }
+    }
+
+    select.addEventListener("change", loadSet);
+    return (bundleKey) => {
+      select.value = bundleKey || loadJson("lastBundledDataset", "");
+      if (!select.value) select.selectedIndex = 0;
+      loadSet();
       dialog.showModal();
-      search.focus();
+      dialog.scrollTop = 0;
     };
   }
 
-  const showPicker = createPicker();
-  window.AlgNoteCasePicker = { datasets, showPicker, openCase, createPicker };
-  const panel = document.querySelector(".case-tools");
-  if (!panel) return;
-  const select = panel.querySelector("select");
-  for (const { bundleKey, dataset } of datasets) {
-    const option = document.createElement("option");
-    option.value = bundleKey;
-    option.textContent = `${dataset.puzzle} · ${dataset.name}`;
-    select.append(option);
-  }
-  const button = panel.querySelector("button");
-  panel.hidden = false;
-  select.value = loadJson("lastBundledDataset", datasets[0].bundleKey);
-  if (!select.value) select.value = datasets[0].bundleKey;
-  select.addEventListener("change", () => showPicker(select.value));
-  button.addEventListener("click", () => showPicker(select.value));
+  window.AlgNoteCasePicker = { datasets, showPicker: createPicker(), openCase, createPicker };
 })();

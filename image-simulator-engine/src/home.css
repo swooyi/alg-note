@@ -15,30 +15,11 @@ body { margin: 0; }
 .alg-return { color: #315f4b; font-size: 14px; text-decoration: none; }
 .alg-return:hover { text-decoration: underline; }
 .home-header h1 { margin: 14px 0 0; font-size: 32px; letter-spacing: -.04em; }
-.case-tools, .generator-card {
+.generator-card {
   background: white;
   border: 1px solid #d6dfd8;
   border-radius: 12px;
 }
-.case-tools:not([hidden]) {
-  display: grid;
-  grid-template-columns: 1fr minmax(0, 280px) auto;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
-}
-.case-tools h2 { margin: 0; font-size: 17px; }
-.case-tools select, .case-tools button {
-  height: 38px;
-  padding: 0 12px;
-  border: 1px solid #b6c3b9;
-  border-radius: 6px;
-  font: inherit;
-  font-size: 14px;
-}
-.case-tools select { min-width: 0; color: inherit; background: white; }
-.case-tools button { background: #315f4b; color: white; border-color: #315f4b; font-weight: 650; cursor: pointer; }
-.case-tools button:hover { background: #274d3d; }
 .generator-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .generator-card {
   display: grid;
@@ -75,8 +56,6 @@ body { margin: 0; }
 
 @media (max-width: 680px) {
   .home-shell { width: calc(100% - 32px); padding: 24px 0; }
-  .case-tools:not([hidden]) { grid-template-columns: minmax(0, 1fr) auto; padding: 14px; }
-  .case-tools h2 { grid-column: 1 / -1; }
   .generator-grid { grid-template-columns: 1fr; gap: 10px; }
   .generator-card { grid-template-columns: 52px 1fr auto; align-items: center; gap: 14px; min-height: 88px; padding: 14px; }
 }

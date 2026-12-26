@@ -5,38 +5,31 @@
     SQ1: "image-gen-square1.html",
   };
   const contextId = new URLSearchParams(location.search).get("context");
-  if (!contextId) return;
-
   let context;
-  try {
-    const named = window.name.startsWith("algNoteContext:")
-      ? JSON.parse(window.name.slice("algNoteContext:".length)) : null;
-    context = named?.id === contextId ? named.context
-      : JSON.parse(localStorage.getItem(`algNote.imageContext.${contextId}`));
-  } catch { /* A generator page also works without an alg-note case. */ }
-  if (!context) return;
-  const currentPage = location.pathname.split("/").pop();
-  if (currentPage === "index.html") {
-    for (const link of document.querySelectorAll(".generator-card")) {
-      const url = new URL(link.href);
-      url.searchParams.set("context", contextId);
-      link.href = url.href;
-    }
-    return;
+  if (contextId) {
+    try {
+      const named = window.name.startsWith("algNoteContext:")
+        ? JSON.parse(window.name.slice("algNoteContext:".length)) : null;
+      context = named?.id === contextId ? named.context
+        : JSON.parse(localStorage.getItem(`algNote.imageContext.${contextId}`));
+    } catch { /* A generator page also works without an alg-note case. */ }
   }
-  if (pages[context.puzzle] !== currentPage) return;
-  for (const link of document.querySelectorAll('a[href="./index.html"]')) {
-    link.href = `./index.html?context=${encodeURIComponent(contextId)}`;
-  }
-
+  if (context && pages[context.puzzle] !== location.pathname.split("/").pop()) context = null;
+  const picker = window.AlgNoteCasePicker;
+  if (!picker && !context) return;
   const panel = document.createElement("section");
   panel.className = "bridge-toolbar";
   panel.setAttribute("aria-label", "ALG note 케이스 연동");
+  const entry = picker?.datasets.find(({ dataset }) =>
+    window.AlgNoteStorage.datasetKey(dataset) === context?.dataset);
+  if (picker) {
+    panel.append(button("케이스 불러오기", () => picker.showPicker(entry?.bundleKey)));
+  }
+  document.querySelector("main > header").append(panel);
+  if (!context) return;
+
   const title = document.createElement("h2");
   title.textContent = [context.puzzle, context.name, context.group].filter(Boolean).join(" / ");
-  const picker = window.AlgNoteCasePicker;
-  const entry = picker?.datasets.find(({ dataset }) =>
-    window.AlgNoteStorage.datasetKey(dataset) === context.dataset);
   const caseIndex = entry?.dataset.cases.findIndex((item) => item.id === context.caseId) ?? -1;
   const rows = [
     { label: "Setup", value: context.scramble || "", mode: "setup" },
@@ -74,7 +67,7 @@
       const previous = button("← 이전 케이스", () => picker.openCase(entry, entry.dataset.cases[caseIndex - 1]));
       previous.disabled = caseIndex === 0;
       const showPicker = picker.createPicker(doc);
-      const choose = button("다른 케이스 선택", () => showPicker(entry.bundleKey));
+      const choose = button("케이스 불러오기", () => showPicker(entry.bundleKey));
       const next = button("다음 케이스 →", () => picker.openCase(entry, entry.dataset.cases[caseIndex + 1]));
       next.disabled = caseIndex === entry.dataset.cases.length - 1;
       nav.append(previous, choose, next);
@@ -157,7 +150,6 @@
   defaults.className = "bridge-defaults";
   actions.append(restore, defaults);
   panel.append(title, openList, actions);
-  document.querySelector("main > header").append(panel);
 
   function button(label, action) {
     const element = document.createElement("button");
