@@ -2,53 +2,59 @@
   const { normalizeDataset } = window.AlgNoteNormalize;
   const { datasetKey, loadJson } = window.AlgNoteStorage;
   const pages = { FTO: "image-gen-fto.html", "3x3": "image-gen-3x3.html", SQ1: "image-gen-square1.html" };
-  const datasets = Object.entries(window.AlgNoteBundledData || {}).map(([bundleKey, entries]) => ({
+  const allSets = Object.entries(window.AlgNoteBundledData || {}).map(([bundleKey, entries]) => ({
     bundleKey, dataset: normalizeDataset(entries),
-  })).filter(({ dataset }) => pages[dataset.puzzle] === location.pathname.split("/").pop());
-  if (!datasets.length) return;
+  })).filter(({ dataset }) => pages[dataset.puzzle]);
+  const initialSet = allSets.find(({ dataset }) => pages[dataset.puzzle] === location.pathname.split("/").pop())?.bundleKey;
+  if (!allSets.length) return;
 
-  async function openCase(entry, item) {
+  function caseData(entry, item) {
     const { dataset } = entry;
     const key = datasetKey(dataset);
     const saved = loadJson(`personal.${key === "FTO:tcp" ? "FTO:1l3t" : key}`, {});
     const edit = saved.edits?.[item.id];
-    let imageState = item.imageState;
-    try {
-      const records = await window.AlgNoteImageStore.list(key);
-      const record = records.find((record) => record.caseId === item.id);
-      if (record) {
-        const settings = { ...record.imageState };
-        delete settings.svg;
-        imageState = Object.keys(settings).length ? settings : undefined;
-      }
-    } catch (error) { console.error("케이스 이미지 불러오기 실패", error); }
-    const context = {
+    return {
       dataset: key, caseId: item.id, name: item.name, group: item.groupName,
       puzzle: dataset.puzzle, scramble: edit?.scramble ?? item.scramble ?? "",
       algorithms: edit?.algorithms ?? item.algorithms ?? [],
       notes: saved.algorithmNotes?.[item.id] || item.algorithmNotes || {},
-      imageState,
+      imageState: item.imageState,
       caseNote: item.csp?.notes || "", openedAt: Date.now(),
     };
+  }
+
+  async function openCase(entry, item, rowIndex) {
+    const context = caseData(entry, item);
+
+    try {
+      const records = await window.AlgNoteImageStore.list(context.dataset);
+      const record = records.find((record) => record.caseId === item.id);
+      if (record) {
+        const settings = { ...record.imageState };
+        delete settings.svg;
+        context.imageState = Object.keys(settings).length ? settings : undefined;
+      }
+    } catch (error) { console.error("케이스 이미지 불러오기 실패", error); }
     const contextId = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
     localStorage.setItem(`algNote.imageContext.${contextId}`, JSON.stringify(context));
     window.name = `algNoteContext:${JSON.stringify({ id: contextId, context })}`;
-    const url = new URL(pages[dataset.puzzle], location.href);
+    const url = new URL(pages[context.puzzle], location.href);
     url.searchParams.set("context", contextId);
+    if (rowIndex !== undefined) url.searchParams.set("row", rowIndex);
     location.href = url.href;
   }
 
-  function createPicker(ownerDocument = document) {
+  function createPicker(ownerDocument, onSelect) {
     const dialog = ownerDocument.createElement("dialog");
     dialog.className = "bridge-picker";
     dialog.setAttribute("aria-label", "ALG note 케이스 이미지 선택");
-    dialog.innerHTML = `<div class="bridge-picker-header"><h2>케이스 불러오기</h2><button type="button" class="bridge-picker-close" aria-label="닫기">×</button></div><select class="bridge-picker-set" aria-label="ALG 세트"></select><input class="bridge-picker-search" type="search" placeholder="이름, 그룹, 번호 검색" aria-label="케이스 검색"><div class="bridge-picker-grid"></div><button type="button" class="bridge-picker-more" hidden>더 보기</button>`;
+    dialog.innerHTML = `<div class="bridge-picker-header"><h2>케이스 선택</h2><button type="button" class="bridge-picker-close" aria-label="닫기">×</button></div><select class="bridge-picker-set" aria-label="ALG 세트"></select><input class="bridge-picker-search" type="search" placeholder="이름, 그룹, 번호 검색" aria-label="케이스 검색"><div class="bridge-picker-grid"></div><button type="button" class="bridge-picker-more" hidden>더 보기</button>`;
     ownerDocument.body.append(dialog);
     const select = dialog.querySelector(".bridge-picker-set");
-    for (const { bundleKey, dataset } of datasets) {
+    for (const { bundleKey, dataset } of allSets) {
       const option = ownerDocument.createElement("option");
       option.value = bundleKey;
-      option.textContent = dataset.name;
+      option.textContent = dataset.puzzle + " / " + dataset.name;
       select.append(option);
     }
     const search = dialog.querySelector(".bridge-picker-search");
@@ -83,7 +89,10 @@
         const label = ownerDocument.createElement("span");
         label.textContent = item.name;
         card.append(image, label);
-        card.addEventListener("click", () => openCase(entry, item));
+        card.addEventListener("click", () => {
+          dialog.close();
+          onSelect(entry, item);
+        });
         fragment.append(card);
       }
       grid.append(fragment);
@@ -115,7 +124,7 @@
     dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
 
     async function loadSet() {
-      const selected = datasets.find(({ bundleKey }) => bundleKey === select.value);
+      const selected = allSets.find(({ bundleKey }) => bundleKey === select.value);
       entry = selected;
       search.value = "";
       overrides = new Map();
@@ -138,5 +147,5 @@
     };
   }
 
-  window.AlgNoteCasePicker = { datasets, showPicker: createPicker(), openCase, createPicker };
+  window.AlgNoteCasePicker = { datasets: allSets, initialSet, openCase, caseData, createPicker };
 })();

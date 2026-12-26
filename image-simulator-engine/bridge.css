@@ -89,7 +89,7 @@
   border-top: 1px solid var(--ui-border);
   padding-top: 8px;
 }
-.bridge-toolbar:has(> button:only-child) { flex: 0 0 auto; border: 0; padding: 0; }
+.bridge-image-actions:has(input:disabled) { opacity: .55; }
 .bridge-toolbar h2 { margin: 0 4px; font-size: 13px; overflow-wrap: anywhere; }
 .bridge-image-actions { margin-left: auto; }
 .bridge-toolbar .bridge-setup { display: flex; flex-direction: row; align-items: center; min-height: 34px; padding-inline: 6px; cursor: pointer; color: #234774; }
